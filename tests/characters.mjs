@@ -1,32 +1,19 @@
-// The chosen character must survive the trip to friends unchanged, through
-// servers and older players that know nothing about it.
+// Every character needs a portrait, and clothes must stay closed at the cuffs
+// and joints.
 import {strict as assert} from 'node:assert';
 import {readdirSync,readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import * as T from 'three';
-import {CHARACTERS,characterAt,characterNumber,defaultCharacter,isCharacter} from '../src/characters.js';
+import {CHARACTERS,defaultCharacter,isCharacter} from '../src/characters.js';
 import {limbGeometry} from '../src/character-limbs.js';
 import {SailingBoat} from '../src/sailing-boat.js';
 import {decodeVisitors} from '../src/visitor-library.js';
-import {pose,sample,validSample,WAVES} from '../src/room-wire.js';
 
-const state={x:20,z:-34,foot:3,yaw:70,mode:'walk'},player={forward:0,side:0,perched:null};
-const send=(greeting,character)=>sample(1,state,player,0,greeting,false,false,false,character);
-assert(CHARACTERS.length<WAVES,'character numbers must fit four bits');
-for(const {id} of CHARACTERS)for(let greeting=0;greeting<WAVES;greeting++){
-  const frame=send(greeting,id);
-  assert(validSample(frame),`${id} rejected by the server check`);
-  const seen=pose(frame);
-  assert.equal(seen.character,id);
-  assert.equal(seen.greeting,greeting)
-}
-assert.equal(pose(send(3)).character,undefined,'no choice falls back to the seat');
-assert.equal(characterAt(characterNumber('nobody')),undefined);
 assert(!isCharacter('nobody')&&!isCharacter(undefined));
 assert.equal(new Set([0,1,2,3].map(defaultCharacter)).size,4,'four friends start out different');
 const portraits=readdirSync('public/art/characters').map(f=>f.replace('.webp','')).sort();
 assert.deepEqual(portraits,CHARACTERS.map(c=>c.id).sort(),'one portrait each');
-console.log(`${CHARACTERS.length} characters keep their look over the wire`);
+console.log(`${CHARACTERS.length} characters have a portrait`);
 
 const packed=gunzipSync(readFileSync(new URL('../public/world/visitors.gz',import.meta.url)));
 const visitors=decodeVisitors(packed.buffer.slice(packed.byteOffset,packed.byteOffset+packed.byteLength));

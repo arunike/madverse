@@ -141,7 +141,7 @@ function optionRow(name,sub,action,enabled){
 function pauseRow(name,action,image){
   return `<button class="pause-item" data-do="${action}">${icon(image)}${name}${icon('ChevronRight',17)}</button>`
 }
-export const worldPrivacy='Nearby players can see your character, in-game location, activity, travel mode and waves. Everyone online can read campus chat. Your progress stays on this device.';
+export const worldPrivacy='Nearby players can see your in-game location, activity, travel mode and waves. Everyone online can read campus chat. Your progress stays on this device.';
 export function page(key,{origin,settings,audio,touch,area,character,race}){
   switch(key){
     case 'regatta':return [race.run.course.name,race.info()];

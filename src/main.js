@@ -259,7 +259,7 @@ async function prepare(startsInside=!!initialVisit){
       });
       friends=game.friends=new Friends({
         game,atlas,read:()=>({player,state,paused:view!=='game',interior:game.interior?.id,
-          character:settings.character,fishing:game.fishing?.pose?.()}),toast,dismiss,popup,view:()=>view,
+          fishing:game.fishing?.pose?.()}),toast,dismiss,popup,view:()=>view,
         travel:destination=>travel(destination,destination.mode)
       });
       counters=new Counters({game,state,bag,persist,popup,dismiss,atlas,target,toast,

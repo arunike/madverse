@@ -238,9 +238,9 @@ On a touch screen, drag the left stick to move or steer. Drag past the stick to 
 
 ### Choose your character
 
-Select **Character** on the title screen or in the pause menu and pick one of 13 people. You wear the same clothes on foot, on both bikes, in the kayak, on the sailboat, while fishing and while holding a snack. Players online see your choice, and you can change it at any time. Your browser remembers it. Until you pick, each friend in a room gets a different look.
+Select **Character** on the title screen or in the pause menu and pick one of 13 people. You wear the same clothes on foot, on both bikes, in the kayak, on the sailboat, while fishing and while holding a snack. You can change it at any time, and your browser remembers it. Only you see your choice for now. Friends and other players online see a default character.
 
-Developers can retake the portraits with `node scripts/portraits.mjs` while a development server runs. Add new people at the end of the list in `src/characters.js`, because their position is what other players receive.
+Developers can retake the portraits with `node scripts/portraits.mjs` while a development server runs. The list is in `src/characters.js`. Its first four people are the defaults for friends in a room.
 
 ### Fly a drone
 

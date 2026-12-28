@@ -1,5 +1,5 @@
-// Everyone a player can be. The position in this list is what friends
-// receive, so add new people at the end and never reorder them.
+// Everyone a player can be. The first four are the defaults for the seats
+// in a friend room.
 // `style` sets the build and stance. These styles carry no backpack.
 export const CHARACTERS=[
   {id:'f09',name:'Blue parka',style:3},
@@ -19,7 +19,4 @@ export const CHARACTERS=[
 const DEFAULTS=4;
 export const isCharacter=id=>CHARACTERS.some(c=>c.id===id);
 export const characterStyle=id=>CHARACTERS.find(c=>c.id===id).style;
-// Zero on the wire means that player has not picked anyone.
-export const characterNumber=id=>CHARACTERS.findIndex(c=>c.id===id)+1;
-export const characterAt=number=>CHARACTERS[number-1]?.id;
 export const defaultCharacter=seat=>CHARACTERS[(seat??0)%DEFAULTS].id;
