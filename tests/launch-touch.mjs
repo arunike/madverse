@@ -15,7 +15,7 @@ class Stick extends EventTarget{
     this.dispatchEvent(Object.assign(new Event(type),{pointerId:id,clientX:x,clientY:y}))
   }
 }
-const world={floor:()=>.86,collide:()=>null,collideWater:()=>null,findWater:(x,z)=>({x,z})};
+const world={floor:()=>.86,support:()=>-Infinity,collide:()=>null,collideWater:()=>null,findWater:(x,z)=>({x,z})};
 const stick=new Stick(),s={},p=new Player(world,s,{step(){}},()=>{});
 const camera=new PerspectiveCamera(77,.452,.065,11200);
 let frames=0;

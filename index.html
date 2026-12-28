@@ -201,7 +201,12 @@
           <button data-do="kayak" aria-pressed="false"><i data-icon="Kayak"></i>Kayak</button>
           <button data-do="sail" aria-pressed="false" title="Sail on Lake Mendota (5)"><i data-icon="Sailboat"></i>Sail</button>
         </div>
-        <button class="primary" id="play" data-do="play">Start exploring<i data-icon="ArrowRight"></i></button>
+        <div class="start-actions">
+          <button class="primary" id="play" data-do="play">Start exploring<i data-icon="ArrowRight"></i></button>
+          <button class="primary" id="play-online" data-do="online" aria-haspopup="dialog" hidden disabled>
+            <i data-icon="UsersRound"></i><span>Play online<small id="online-status" aria-live="polite"></small></span>
+          </button>
+        </div>
       </div>
     </section>
     <footer>

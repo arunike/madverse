@@ -191,6 +191,40 @@ func TestLevelPriority(t *testing.T) {
 	}
 }
 
+func TestHealthOrigins(t *testing.T) {
+	const origins = "https://example.com, https://game.example"
+	for _, tc := range []struct {
+		allowed, origin string
+		expose          bool
+	}{
+		{"", "http://world.example", true},
+		{"", "https://world.example", true},
+		{"", "https://game.example", false},
+		{origins, "https://game.example", true},
+		{origins, "https://game.example.invalid", false},
+		{origins, "https://world.example", false},
+		{origins, "", false},
+	} {
+		req := httptest.NewRequest(http.MethodGet, "https://world.example/healthz", nil)
+		if tc.origin != "" {
+			req.Header.Set("Origin", tc.origin)
+		}
+		res := httptest.NewRecorder()
+		new(world).handler(2, tc.allowed).ServeHTTP(res, req)
+		h := res.Header()
+		if res.Code != http.StatusNoContent || h.Get("Cache-Control") != "no-store" || h.Get("Vary") != "Origin" {
+			t.Errorf("unexpected health response for %+v: %d %v", tc, res.Code, h)
+		}
+		var want []string
+		if tc.expose {
+			want = []string{tc.origin}
+		}
+		if !slices.Equal(h.Values("Access-Control-Allow-Origin"), want) {
+			t.Errorf("unexpected CORS headers for %+v: %v", tc, h)
+		}
+	}
+}
+
 func TestSockets(t *testing.T) {
 	w := &world{players: make(map[*player]struct{})}
 	s := httptest.NewServer(w.handler(2, "https://example.com, https://game.example"))

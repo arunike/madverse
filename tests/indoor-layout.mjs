@@ -13,7 +13,7 @@ const out=process.env.OUT;
 if(out)mkdirSync(out,{recursive:true});
 const sizes=[[804,475],[1366,768],[1440,900],[1101,760],[991,661],[872,621],[751,571],[812,1120],
   [390,844],[375,667],[320,568],[360,740],[430,932],[844,390],[740,360],[667,375],[568,320],
-  [786,768],[466,548],[412,915],[540,720],[915,412],[1024,600],[356,316],[492,338],[466,322],[468,360],[520,498],[512,546],[699,545],[710,579],[667,541],[1024,560],[600,653],[850,535]];
+  [786,768],[466,548],[412,915],[540,720],[915,412],[1024,600],[356,316],[492,338],[466,322],[534,358],[545,370],[561,347],[468,360],[520,498],[512,546],[699,545],[710,579],[667,541],[1024,560],[600,653],[850,535]];
 const meal=process.env.HOLD==='1';
 const bad=[],errors=[];
 try{
@@ -48,14 +48,16 @@ try{
       }
       window.nTap=0;
       hud.addEventListener('click',e=>{
-        if(!e.target.closest('#door,#chair,.market-visit'))return;
+        if(!e.target.closest('#door,#chair,#pool-near,.market-visit'))return;
         window.nTap++;e.stopImmediatePropagation()
       },true);
       window.demo=type=>{
         game.player={chair:type==='chair'||type==='patio'?{at:{}}:null};
         game.outdoorChairs={id:0,grid:{get(){return [{}]}}};
-        const interior=type==='counter'||type==='chair';
+        const pool=type==='pool';
+        const interior=pool||type==='counter'||type==='chair';
         Object.assign(state,room.entries[0],{foot:room.floor});
+        if(pool)Object.assign(state,findSite('union','stiftskeller').arrival);
         game.interior=interior?{...room,entry:0,exits:room.entries,
           counters:[{...state,id:'rathskeller'}],floorplan:{draw(){}}}:null;
         hud.classList.toggle('inside',interior);
@@ -76,14 +78,14 @@ try{
     }
     for(const [width,height] of sizes){
       await page.setViewportSize({width,height});
-      for(const type of ['pair','door','counter','chair','patio']){
+      for(const type of ['pair','door','counter','chair','patio','pool']){
         const problems=await page.evaluate(async ([type,meal])=>{
           window.demo(type);
           await document.fonts.ready;
           const issues=[],get=q=>document.querySelector(q);
-          const controls=[...(meal?['#serving [data-do="taste"]','#serving [data-do="pack"]']:[]),'#door',type==='chair'||type==='patio'?'#chair':'.market-visit','#hud .modes','.shortcuts','#go-fishing','#stick','#map-thumb','#tools'];
+          const controls=[...(meal?['#serving [data-do="taste"]','#serving [data-do="pack"]']:[]),'#door',type==='chair'||type==='patio'?'#chair':'.market-visit',...(type==='pool'?['#pool-near']:[]),'#hud .modes','.shortcuts','#go-fishing','#stick','#map-thumb','#tools'];
           const overlaps=(a,b)=>a.width&&b.width&&a.left+.2<b.right&&a.right>b.left+.2&&a.bottom>b.top+.2&&a.top+.2<b.bottom;
-          for(let i=0;i<(meal?4:2);i++){
+          for(let i=0;i<(meal?4:2)+(type==='pool'?1:0);i++){
             const id=controls[i],el=get(id),a=el.getBoundingClientRect();
             if(!a.width&&(id==='.market-visit'&&type==='door'||id==='#door'&&type==='patio'))continue;
             if(!a.width||a.left<-.2||a.top<-.2||a.right>innerWidth+.2||a.bottom>innerHeight+.2)issues.push(id+' clipped');
@@ -97,7 +99,7 @@ try{
         },[type,meal]);
         if(touch&&width===390){
           let calls=await page.evaluate(()=>window.nTap);
-          for(const sel of type==='door'?['#door']:type==='patio'?['#chair']:type==='chair'?['#chair','#door']:['.market-visit','#door']){
+          for(const sel of type==='pool'?['#pool-near','.market-visit','#door']:type==='door'?['#door']:type==='patio'?['#chair']:type==='chair'?['#chair','#door']:['.market-visit','#door']){
             await page.locator(sel).tap({timeout:5000});
             const num=await page.evaluate(()=>window.nTap);
             if(num===calls)problems.push(sel+' tap missed');
@@ -114,4 +116,4 @@ try{
 }finally{await browser.close()}
 assert.deepEqual(errors,[]);
 assert.deepEqual(bad,[]);
-console.log(10*sizes.length,meal?'meal and interior HUD checks passed.':'interior HUD checks passed.');
+console.log(12*sizes.length,meal?'meal and interior HUD checks passed.':'interior HUD checks passed.');

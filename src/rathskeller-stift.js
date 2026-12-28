@@ -1,6 +1,6 @@
 // Pool-room annex. The west wall has painted scrollwork, the south
 // wall a landscape. All illustrations are original to this visit.
-import {pi,sides,row} from './rathskeller-plan.js';
+import {pi,sides,row,poolTables,poolLength,poolDepth} from './rathskeller-plan.js';
 import {tints as t,art,printedGlass,oak,oakY,paint,pewter,lead,steel,iron,ceramic,ceiling,hot,felt,linen,white} from './rathskeller-frame.js';
 import {ink} from './rathskeller-print.js';
 import {flooring,wall,dado,corbel} from './rathskeller-stone.js';
@@ -125,7 +125,7 @@ function ball(m,x,z,c,stripe=false){
 function billiards(m,x,z,a,k){
   const jacket=0x41413e,edge=0x784024,rubber=0x1d7671,aluminum=0xbab9b5;
   m.side(x,z,a,()=>{
-    const l=1.307,d=.735;
+    const l=poolLength,d=poolDepth;
     m.block(0,0,l*2,2*d,.012);
     for(const s of sides)for(const j of sides){
       const u=s*1.01,v=j*.449;
@@ -208,8 +208,6 @@ function rack(m){
 
 export function stift(m){
   annex(m);
-  billiards(m,-15.145,7.174,pi/2,1);
-  billiards(m,-11.875,7.184,pi/2,0);
-  billiards(m,-14.599,10.511,0,2);
+  for(const table of poolTables)billiards(m,...table);
   rack(m)
 }

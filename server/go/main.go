@@ -64,7 +64,12 @@ func (w *world) handler(limit int, origins string) http.Handler {
 		},
 	}
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /healthz", func(rw http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("GET /healthz", func(rw http.ResponseWriter, r *http.Request) {
+		rw.Header().Set("Cache-Control", "no-store")
+		rw.Header().Set("Vary", "Origin")
+		if upgrader.CheckOrigin(r) {
+			rw.Header().Set("Access-Control-Allow-Origin", r.Header.Get("Origin"))
+		}
 		rw.WriteHeader(http.StatusNoContent)
 	})
 	mux.HandleFunc("GET "+path, func(rw http.ResponseWriter, r *http.Request) {

@@ -13,6 +13,14 @@ export const roomPoint=(x,z)=>({x:origin.x+x*C-z*S,z:origin.z+x*S+z*C});
 export const inside=(x,z)=>[(x-origin.x)*C+(z-origin.z)*S,(z-origin.z)*C-(x-origin.x)*S];
 export const pose=(x,z,yaw,pitch=0)=>({...roomPoint(x,z),yaw:(yaw+angle*180/Math.PI+360)%360,pitch});
 
+// Centre, orientation and decoration index of each Stiftskeller pool table.
+export const poolTables=[
+  [-15.145,7.174,Math.PI/2,1],
+  [-11.875,7.184,Math.PI/2,0],
+  [-14.599,10.511,0,2]
+];
+export const poolLength=1.307, poolDepth=.735; // half extents to the rail
+
 export const exits=[
   pose(12.606,-3.62,2.24),  // Rathskeller east return
   pose(-8.79,-3.633,270.59), // Rathskeller west return

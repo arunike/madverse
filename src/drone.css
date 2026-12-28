@@ -1,4 +1,4 @@
-#hud.flying :is(.modes,#speed,#nav,#door-actions,#sail-panel,#go-fishing,#fishing-hud,#serving){display:none}
+#hud.flying :is(.modes,#speed,#nav,#door-actions,#sail-panel,#go-fishing,#fishing-hud,#serving,#race-status){display:none}
 #hud.inside #drone-button{display:none}
 #drone-button[aria-pressed=true]{background:var(--cream);color:#342816}
 #drone-readout{

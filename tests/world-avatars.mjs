@@ -14,7 +14,7 @@ import {swim} from '../src/waterfront.js';
 
 const hooks=registerHooks({load(url,context,next){
   if(url.endsWith('.css'))return {format:'module',source:'',shortCircuit:true};
-  if(url.endsWith('/src/interface.js'))return {format:'module',source:'export const icon=()=>""',shortCircuit:true};
+  if(url.endsWith('/src/interface.js'))return {format:'module',source:'export const icon=()=>"",worldPrivacy=""',shortCircuit:true};
   return next(url,context)
 }});
 const {Friends}=await import('../src/room-ui.js');

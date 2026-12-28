@@ -23,6 +23,19 @@ export function worldEndpoint(location){
   }catch{}
   return null
 }
+// A title screen check must never reserve a seat or send a player pose.
+export async function worldAvailable(endpoint){
+  const url=new URL('/healthz',endpoint);
+  url.protocol=url.protocol==='wss:'?'https:':'http:';
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),4000);
+  try{
+    const response=await fetch(url,{signal:controller.signal,cache:'no-store',
+      credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
+    return response.status===204
+  }catch{return false}
+  finally{clearTimeout(timer)}
+}
 export function worldIdentity(seat){
   if(!seat)return;
   const bird=identities[seat%identities.length];
@@ -79,7 +92,7 @@ export class World{
     };
     ws.onclose=e=>e.code===1013?this.leave('full'):this.retry();
     this.clock=setInterval(()=>{
-      if(performance.now()-this.received>15000)this.retry();
+      if(performance.now()-this.received>(this.status==='joining'?6000:15000))this.retry();
       else this.send()
     },100)
   }
@@ -131,6 +144,9 @@ export class World{
     this.id=this.seat=undefined
   }
   retry(){
+    // Only reconnect an established session. The first attempt can fail
+    // even after a successful health check if a proxy blocks upgrades.
+    if(this.status==='joining')return this.leave('unavailable');
     this.disconnect();
     this.status='reconnecting';
     const delay=Math.min(8000,500*2**Math.min(4,this.attempts++));

@@ -34,7 +34,7 @@ try{
     const {PerspectiveCamera}=await import('three');
     const stick=document.getElementById('stick'),hud=document.getElementById('hud');
     const camera=new PerspectiveCamera(77,.46,.065,11200);
-    const state={mode:'walk'},world={floor:()=>.86,collide:()=>null};
+    const state={mode:'walk'},world={floor:()=>.86,support:()=>-Infinity,collide:()=>null};
     const p=new Player(world,state,{step(){}},()=>{});
     enablePad(stick,p,()=>{});
     let id,hiddenMoves,lost,cancel;

@@ -73,7 +73,7 @@
 .room-row,.room-resume,.room-plain{display:flex;gap:8px;justify-content:center;align-items:center}
 .room-row{padding:14px 0;border-block:1px solid var(--edge-line);justify-content:space-between}
 .room-plain,.room-resume,.room-online{color:#773122;font-size:14px;min-height:40px;font-weight:660}
-#friends>.room-plain,.room-resume{margin:8px auto 0}
+#friends>.room-plain,.room-resume,#panel[data-name=online] .room-plain{margin:8px auto 0}
 .room-resume{font-size:15px;color:#254838;margin-bottom:-7px}
 .room-online{display:block;text-align:center;padding-top:12px}
 @media(max-width:830px){

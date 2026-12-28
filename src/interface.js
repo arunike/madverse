@@ -5,7 +5,7 @@ import {
   Landmark,Trees,Sailboat,Castle,BookOpen,FlaskConical,Bell,Telescope,Flower2,
   Waves,TreePine,Coffee,Trophy,BusFront,MousePointer2,RotateCcw,Compass,Navigation,
   Smartphone,SlidersHorizontal,CircleHelp,Leaf,Aperture,Kayak,GitPullRequest,ArrowUpRight,
-  DoorOpen,ShoppingBag,Utensils,Wallet,Plus,Minus,UsersRound,Copy,Link2,Bird,LogOut,MessageCircle,Hand,Drone,ArrowDown,ChevronsUp,Shirt
+  DoorOpen,ShoppingBag,Utensils,Wallet,Plus,Minus,UserRound,UsersRound,Copy,Link2,Bird,LogOut,MessageCircle,Hand,Drone,ArrowDown,ChevronsUp,Shirt
 } from 'lucide';
 import {RecumbentIcon} from './ride-icons.js';
 import {activityPanel,loadActivityPictures} from './activities.js';
@@ -18,7 +18,7 @@ const icons={Footprints,Bike,ChevronDown,ArrowRight,MapPin,Gamepad2,Info,
   Landmark,Trees,Sailboat,Castle,BookOpen,FlaskConical,Bell,Telescope,Flower2,
   Waves,TreePine,Coffee,Trophy,BusFront,MousePointer2,RotateCcw,Compass,Navigation,
   Smartphone,SlidersHorizontal,CircleHelp,Leaf,Aperture,Kayak,GitPullRequest,ArrowUpRight,
-  DoorOpen,ShoppingBag,Utensils,Wallet,Plus,Minus,UsersRound,Copy,Link2,Bird,LogOut,MessageCircle,Hand,Drone,ArrowDown,ChevronsUp,Shirt,RecumbentIcon};
+  DoorOpen,ShoppingBag,Utensils,Wallet,Plus,Minus,UserRound,UsersRound,Copy,Link2,Bird,LogOut,MessageCircle,Hand,Drone,ArrowDown,ChevronsUp,Shirt,RecumbentIcon};
 export const $=sel=>document.querySelector(sel),all=sel=>Array.from(document.querySelectorAll(sel));
 export function icon(name,size=20,width=1.875){
   return createElement(icons[name],{width:size,height:size,'stroke-width':width,'aria-hidden':'true'}).outerHTML
@@ -99,6 +99,7 @@ function controls(touch){
     ${line('Invite friends','Tap the two people')}
     ${line('Enter or leave','Tap the door prompt')}
     ${line('Sit or stand','Tap the chair prompt')}
+    ${line('Pool in Der Stiftskeller','Tap Play pool')}
     ${line('Food & shops','Tap a counter or pause')}
     ${line('Eat or drink','Bag · Hold · Eat or Drink')}
     ${line('Fish / change lure','Tap Fish, then the lure')}
@@ -121,6 +122,7 @@ function controls(touch){
     ${line('Friends / wave',key('V')+' / '+key('Y'))}
     ${line('Enter or leave a building',key('Enter'))}
     ${line('Sit down or stand up',key('X'))}
+    ${line('Pool in Der Stiftskeller',key('U'))}
     ${line('Food & shops / bag',key('O')+' / '+key('I'))}
     ${line('Bite or sip / put away',key('Space')+' / '+key('K'))}
     ${line('Fish / tackle box',key('J')+' / '+key('L'))}
@@ -139,10 +141,16 @@ function optionRow(name,sub,action,enabled){
 function pauseRow(name,action,image){
   return `<button class="pause-item" data-do="${action}">${icon(image)}${name}${icon('ChevronRight',17)}</button>`
 }
-export function page(key,{origin,settings,audio,touch,area,character}){
+export const worldPrivacy='Nearby players can see your character, in-game location, activity, travel mode and waves. Everyone online can read campus chat. Your progress stays on this device.';
+export function page(key,{origin,settings,audio,touch,area,character,race}){
   switch(key){
+    case 'regatta':return [race.run.course.name,race.info()];
     case 'market':return ['Food & shops','<section id="market"></section>'];
     case 'chat':return ['Campus chat','<section id="world-chat"></section>'];
+    case 'online':return ['Public campus',`
+      <p>${worldPrivacy}</p>
+      <button class="primary" data-do="join-world">${icon('UsersRound')}Join campus</button>
+      <button class="room-plain" data-do="dismiss">Cancel</button>`];
     case 'friends':return ['Friends','<section id="friends"></section>'];
     case 'character':return ['Choose your character',characterPanel(character)];
     case 'activities':return ['Activities',activityPanel()];
@@ -176,6 +184,7 @@ export function page(key,{origin,settings,audio,touch,area,character}){
       <button class="primary" data-do="close">Done</button>`];
     case 'pause':return ['Paused',`<p class="pauseloc">${icon('MapPin',17)}<span></span></p>
       <button class="primary" data-do="resume">${icon('Play',18)}Resume</button>
+      ${race?.run?pauseRow(race.run.course.name,'regatta','Sailboat'):''}
       ${pauseRow('Activities','activities','Compass')}
       ${pauseRow('Campus map','map','Map')}
       ${pauseRow('Food, shops & bag','market','ShoppingBag')}

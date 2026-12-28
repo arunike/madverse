@@ -12,8 +12,8 @@ const out=process.env.OUT||'../scratch',screens=!!process.env.CAPTURE;
 if(screens)mkdirSync(out,{recursive:true});
 const sizes=[[1366,768],[1440,900],[1101,760],[991,661],[872,621],[751,571],[812,1120],
   [390,844],[375,667],[320,568],[360,740],[430,932],[844,390],[740,360],[667,375],[568,320],
-  [786,768],[466,548],[412,915],[540,720],[915,412],[1024,600]];
-const bad=[],errors=[];
+  [786,768],[466,548],[412,915],[540,720],[915,412],[1024,600],[340,667],[365,710],[370,812],[420,870],[480,370],[512,330],[665,330],[666,330],[755,335]];
+const bad=[],errors=[],race=process.env.RACE==='1';
 try{
   for(const touch of [false,true]){
     const context=await browser.newContext({isMobile:touch,hasTouch:touch,deviceScaleFactor:1});
@@ -22,7 +22,7 @@ try{
     const page=await context.newPage();
     await page.routeWebSocket(u=>u.hostname==='localhost'||u.hostname==='127.0.0.1',()=>{});
     await page.goto(url.href,{timeout:60000});await page.waitForSelector('#where svg');
-    await page.evaluate(async()=>{
+    await page.evaluate(async race=>{
       await document.fonts.ready;
       const {SailingPanel}=await import('/src/sailing-panel.js');
       const {Player}=await import('/src/player.js');
@@ -44,8 +44,19 @@ try{
       const mini=document.createElement('canvas');mini.className='atlas-mini';get('#map-thumb').prepend(mini);
       get('[data-do=options]').hidden=true;get('[data-do=pause]').hidden=false;
       panel.update();await document.fonts.ready;
-      window.helm=panel
-    });
+      window.helm=panel;
+      if(race){
+        const {RegattaSession}=await import('/src/regatta-session.js');
+        const {COURSES,Regatta}=await import('/src/regatta.js');
+        const timing=window.timing=new RegattaSession({game:{player,state},hud});
+        timing.run=new Regatta(COURSES[0]);
+        get('#nav').classList.add('racing');
+        timing.button.hidden=false;
+        get('#area').textContent='Lake Mendota';
+        get('#tools [data-do=friends]').hidden=false;
+        timing.update()
+      }
+    },race);
     // Resize the same panel. A stale layout on projection changes matters
     // for mobile rotation and when returning from a photograph.
     for(const [width,height] of sizes){
@@ -67,6 +78,26 @@ try{
           if(a.width&&(a.x<-.2||a.y<-.2||a.right>innerWidth+.2||a.bottom>innerHeight+.2))issues.push(key+' clipped');
           for(let j=i+1;j<controls.length;j++){
             if((i<2||i===2&&j===3)&&overlaps(a,box(controls[j])))issues.push(key+' overlaps '+controls[j])
+          }
+        }
+        if(window.timing){
+          const {button,run}=timing;
+          let last;
+          for(const kind of ['ready','racing','missed','finished']){
+            run.elapsed=kind==='ready'?0:kind==='racing'?71.3:627.39;
+            timing.game.player.sail.engaged=kind!=='ready';
+            run.finished=kind==='finished';
+            run.started=kind!=='ready';
+            run.z=kind==='missed'?-200:run.course.start.z;
+            timing.update();
+            const b=box('#nav'),r=box('#race-status');
+            if(last&&Math.abs(r.width-last)>1)issues.push('timer shifts '+last+'/'+r.width);
+            last=r.width;
+            if(b.width+1<button.scrollWidth||r.left<b.left||r.right>b.right||
+              document.elementFromPoint(r.x+r.width*.5,r.y+r.height*.5)?.closest('button')!==button)
+              issues.push(kind+' status clips '+[b.width,button.scrollWidth].join('/'));
+            for(const sel of ['#map-thumb','#tools','#stick','#sail-panel','.location','#compass'])
+              if(overlaps(b,box(sel)))issues.push(kind+' status overlaps '+sel)
           }
         }
         const frame=box('#sail-panel');

@@ -17,8 +17,8 @@ const hit=q=>phone?page.locator(q).first().tap():page.locator(q).first().click()
 const match=async fn=>page.waitForFunction(fn,null,{timeout:110000});
 const route=process.argv.slice(2);
 if(!route.length)route.push(...(phone?
-  ['college','msc','terrace','pike','brat','kayak','rathskeller','recumbent','chicken','dinghy','brats','lakeshore-ride']:
-  ['pike','dinghy','rathskeller','college','msc','terrace','brat','recumbent','kayak','chicken','lakeshore-ride','brats']));
+  ['college','msc','terrace','pike','brat','sprint','kayak','reach','rathskeller','pool','recumbent','chicken','dinghy','brats','lakeshore-ride']:
+  ['pike','reach','dinghy','sprint','rathskeller','pool','college','msc','terrace','brat','recumbent','kayak','chicken','lakeshore-ride','brats']));
 let current='title';
 try{
   page.setDefaultTimeout(80000);
@@ -30,11 +30,16 @@ try{
     await hit((current==='play'?'#panel':'#title')+' [data-do=activities]');
     await hit('[data-outing="'+id+'"]');
     await match(()=>window.tour&&document.querySelector('#loading').hidden&&
-      (tour.view()==='game'||tour.counters.open||document.querySelector('#panel[data-name=error][open]')));
+      (tour.view()==='game'||tour.view()==='pool'||tour.counters.open||document.querySelector('#panel[data-name=error][open]')));
+    if(spec.pool){
+      await match(()=>tour.view()==='pool');
+      await hit('[data-pool="leave"]');
+      await match(()=>tour.view()==='game')
+    }
     if(spec.cast)await match(()=>tour.game.fishing.busy);
     const snapshot=await page.evaluate(()=>{
       const {game,state,counters,player,view}=tour;
-      return {mode:state.mode,room:game.interior?.slug,cast:!!game.fishing.active,
+      return {mode:state.mode,course:game.regatta?.course.id,room:game.interior?.slug,cast:!!game.fishing.active,
         counter:counters.open?counters.place?.id:null,tab:counters.open?counters.tab:null,
         seat:!!player.chair,water:game.world.onWater(state.x,state.z),
         error:game.renderer.getContext().getError(),view:view(),x:state.x,z:state.z,
@@ -44,6 +49,7 @@ try{
     assert.equal(snapshot.error,0);
     assert.equal(snapshot.mode,spec.mode||'walk');
     assert.equal(snapshot.room,spec.inside);
+    assert.equal(snapshot.course,spec.race);
     assert.equal(snapshot.seat,!!spec.seat);
     assert.equal(snapshot.cast,!!spec.cast);
     if(['kayak','sail'].includes(spec.mode))assert(snapshot.water);

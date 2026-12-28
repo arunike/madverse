@@ -59,13 +59,14 @@ try{
         if(play){
           for(const k of ['#speed','#stick','.shortcuts'])if(overlap(controls,bounds(k)))problems.push('overlap '+k);
         }else{
-          for(const k of ['#play','#where','#title h1']){
+          for(const k of ['#play','#play-online','#where','#title h1']){
             const r=bounds(k);check(r,k);if(overlap(controls,r))problems.push('overlap '+k)
           }
           const menu=bounds('#title .menu');
           check(menu,'menu');
           if(menu&&((controls.left<menu.left-.5)||(controls.right>menu.right+.5)))problems.push('outside title menu');
-          if(Math.abs(bounds('#play').width-controls.width)>2)problems.push('misaligned');
+          const last=bounds('#play-online').width?bounds('#play-online'):bounds('#play');
+          if(Math.abs(bounds('#play').left-controls.left)>2||Math.abs(last.right-controls.right)>2)problems.push('misaligned');
         }
         return {width:Math.round(controls.width),widths,problems}
       },{mode,w,h,modes:MODES});

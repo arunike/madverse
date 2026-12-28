@@ -11,6 +11,7 @@ import { bridgeBlocked, bridgeExit } from './park-bridge.js';
 import { nearOverpass } from './overpasses.js';
 import {WaterRoutes} from './water-route.js';
 import {SailingRoutes} from './sailing-chart.js';
+import {drawRegatta,regattaView} from './regatta-map.js';
 import {isAfloat} from './sailing-rules.js';
 import {swimWater} from './water-access.js';
 import {
@@ -509,12 +510,14 @@ function miniMarker(ctx,place,x,y,r,active,visited) {
   ctx.strokeStyle='#fffdf4'; ctx.stroke(glyph(place.icon));
   ctx.restore();
 }
-function miniMap(canvas,base,state,s,dpr,route,peers) {
+function miniMap(canvas,base,state,s,dpr,route,peers,run) {
   const path=route?.path;
   const ctx=setup(canvas,s,s,dpr), r=s/2, k=s/209;
   const {x,z,yaw,visited,target}=state;
   base.paint(ctx,x,z,s,s,k,dpr);
-  routeLine(ctx,path,{x:r-x*k,y:r-z*k},k,true);
+  const pos={x:r-x*k,y:r-z*k};
+  if(run)drawRegatta(ctx,run,pos,k,s);
+  routeLine(ctx,path,pos,k,true);
   const shown=[];
   const small=s<135;
   const factor=small ? .84 : 1;
@@ -849,16 +852,21 @@ export class Atlas {
     return this.progress(state,nav);
   }
 
+  get activeRegatta() {
+    return this.regatta && !this.regatta.invalid && this.state.mode==='sail' ? this.regatta : null;
+  }
   draw(state) {
     this.state=state;
     this.directions=this.follow(state);
     const {x,z,yaw,visited,target}=state;
     const dpr=Math.min(window.devicePixelRatio||1,2.5);
-    const signature=[x,z,yaw,visited.size,target?.id,state.mode,dpr].join('/');
+    const run=this.activeRegatta;
+    let signature=[x,z,yaw,visited.size,target?.id,state.mode,dpr].join('/');
+    if(run)signature+='/'+run.course.id+'/'+run.index;
     if (signature!==this.lastMini) {
       const s=this.miniSize||this.mini.clientWidth;
       if (s>0) {
-        miniMap(this.mini,this.miniBase,state,s,dpr,this.directions,this.layer.peers);
+        miniMap(this.mini,this.miniBase,state,s,dpr,this.directions,this.layer.peers,run);
         this.lastMini=signature;
       }
     }
@@ -978,6 +986,10 @@ export class Atlas {
   }
   overview(all) {
     const {w,h,state}=this;
+    if(!all&&!this.selected&&this.activeRegatta){
+      this.view=regattaView(this.regatta,state,w,h,this.minimum);
+      this.request();return;
+    }
     const filtered=all&&this.directory.fitSites;
     const goals=filtered||(all?PLACES:PLACES.filter(p=>p.id!=='picnic'));
     const x=goals.map(p=>p.x),z=goals.map(p=>p.z);
@@ -1106,6 +1118,7 @@ export class Atlas {
       ]);
     }
     const occupied=[[sx-18,sy-19,sx+18,sy+19],...widgets];
+    if(this.activeRegatta)drawRegatta(ctx,this.regatta,pos,k,0,occupied,viewport);
     // Place a second, smaller wave marker at the exact end of the paddle.
     // Ordinary pins retain their original land coordinates and labels.
     if(shore){

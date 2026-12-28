@@ -1,0 +1,90 @@
+#nav.racing{padding:0;background:rgba(7,30,40,.86);border-radius:19px;overflow:hidden}
+#nav.racing>:not(#race-status){display:none}
+#race-status{
+  color:#fff9ee;padding:8px 10px;gap:11px;margin:0;font-size:15px;
+  text-align:left;line-height:1.18;font-variant-numeric:tabular-nums
+}
+#race-status:hover{background:#339bc135}
+#race-status>i{
+  display:grid;place-items:center;width:36px;height:36px;flex:none;
+  color:#17252a;background:#ffce76;border-radius:50%
+}
+#race-status b{display:block;white-space:nowrap;font-weight:725}
+#race-status small{display:block;white-space:nowrap;font-size:12px;font-weight:610;letter-spacing:.01em}
+#race-status .race-leg{display:grid;min-width:121px;gap:2px}
+.race-leg small{color:#ffde9c}
+#race-status.split i{background:#8eebba}
+#race-status.missed i{background:#ffc0a3}
+#race-status.missed .race-leg small{color:#ffc0a3}
+#race-status.finished i{background:#b6f3cf}
+#race-status.finished i svg{display:none}
+#race-status.finished i::after{content:'✓';font:800 21px/1 sans-serif}
+#race-status .race-clock{
+  align-self:stretch;border-left:1px solid #fff3;display:grid;
+  text-align:right;align-content:center;gap:1px;min-width:92px;padding-left:11px
+}
+.race-clock small{color:#cae6ed}
+#race-status .race-clock b{font-size:18px;line-height:1.15}
+#race-status>svg{color:#dbeef2;flex:none}
+.race-sheet{font-variant-numeric:tabular-nums}
+.race-score{
+  color:#faf9f1;background:#103948;display:grid;justify-items:center;gap:3px;
+  border-radius:17px;line-height:1.18;padding:16px 8px
+}
+.race-score div{color:#ffda91;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:620}
+.race-score strong{font-size:44px;font-weight:720;letter-spacing:-.04em}
+.race-score small{font-weight:550;font-size:14px;color:#c8ebeb}
+.race-sheet p{font-size:15px;line-height:1.4}
+.race-sheet p:first-of-type{text-align:center;font-weight:630;color:#55463b;margin:12px 0}
+.race-sheet summary{cursor:pointer;font-weight:610;font-size:15px;padding:6px 0}
+.race-sheet ol{padding:0;margin:6px 0}
+.race-sheet li{
+  display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;
+  border-top:1px solid var(--edge-line);padding:6px 0;font-size:14px
+}
+.race-sheet li b{text-align:center}
+.race-sheet li span:last-child{text-align:right;color:#793b34}
+.race-sheet li .faster:last-child{color:#156445}
+#panel .race-sheet .primary{margin:14px 0 5px}
+@media(max-width:990px),(max-height:610px){
+  #race-status{padding:7px 9px;gap:9px;font-size:14px}
+  #race-status>i{width:32px;height:32px}
+  #race-status .race-leg{min-width:108px}
+  #race-status .race-clock{min-width:80px;padding-left:9px}
+  #race-status .race-clock b{font-size:16px}
+  #race-status small{font-size:11px}
+}
+@media(max-width:665px){
+  #nav.racing{border-radius:14px;max-width:calc(100vw - var(--atlas-diameter) - var(--edge) * 2 - 13px)}
+  #race-status{padding:7px;gap:7px;font-size:13px}
+  #race-status>i{width:29px;height:29px}
+  #race-status>i svg{width:19px}
+  #race-status .race-clock{min-width:60px;padding-left:6px}
+  #race-status .race-leg{min-width:101px}
+  #race-status .race-clock b{font-size:15px}
+  #race-status>svg{display:none}
+  #race-status .race-clock small{font-size:10.5px}
+}
+@media(max-width:430px),(max-height:540px) and (max-width:760px){
+  #nav.racing{width:213px}
+  #race-status{width:100%;min-width:0}
+  #race-status .race-clock{min-width:55px}
+  #race-status .race-clock small{display:none}
+  #race-status .race-clock b{font-size:14px}
+  #race-status .race-leg{min-width:0;flex:1}
+  #race-status{gap:6px;font-size:12px}
+}
+@media(max-width:365px){
+  #race-status{padding:6px 7px;gap:5px}
+  #race-status>i{width:24px;height:24px}
+  #race-status .race-leg{font-size:11.5px}
+  #race-status small{font-size:10.5px}
+  #race-status .race-clock{min-width:52px}
+  #race-status .race-clock b{font-size:13px}
+}
+@media(max-height:540px) and (orientation:landscape){
+  #nav.racing{top:calc(var(--top) + 47px)}
+}
+@media(max-height:540px) and (orientation:landscape) and (max-width:665px){
+  #nav.racing{left:calc(var(--edge) + var(--atlas-diameter) + 12px);right:auto}
+}

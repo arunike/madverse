@@ -6,7 +6,7 @@
 
 Explore the University of Wisconsin–Madison on a sunny October day. Walk up Bascom Hill, ride along the lakeshore, cast a lure from the Terrace, or sail past the Memorial Union. Pick any of 17 landmarks, including Picnic Point and Camp Randall Stadium, or search for a building or classroom.
 
-Choose **Activities** on the title screen or pause menu for 12 starting points. **Set sail** puts you at the Union docks. **Go fishing** equips your rod at Goodspeed Family Pier. **Take a seat** starts you at a table facing the lake. Food stops open their menus automatically.
+Choose **Activities** on the title screen or pause menu to pick a starting point. **Set sail** puts you at the Union docks. **Go fishing** equips your rod at Goodspeed Family Pier. **Take a seat** starts you at a table facing the lake. Food stops open their menus automatically.
 
 This is an independent game, unaffiliated with the university. The opening image is an illustration. The world you enter is rendered live in 3D.
 
@@ -64,6 +64,12 @@ Watch the pennant at the top of the mast. Pointing straight into the wind takes 
 
 For a first trip, choose **Picnic Point** on the map, **Set route** and **Follow**. Take over with the steering controls or let the pilot tack upwind. Select **Dock** near shore to go ashore on foot. The [sailing guide](tests/sailing.md) covers trim, touch controls, photo mode, reference images and tests. Wind, depth and routes are simulated for play only.
 
+### Race the clock
+
+Choose **Activities → Games** or try [Terrace Sprint](https://odysa.github.io/madison-simulator/?race=terrace) (5 gates, 269 m) and [West Reach](https://odysa.github.io/madison-simulator/?race=reach) (8 gates, 532 m). Start sailing and steer between the flags in order, or tap the water between each pair. Check the map for the course. Tap the clock to see your splits, restart or sail freely from here. Your fastest run on each course stays in this browser.
+
+These are original courses for Madverse, inspired by [fleet racing on Lake Mendota](https://news.wisc.edu/content/uploads/2025/04/Hoofers-Race2024-09-28XS-7062.jpg). The [racing guide](tests/sailing.md#racing-off-the-union) explains timing, missed gates and controls.
+
 ## Go fishing
 
 Start with a rod on [the Lakeside Steps](https://odysa.github.io/madison-simulator/?start=steps&mode=walk&fish=1), at [Goodspeed Family Pier](https://odysa.github.io/madison-simulator/?start=mendota&mode=walk&light=afternoon&fish=1) or in [a kayak](https://odysa.github.io/madison-simulator/?start=boathouse&mode=kayak&fish=1). On a regular visit press **J** or tap **Fish** by the water. At the Terrace this opens a choice of fishing spots.
@@ -114,6 +120,16 @@ The Terrace has 284 chairs. Locals occupy six of them. **Meet** brings a friend 
 
 Friends can use **Meet** to join you indoors. The small floor plan shows their positions and the exits. Use **Step outside** to return through the entrance or walk up to another exit to leave there. The [floor plan, light and materials](docs/rathskeller.md) are interpretations of historical and recent references. Room code travels with the game so an open tab can still enter after an update. The game builds the room and loads its images on entry. A dropped image transfer gets up to two retries.
 
+### Play pool
+
+[Start a rack in Der Stiftskeller](https://odysa.github.io/madison-simulator/?start=stiftskeller&inside=union&pool=1) or walk up to one of the three tables and press **U**. Tap a ball to line up a straight shot. Drag across the cloth to aim a cut, adjust the power and choose **Shoot**. The table turns to fit your phone.
+
+- **Quick practice** gives you three colors and the 8. Try to clear them in four shots. **Solo** gives you a full rack. Each keeps a separate personal best on this device.
+- **Vs. computer** lets you break against a casual opponent. **Two players** lets you take turns on one device. The first legal pot after the break sets solids and stripes. Clear your group before sinking the 8. After a foul, tap an open spot to place the cue ball.
+- Press **Esc** to step away and return to the same rack later in the tab. Closing the page ends the rack. Players in a shared campus see you paused in the room. Play at the table is local.
+
+The [Union’s pool room](https://union.wisc.edu/sites/default/files/image/2025-04/Dine-Unit-580x460-Stiftskeller2.jpg) inspired the table and [interior](docs/rathskeller.md). The table dimensions, surface and house rules are approximations for the game.
+
 ## Visit College Library
 
 [Enter the library](https://odysa.github.io/madison-simulator/?start=open-book&mode=walk&inside=college) or [start in the courtyard](https://odysa.github.io/madison-simulator/?start=open-book&mode=walk). Inside Helen C. White Hall, follow the signs right to Open Book Café. Press **O** near the counter for a hot drink. Go left from the entrance to browse the shelves, or walk past the information desk toward Lake Mendota. Press **X** at an empty chair. There are 170 free seats across the first floor.
@@ -144,7 +160,15 @@ The [campus directory](docs/teaching.md) includes 123 buildings. It lists all 36
 
 ## Meet friends
 
-On a build with the [public world server](#host-a-public-campus) enabled, press **V** and choose **Play online** to share one campus with everyone connected to that server. The roster shows the total online and up to 100 other players within 185 m, either outdoors or in the same interior. A group of 20 can gather at one landmark. People at the exact same point share an avatar and a count until they move apart. If someone stands on a dock hidden by your pier settings, the map keeps their pin and the roster shows **Different pier layout**. If more than 100 players are nearby, the closest take priority. Walk up to someone and press **Y** to wave. Choose **Go offline** to disconnect. Nearby players can see your in-game position, activity, travel mode, pause state and waves. Public play uses the server only. Progress, traffic, sunlight and pedestrians stay local.
+Choose a starting point, then **Play online → Join campus** to visit the shared public campus. Choose **Play solo** to explore on your own. You can join later from **Friends** (**V**) by selecting **Play online**. Private invitation links keep their own join prompt.
+
+The opening screen shows **Not available** when the [public world server](#host-a-public-campus) is missing or unreachable. Solo play stays available. Reload to check again.
+
+| Server unavailable | Ready to join |
+| --- | --- |
+| ![Play solo and disabled Play online with Not available](docs/screenshots/online-unavailable.jpg) | ![Play solo and enabled Play online](docs/screenshots/play-online.jpg) |
+
+The roster shows the total online and up to 100 other players within 185 m, either outdoors or in the same interior. A group of 20 can gather at one landmark. People at the exact same point share an avatar and a count until they move apart. If someone stands on a dock hidden by your pier settings, the map keeps their pin and the roster shows **Different pier layout**. If more than 100 players are nearby, the closest take priority. Walk up to someone and press **Y** to wave. Choose **Go offline** to disconnect. Nearby players can see your in-game position, activity, travel mode, pause state and waves. Public play uses the server only. Progress, traffic, sunlight and pedestrians stay local.
 
 Press **/** or tap the speech bubble to open **Campus chat**. Press **Enter** to send, then **Esc** to return to the game. A gold dot marks new messages. Everyone connected to the same public campus can read them, even inside other buildings or beyond 185 m. Keep personal details and invitation codes private. Use **Mute** beside a message to hide that player’s messages for the connection.
 
@@ -164,7 +188,7 @@ On the lake, each sailor can adjust their own sail, rudder and weight. **Meet** 
 
 Anyone with the link can use a free seat. Create a fresh room if a link is shared too widely. A bird name identifies you for that visit. Your in-game location, travel mode, activity, pause state and waves are shared with the room. Each device runs its own campus simulation and keeps its own progress. Traffic, pedestrians and sunlight can differ between screens.
 
-Multiplayer is optional. The client contacts the room service only after you choose to create or join. The service retains the latest movement update per seat. A silent seat expires after 30 seconds and expired records are cleared on later requests. **Direct connection** uses a WebRTC data channel when both players opt in. This can reveal network addresses to the other player and Cloudflare’s connection service. Otherwise updates go through HTTPS and motion can lag. Private rooms have no chat, microphone or webcam access.
+Multiplayer is optional. The client contacts the private room service only after you choose to create or join a room. The service retains the latest movement update per seat. A silent seat expires after 30 seconds and expired records are cleared on later requests. **Direct connection** uses a WebRTC data channel when both players opt in. This can reveal network addresses to the other player and Cloudflare’s connection service. Otherwise updates go through HTTPS and motion can lag. Private rooms have no chat, microphone or webcam access.
 
 ## Play offline
 
@@ -174,7 +198,7 @@ Multiplayer is optional. The client contacts the room service only after you cho
 
 In a kayak, **Set route** draws a course over water to a landing near the selected landmark. **Follow** steers around piers, moored boats and the summer swim area. Switch to a land mode to step ashore. A water route ends at the shore even when the landmark is inland. [Try paddling on Lake Mendota](https://odysa.github.io/madison-simulator/?start=mendota&mode=kayak).
 
-A landmark card on the map has a link button. It copies a public starting location, or selects the link for manual copying if the clipboard is unavailable. Shared links contain the chosen landmark, travel mode and sunlight setting. A shared game URL can preselect a starting point and travel mode. Use `?start=lakeshore&mode=bike` for the lakeside ride or `?start=capitol` for the eastward view along State Street. Try `?start=avenue&mode=walk` for the sidewalk beside the University Avenue bus lane. The game waits for **Start exploring** so the visitor can still change either choice. Find landmark IDs in `src/places.js`. For classroom stops, use the link button on the map card.
+A landmark card on the map has a link button. It copies a public starting location, or selects the link for manual copying if the clipboard is unavailable. Shared links contain the chosen landmark, travel mode and sunlight setting. A shared game URL can preselect a starting point and travel mode. Use `?start=lakeshore&mode=bike` for the lakeside ride or `?start=capitol` for the eastward view along State Street. Try `?start=avenue&mode=walk` for the sidewalk beside the University Avenue bus lane. Visitors can change either choice before starting. Find landmark IDs in `src/places.js`. For classroom stops, use the link button on the map card.
 
 Choose **Settings → Sunlight** to switch between morning and late afternoon without leaving the current view. Use `?start=lakeshore&mode=bike&light=afternoon` to share the ride under the lower western sun. The two sets of light, tree and sky data load on demand. The sun directions represent two clear October looks and do not track a live clock.
 
@@ -203,6 +227,7 @@ A WebGL 2 browser with JavaScript and gzip DecompressionStream support is requir
 | Food and shops / open bag | O / I |
 | Eat or drink / put away | Space / K |
 | Go inside or step out / sit down or stand up | Enter / X |
+| Play pool / aim / power / shoot | U by a table / ← → / ↑ ↓ / Space |
 | Fish / tackle & log / cast, reel or strike | J / L / Space |
 | Launch or land a drone | U. Fly with W / A / S / D, turn with ← / →, tilt with Page Up / Page Down, go up or down with E / Q and hold Shift to go faster. |
 | Photo mode | P, then use the wheel or 1–8× zoom slider. Enter saves a PNG. |
@@ -248,11 +273,13 @@ In another terminal, start the client.
 VITE_WORLD_URL=http://127.0.0.1:3000 npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-Open [the local game](http://127.0.0.1:5173/) in two windows, choose the same start, press **V** and select **Play online** in each. Move a few steps apart. With a dedicated empty server, run `node tests/world.mjs` to check a group of 20, waves and 100 nearby avatars in Chromium. Set `CHROME` if Chromium is outside `/usr/bin/chromium`. Use `dev:rooms` with the same settings to enable private rooms alongside the public campus.
+Open [the local game](http://127.0.0.1:5173/) in two windows, choose the same start, then select **Play online → Join campus** in each. Move a few steps apart. With a dedicated empty server, run `node tests/world.mjs` to check the join and solo paths, campus chat, a group of 20, waves and 100 nearby avatars in Chromium. Set `CHROME` if Chromium is outside `/usr/bin/chromium`. Use `dev:rooms` with the same settings to enable private rooms alongside the public campus.
 
 For hosting, run **one replica** behind an HTTPS proxy with WebSocket upgrades at `/api/world/v1`. Check `GET /healthz` for HTTP 204. Set `ALLOWED_ORIGINS` to comma-separated game origins, including the scheme but no path, for example `https://odysa.github.io`. If unset, the server requires an HTTP or HTTPS origin matching the request host and port. Set `PORT` (default 3000) and `MAX_PLAYERS` (default 1024) as needed. Allow enough file descriptors for one socket per player plus headroom. Use proxy connection limits for a public deployment. Origin checks limit browser access, and anyone with a compatible client can join.
 
-Build the game with `VITE_WORLD_URL=https://world.example.org npm run build`, replacing the example with the server origin. The client connects over WSS only after a player opts in. Leaving this variable unset keeps the current game and invite service unchanged. File builds stay offline.
+Build the game with `VITE_WORLD_URL=https://world.example.org npm run build`, replacing the example with the server origin. For GitHub Pages, set the repository Actions variable `VITE_WORLD_URL` to the HTTPS server origin, set `ALLOWED_ORIGINS=https://odysa.github.io` on the server and rerun **Deploy to GitHub Pages**. Both `/healthz` and `/api/world/v1` must reach the Go server.
+
+When configured, the opening screen checks `GET /healthz` with a four-second timeout. This sends no game state and takes no player slot. The browser opens a WebSocket only after the player confirms. If the first connection fails, the title shows **Not available**. Established sessions reconnect automatically after interruptions. With no server configured the title shows **Not available** immediately and makes no public server requests. File builds stay offline.
 
 The server assigns temporary IDs, validates movement against the limits in `src/room-wire.js`, and keeps the newest pose per socket in memory. Movement is client-reported. The server controls visibility and membership. Every 100 ms it searches nearby grid cells for the closest players, favoring visible avatars over those on another floor in Red Gym or overlapping the camera. Unchanged views get a heartbeat every five seconds. Slow connections can queue only one snapshot. Silent players expire after 30 seconds. A restart clears the campus and connected browsers retry with fresh IDs.
 
@@ -332,6 +359,8 @@ The first check validates building geometry at all three detail levels. The port
 Use `node tests/directory.mjs --all` to check search, labels and land routes to the academic stops. With the dev server on port 5174, `node tests/directory-ui.mjs` exercises the map controls on desktop and touch screens.
 
 Run `URL=http://127.0.0.1:5174/ node tests/activities.mjs` with Vite to check the Activities grid across phone and desktop sizes. Use `node tests/activities-live.mjs` or `MOBILE=1 node tests/activities-live.mjs` to play through all 12 choices in a single session. Set `CHROME` to your Chromium binary if needed. Activity previews use screenshots from the game and menu illustrations. Run `node scripts/activities.mjs` with FFmpeg to rebuild them.
+
+Run `node --test tests/pool-sim.mjs tests/pool-opponent.mjs` for billiards physics, shot planning and rules. With the same Vite server, use `node tests/pool-view.mjs` for rendering, `node tests/pool-layout.mjs` for controls, and `node tests/pool-live.mjs` for the indoor visit, practice rack, opponent, fouls, two-player turns and exit. Use `MOBILE=1` for touch input. After packaging, run `POOL=1 npm run test:portable` to play a shot offline.
 
 ## Record your own campus tour
 

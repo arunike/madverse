@@ -25,6 +25,14 @@ Open **Map** and choose a destination and **Set route**. **Follow** or **G** sai
 
 For a picture, switch to the chase view, open **Photo** and drag to orbit at 1×. Zoom in and drag vertically to frame the crew or the rig. Returning to 1× restores the orbit height.
 
+## Racing off the Union
+
+Pick **Terrace Sprint** or **West Reach** from **Activities → Games**. The clock starts when the dinghy moves. Pass between the red and yellow marks in numerical order. A checkered flag marks the finish. The arrow points toward the gate relative to the camera, while directions to turn left or right are relative to the bow. Tap the water between two flags to aim through the gate.
+
+If you miss a gate, sail back around to its approach side before crossing. The full map shows the course, including which way to go. Open the clock to see splits, restart, try the other course or return to free sailing. Menus, the map and photo mode pause the clock. Setting a travel route, leaving the boat or traveling somewhere else ends the run.
+
+Times use the same simulation seconds as the boat movement. A low frame rate can make simulated time slower than real time. Each course keeps its own fastest set of cumulative splits in this browser. You can race offline, with no public ranking.
+
 ## How this version works
 
 The original model draws on the short cat-rigged Badger Tech dinghies used by the Hoofer Sailing Club. The sail number, name, fabric drawing, rig, hull and flotation vest are game artwork. The seated sailor uses the game's shared character library.
@@ -38,6 +46,9 @@ Visual references include UW–Madison photographs of a [Badger Tech sailing](ht
 Run these from the project root with the same Node version used by the other guide tests.
 
 ```sh
+node tests/regatta.mjs
+node tests/regatta-marks.mjs
+node tests/regatta-log.mjs
 node tests/sailing.mjs
 node tests/sailing-geometry.mjs
 node tests/sailing-traffic.mjs
@@ -49,6 +60,10 @@ The browser tests use the Vite development server and Playwright Chromium. Suppl
 ```sh
 export URL=http://127.0.0.1:5174/
 export OUT=shots
+node tests/regatta-map.mjs
+node tests/regatta-live.mjs
+MOBILE=1 node tests/regatta-live.mjs
+RACE=1 node tests/sailing-layout.mjs
 node tests/sailing-layout.mjs
 node tests/sailing-live.mjs
 TOUCH=1 node tests/sailing-live.mjs

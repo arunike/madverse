@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {root,standalone} from '../scripts/standalone.mjs';
 import {title} from '../scripts/package.mjs';
+import {activityList} from '../src/activities.js';
 import {visitorPack} from '../scripts/visitor-packs.mjs';
 
 const out=resolve(process.argv[2]||join(root,'..'));
@@ -43,7 +44,7 @@ for(let i=0;i<archive.readUInt16LE(end+10);i++){
 assert.equal(cursor,end,'Corrupt ZIP index');
 for(const file of ['public/world/campus.gz','public/world/height.gz','public/world/backdrop.gz','public/world/light.gz','public/world/groves.gz','public/world/henry.gz','public/world/afternoon.gz','public/art/afternoon.webp','public/art/treeline-late.webp',
   'public/art/treeline.webp','public/art/perennials.webp','public/art/close.webp','public/art/close-maps.webp',
-  'public/credits.txt','public/art/terrace.webp','public/art/relief.webp','public/art/woodland.gz','public/art/woodland.webp',
+  'public/credits.txt','public/art/activities/pool.webp','public/art/terrace.webp','public/art/relief.webp','public/art/woodland.gz','public/art/woodland.webp',
   'docs/watch/index.html','docs/watch/watch.js','docs/watch/watch.css','docs/watch/terrace.jpg','docs/watch/madverse.mp4','docs/watch/sounds.vtt',
   'src/activities.js','src/activities.css','scripts/activities.mjs','public/art/activities/pike.webp',
   'public/art/activities/dinghy.webp','public/art/activities/terrace.webp',
@@ -84,8 +85,10 @@ const browser=await chromium.launch({executablePath:bin,args:['--enable-unsafe-s
 try{
   const context=await browser.newContext({viewport:{width:910,height:560},offline:true,serviceWorkers:'block'});
   const page=await context.newPage();
-  const location=process.env.INSIDE||'';
-  const indoorLink=location?'?start=rathskeller&quality=performance&mode=walk&inside='+encodeURIComponent(location):'';
+  const pool=process.env.POOL==='1';
+  const race=!pool&&process.env.RACE==='1';
+  const location=pool?'union':race?'':process.env.INSIDE||'';
+  const indoorLink=race?'?race=terrace&quality=performance':pool?'?start=stiftskeller&inside=union&pool=1&quality=performance':location?'?start=rathskeller&quality=performance&mode=walk&inside='+encodeURIComponent(location):'';
   let url=pathToFileURL(path).href+indoorLink;
   const trace=process.env.RT==='on';
   const errors=[],requests=[];
@@ -126,7 +129,7 @@ try{
   assert(ready.loaded>=2,'Expected both typefaces');
   const click=s=>page.locator(s).first().click();
   await click('#title [data-do=activities]');
-  assert.equal(await page.locator('[data-outing]').count(),12);
+  assert.deepEqual(await page.locator('[data-outing]').evaluateAll(nodes=>nodes.map(b=>b.dataset.outing)),activityList.map(a=>a.id));
   await page.evaluate(async()=>{
     const cards=document.querySelectorAll('[data-outing] img');
     for(const img of cards){
@@ -151,6 +154,20 @@ try{
   assert.equal(await page.locator('#sunlight').inputValue(),'afternoon');
   await click('#panel .primary[data-do=close]');
   await click('#play');
+  if(pool){
+    await page.waitForSelector('#pool[open] canvas');
+    await click('[data-pool="racks"]');
+    await click('[data-pool="quick"]');
+    await click('[data-pool="shoot"]');
+    await page.waitForFunction(()=>document.querySelector('.pool-stats')?.textContent.startsWith('1 shot')&&
+      document.querySelectorAll('#pool-remaining i').length===3&&!document.querySelector('[data-pool=shoot]').disabled);
+    await click('[data-pool=leave]');
+    await page.waitForSelector('#hud.inside #pool-near:visible');
+    assert.equal(await page.textContent('#area'),'Der Stiftskeller');
+    assert.deepEqual(errors,[]);
+    assert.deepEqual(requests,[]);
+    console.log('Verified offline play at the pool table and return to Der Stiftskeller.');
+  }
   await page.waitForSelector('#hud:visible');
   // Chrome lets a page refuse Escape on a dialog only a few times. Every
   // panel must still lead back to the pause menu, and never to a frozen game.
@@ -168,7 +185,7 @@ try{
   if(location){
     await page.waitForSelector('#hud.inside #door:visible');
     console.log('Visited',await page.textContent('#area'),'offline.');
-    if(location==='union'){
+    if(location==='union'&&!pool){
       // The entrance offers both the counter and the door. Order here,
       // then take the serving back indoors before the next exit.
       await click('#door');
@@ -199,7 +216,7 @@ try{
     }
     await click('#door');
     await page.waitForSelector('#hud:not(.inside):visible');
-    if(location==='union'){
+    if(location==='union'&&!pool){
       await page.waitForSelector('#serving:visible');
       await page.keyboard.press('k');
       await page.waitForSelector('#serving',{state:'hidden'})
@@ -208,7 +225,19 @@ try{
     assert.deepEqual(requests,[]);
     console.log('Indoor module and return outdoors available without a connection.');
   }else{
-    assert.equal(await page.locator('#area').textContent(),'Memorial Union Terrace');
+    if(race){
+      await page.waitForSelector('#race-status:visible');
+      assert.match(await page.textContent('#race-status'),/Gate 1\/5/);
+      await page.keyboard.press('w');
+      await page.waitForFunction(()=>document.querySelector('.race-clock b').textContent!=='0:00.0');
+      await click('#race-status');
+      await click('[data-do=race-leave]');
+      await page.waitForSelector('#race-status',{state:'hidden'});
+      assert(await page.isVisible('#sail-panel'));
+      assert.deepEqual(requests,[]);
+      assert.deepEqual(errors,[]);
+      console.log('Verified offline start, timer and return to free sailing.')
+    }else assert.equal(await page.locator('#area').textContent(),'Memorial Union Terrace');
     await page.keyboard.press('2');
     await page.waitForSelector('#speed:visible');
     await page.keyboard.press('r');

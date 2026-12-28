@@ -11,21 +11,79 @@ try{
   const game=await browser.newPage({viewport:{width:800,height:540}});
   const other=await browser.newPage();
   const errors=[],sockets=[];
+  const connected=()=>sockets.filter(ws=>!ws.isClosed());
   for(const p of [game,other]){
     p.setDefaultTimeout(90000);
     p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
     p.on('websocket',ws=>{if(ws.url().endsWith('/api/world/v1'))sockets.push(ws)})
   }
   await game.goto(new URL('?quality=performance&rt=off&start=terrace&mode=walk',url).href);
+  const chatButton=game.locator('[data-do="chat"]');
+  const confirm=game.locator('#panel[open][data-name="online"] [data-do="join-world"]');
+  await game.waitForSelector('#play-online:enabled');
+  assert.equal((await game.locator('#play').textContent()).trim(),'Play solo');
+  assert.equal((await game.locator('#play-online').textContent()).trim(),'Play online');
+  await game.click('#play-online');
+  await confirm.waitFor();
+  await game.keyboard.press('Escape');
+  await confirm.waitFor({state:'hidden'});
+  await game.waitForSelector('#title:not([hidden])');
+  assert.equal(sockets.length,0);
+  await game.click('#play-online');
+  await confirm.waitFor();
+  assert.equal(sockets.length,0);
+  await confirm.click();
+  await game.waitForSelector('#hud:not([hidden])');
+  await game.waitForFunction(()=>tour.friends.room?.public&&tour.friends.room.status==='live');
+  assert.equal(await game.evaluate(()=>tour.view()),'game');
+  assert.equal(await game.locator('#panel[open]').count(),0);
+  assert.equal(connected().length,1);
+  // A reconnect should replace the first session, including on a slow first draw.
+  const firstID=await game.evaluate(()=>{
+    const room=tour.friends.room;
+    room.socket.close();
+    return room.id
+  });
+  await game.waitForFunction(id=>{
+    const room=tour.friends.room;
+    return room.status==='live'&&room.id!==id&&room.online===1
+  },firstID);
+  assert.equal(connected().length,1);
+  await chatButton.waitFor();
+  await game.keyboard.press('v');
+  await game.waitForSelector('#panel[open][data-name="friends"] .room-size b');
+  assert.equal(await game.locator('.room-size b').textContent(),'1 online');
+  await game.keyboard.press('Escape');
+  await game.waitForFunction(()=>tour.view()==='game');
+  await game.keyboard.press('Escape');
+  await Promise.all([
+    connected()[0].waitForEvent('close'),
+    game.click('#panel[open][data-name="pause"] [data-do="home"]')
+  ]);
+  assert.equal(connected().length,0);
+  const attempts=sockets.length;
+  console.log('Title confirmation, cancel, online launch, roster and disconnect on return to title passed');
+  // A fragment-only private link can arrive after the title has prepared Friends.
+  const code='23456789ABCDEFGH';
+  for(const [hash,want] of [['#room='+code,code],['#places',null],['#room=bad',null],
+    ['#room='+code+'&room='+code,null],['#room='+code,code],['',null]]){
+    await game.evaluate(hash=>new Promise(resolve=>{
+      addEventListener('hashchange',()=>resolve(),{once:true});
+      location.hash=hash
+    }),hash);
+    assert.equal(await game.evaluate(()=>tour.friends.invite),want);
+    assert.equal(await game.locator('#play-online').isHidden(),!!want)
+  }
+  // Reuse the loaded game to check that solo play does not rejoin the world.
   await game.click('#play');
   await game.waitForSelector('#hud:not([hidden])');
-  const chatButton=game.locator('[data-do="chat"]');
   assert.equal(await chatButton.isVisible(),false);
   await game.keyboard.press('v');
   await game.waitForSelector('[data-room="world"]');
-  assert.equal(sockets.length,0);
+  assert.equal(sockets.length,attempts);
   await game.click('[data-room="world"]');
   await game.waitForFunction(()=>tour.friends.room.status==='live');
+  assert.equal(connected().length,1);
   assert.equal(await game.locator('.room-size b').textContent(),'1 online');
   assert.equal(await game.locator('#friend-link,[name="direct"]').count(),0);
   const state=await game.evaluate(()=>{
@@ -123,7 +181,12 @@ try{
   await game.waitForFunction(()=>document.querySelector('.room-size small')?.textContent==='19 nearby');
   assert.equal(await game.locator('#friend-roster li').count(),20);
   await game.click('.room-resume');
-  await other.evaluate(()=>{crowd.push(...walkers(81,28))});
+  // A single Chromium process queues concurrent handshakes. Join one ring
+  // at a time so queued sockets don't hit the initial connection timeout.
+  for(const radius of [16,22,28]){
+    await other.evaluate(r=>{crowd.push(...walkers(27,r))},radius);
+    await other.waitForFunction(()=>crowd.every(c=>c.status==='live'))
+  }
   await game.waitForFunction(()=>{
     const {room,company}=tour.friends;
     return room.online===101&&room.peers.size===100&&company.records.size===100&&
@@ -139,6 +202,25 @@ try{
   await other.waitForFunction(()=>room.online===1&&!room.peers.size);
   await other.evaluate(()=>room.leave());
   assert.equal(await game.locator('.friend-label').count(),0);
+  console.log('Range, re-entry, reconnect and Go offline passed');
+
+  // Health can succeed while the reverse proxy rejects the socket.
+  await game.keyboard.press('Escape');
+  await game.click('#panel[open][data-name="pause"] [data-do="home"]');
+  await game.goto(new URL('?quality=performance&rt=off&start=lakeview-lounge&inside=union&mode=walk',url).href);
+  await game.waitForSelector('#play-online:enabled');
+  await game.routeWebSocket('**/api/world/v1',ws=>ws.close({code:1011}));
+  await game.click('#play-online');
+  await confirm.click();
+  await game.waitForSelector('#play-online:disabled');
+  assert.equal(await game.locator('#online-status').textContent(),'Not available');
+  assert.equal(await game.locator('#play').isEnabled(),true);
+  assert.equal(await chatButton.isVisible(),false);
+  assert.equal(await game.evaluate(()=>tour.friends.room),null);
+  await game.click('#play');
+  await game.waitForSelector('#hud:not([hidden])');
+  // The outside entrance and inside room share a label. Verify the room itself.
+  assert.equal(await game.evaluate(()=>tour.game.interior?.areaAt(tour.state.x,tour.state.z)),'Lakeview Lounge');
   assert.deepEqual(errors,[]);
-  console.log('Range, re-entry, reconnect and Go offline passed')
+  console.log('Failed WebSocket returns to the title and Play solo keeps the direct link')
 }finally{await browser.close()}

@@ -251,9 +251,10 @@ export class Runtime{
     this.relocate(p);
     this.render(0,{force:true})
   }
-  async arrive(p,progress){
+  async arrive(p,progress,beforePrime){
     if(!this.outdoors)await this.prepareOutside();
     this.relocate(p);
+    beforePrime?.();
     this.size(0,false,false,true);
     this.player.camera(this.camera,this.settings.reduce);
     await this.stream.prime(this.state.x,this.state.z,this.camera,progress);
@@ -339,6 +340,7 @@ export class Runtime{
     const settling=target>meter.value?1.304:2.897;
     meter.value+=((force&&!save)?1:1-Math.exp(-dt*settling))*(target-meter.value);
     this.leaves.update(x,z,this.settings.reduce);
+    this.regattaMarks?.update(this.time);
     light.u.time.value=this.time;
     const tables=this.terrace.update(x,z);
     const street=this.life.update(camera,this.time,dt,q);
