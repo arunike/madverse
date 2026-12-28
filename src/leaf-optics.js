@@ -93,13 +93,27 @@ export function leafOptics(palette){
 export const leafModel=`
 uniform sampler2DArray tissue;
 
+// A thin, double-sided blade needs a light-facing receiver on both sides.
+// Use the smooth blade normal, before the fine vein relief. At a tangent
+// the bias follows the sun instead of jumping across the blade.
+vec3 leafReceiver(vec3 n){
+  float c=dot(n,sun);
+  return n*c+sun*(1.-abs(c));
+}
+
 vec3 leafLight(vec3 pigment,vec3 n,vec3 p,vec3 eye,float sh,
     float clearPath,float transmission,float roughness,float reach,float season){
-  vec3 face=faceforward(n,-eye,n);
-  float dir=dot(face,sun);
-  float nv=max(.023,dot(eye,face));
-  float front=max(0.,dir);
-  float back=max(0.,-dir);
+  // Fine corrugations and curled margins expose a mixture of both faces
+  // near grazing incidence. Divide the same incoming flux between them
+  // continuously. Preserve the original response on fully resolved faces.
+  float toEye=dot(n,eye);
+  float band=.119+.19*roughness;
+  float side=2.*smoothstep(-band,band,toEye)-1.;
+  float faceY=n.y*side;
+  float nv=max(.023,abs(toEye));
+  float nl=dot(n,sun),incidence=abs(nl);
+  float front=.5*(incidence+nl*side);
+  float back=incidence-front;
   float forward=sat(-dot(eye,sun));
   float late=lowSun();
 
@@ -120,11 +134,11 @@ vec3 leafLight(vec3 pigment,vec3 n,vec3 p,vec3 eye,float sh,
   // sun shadow. Sky fill and bounce are directional on either face.
   float open=clamp(.48+.42*clearPath+.168*reach,.33,1.);
   vec3 probe=indirectLight(p,n);
-  float skyFactor=sat(.341+.246*face.y+.355*abs(n.y));
+  float skyFactor=sat(.341+.246*faceY+.355*abs(n.y));
   vec3 sky=mix(vec3(.156,.177,.213),vec3(.297,.348,.459),skyFactor);
   sky*=mix(vec3(1.),vec3(.832,.843,.897),late);
   vec3 ambient=sky*probe*open*open;
-  ambient+=vec3(.048,.037,.017)*(.871-.557*face.y)*open;
+  ambient+=vec3(.048,.037,.017)*(.871-.557*faceY)*open;
   vec3 source=mix(vec3(1.57,1.333,1.012),vec3(1.929,1.096,.519),late);
   float entry=sh*(.416+.643*clearPath);
   float edge=.083+.061*transmission;
@@ -142,13 +156,14 @@ vec3 leafLight(vec3 pigment,vec3 n,vec3 p,vec3 eye,float sh,
 
   float rough=clamp(.279+.426*roughness,.366,.719);
   float a=rough*rough;
-  vec3 h=normalize(eye+sun);
-  float nh=sat(dot(face,h)),vh=sat(dot(eye,h));
+  vec3 h=eye+sun;
+  h*=inversesqrt(max(.000001,dot(h,h)));
+  float nh=sat(dot(n,h)*sign(nl)),vh=sat(dot(eye,h));
   float F=.027+.973*pow5(1.-vh);
-  float spec=distribution(nh,a)*smith(nv,front,a)*F;
+  float spec=distribution(nh,a)*smith(nv,incidence,a)*F;
   float wax=(1.-.532*roughness)*open;
   vec3 direct=source*(entry*front*min(.33,spec*1.927)*wax);
-  float reflected=smoothstep(-.22,.91,reflect(-eye,face).y);
+  float reflected=smoothstep(-.22,.91,reflect(-eye,n).y);
   float fresnel=.021+.246*pow5(1.-nv);
   vec3 sheen=sky*probe*(.174+.651*reflected)*(wax*fresnel);
   return sqrt(max(vec3(0.),diffuse+transmitted+direct+sheen));

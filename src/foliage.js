@@ -213,9 +213,7 @@ void main(){
     leaf/=max(.104,sampleCol.a);
     vec3 n=normalize(normal);
     if(spray||blade){
-      // Bias the visibility sample toward the light on either side of a
-      // thin blade. A reversed back face must not self-shadow its own veins.
-      float sh=visibility(vP,n*(dot(n,sun)<0.?-1.:1.));
+      float sh=visibility(vP,leafReceiver(vN));
       float clearPath=spray?thickness:clamp(.391+.537*flush.x,.26,.958);
       leaf=leafLight(leaf,n,vP,view,sh,clearPath,optical.x,optical.y,flush.x,flush.y);
       leaf*=1.-.063*smoothstep(32.,105.,d);

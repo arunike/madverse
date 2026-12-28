@@ -143,6 +143,7 @@ jobs:
           node tests/release-recovery.mjs
           node tests/madverse.mjs
           node tests/visitor-grip.mjs
+          node tests/leaf-lighting.mjs
           URL="$GAME_URL" node tests/ray-shaders.mjs
           URL="$GAME_URL" OUT="$RUNNER_TEMP" node tests/facade-fallback.mjs
           URL="$GAME_URL" STYLES=dist/assets node tests/indoor-layout.mjs
