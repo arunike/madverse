@@ -1,7 +1,7 @@
 Closes #
 
 <!-- One pull request for one issue. For a shared list such as #6 or #7, write "Part of #7" so the list stays open.
-No issue yet? Open one first: https://github.com/odysa/madison-simulator/issues/new/choose
+No issue yet? Open one first: https://github.com/odysa/madverse/issues/new/choose
 Typos and broken links don't need one. Delete the line above. -->
 
 **What changes for a visitor**

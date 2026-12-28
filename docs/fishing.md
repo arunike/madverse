@@ -1,6 +1,6 @@
 # Lure fishing on Lake Mendota
 
-To start with the rod in hand, open [Goodspeed Family Pier](https://odysa.github.io/madison-simulator/?start=mendota&mode=walk&light=afternoon&fish=1) or [a kayak off Porter Boathouse](https://odysa.github.io/madison-simulator/?start=boathouse&mode=kayak&fish=1) and press **Start exploring**. The `fish=1` option applies only on the first visit.
+To start with the rod in hand, open [Goodspeed Family Pier](https://odysa.github.io/madverse/?start=mendota&mode=walk&light=afternoon&fish=1) or [a kayak off Porter Boathouse](https://odysa.github.io/madverse/?start=boathouse&mode=kayak&fish=1) and press **Start exploring**. The `fish=1` option applies only on the first visit.
 
 From the Memorial Union Terrace, press **J** or select **Fish**. Choose **Lakeside Steps** for the shallow bank, **Goodspeed Family Pier** for the wooden platform, or **Fish from a kayak**. These jumps require a choice. If you are already at a clear spot by the water, J equips the rod where you are. A kayak stops and the paddle goes away.
 

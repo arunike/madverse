@@ -139,7 +139,7 @@ export class Friends{
     const room=this.room;
     this.waiting=null;this.noticeUntil=0;this.rosterKey='';
     if(!this.endpoint&&!this.worldEndpoint){
-      box.innerHTML='<p>This edition is for solo play. Use the online game to meet friends.</p><a class="room-online" href="https://odysa.github.io/madison-simulator/" target="_blank" rel="noopener noreferrer">Open the online game</a>';
+      box.innerHTML='<p>This edition is for solo play. Use the online game to meet friends.</p><a class="room-online" href="https://odysa.github.io/madverse/" target="_blank" rel="noopener noreferrer">Open the online game</a>';
       return
     }
     if(room&&!room.closed){

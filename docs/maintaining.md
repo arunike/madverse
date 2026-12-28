@@ -8,14 +8,14 @@ Many people want to build campus. Maintainers keep the guide clear, the map hone
 - Points it out when two people want to build the same thing.
 - Tries changes in the running game and says exactly what to fix.
 - Keeps the [contributing guide](../CONTRIBUTING.md) clear and fair, and suggests changes to it.
-- Helps keep the work in progress in [#6](https://github.com/odysa/madison-simulator/issues/6) up to date.
+- Helps keep the work in progress in [#6](https://github.com/odysa/madverse/issues/6) up to date.
 
 ## How to start
 
 You can do most of this today without special access.
 
 1. Pick an open issue and check its source, or try an open pull request and describe what you saw.
-2. Once you have helped a few times and want to do more, comment on [#6](https://github.com/odysa/madison-simulator/issues/6). Say which part of campus or of the code you know and roughly how much time you have.
+2. Once you have helped a few times and want to do more, comment on [#6](https://github.com/odysa/madverse/issues/6). Say which part of campus or of the code you know and roughly how much time you have.
 3. The project’s owner decides who gets more access and when.
 
 ## How decisions are made

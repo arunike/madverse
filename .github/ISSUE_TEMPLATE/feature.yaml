@@ -5,8 +5,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for helping build campus. Please look through the [open issues](https://github.com/odysa/madison-simulator/issues) and the work in progress in [#6](https://github.com/odysa/madison-simulator/issues/6) first. Someone may have started already.
-        If you only want to share a memory or point out a mistake, the [campus detail form](https://github.com/odysa/madison-simulator/issues/new?template=campus-detail.yaml) is shorter.
+        Thanks for helping build campus. Please look through the [open issues](https://github.com/odysa/madverse/issues) and the work in progress in [#6](https://github.com/odysa/madverse/issues/6) first. Someone may have started already.
+        If you only want to share a memory or point out a mistake, the [campus detail form](https://github.com/odysa/madverse/issues/new?template=campus-detail.yaml) is shorter.
         This issue will be public. Please leave out personal details, identifiable faces, room codes and invite links.
   - type: textarea
     id: change

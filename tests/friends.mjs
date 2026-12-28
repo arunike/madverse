@@ -29,7 +29,7 @@ const game={world,scene,light,life:{people:new People(scene,world,light)}};
 assert.equal(roomEndpoint(new URL('file:///game.html')),null);
 assert.equal(roomEndpoint(new URL('http://127.0.0.1:5173/')),null);
 assert.equal(roomEndpoint(new URL('https://example.org/')),null);
-assert.match(roomEndpoint(new URL('https://odysa.github.io/madison-simulator/')),/\/api\/lakeside\/v1$/);
+assert.match(roomEndpoint(new URL('https://odysa.github.io/madverse/')),/\/api\/lakeside\/v1$/);
 const code=roomCode();
 const state={...PLACES[0],mode:'bike',yaw:359.7,afternoon:true};
 state.foot=world.floor(state.x,state.z);

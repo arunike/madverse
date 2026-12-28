@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdirSync} from 'node:fs';
 import {cleanCode,CODE} from '../src/room-wire.js';
-const home=process.env.PAGES_URL||'https://odysa.github.io/madison-simulator/';
+const home=process.env.PAGES_URL||'https://odysa.github.io/madverse/';
 const companion=process.env.WORKER_URL||'https://autumn-in-madison.sapphirewombat7.chatgpt.site/';
 const output=process.env.OUT,indoor=process.env.INSIDE||'',angling=!indoor&&process.env.ANGLING==='1';
 if(output)mkdirSync(output,{recursive:true});

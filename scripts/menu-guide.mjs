@@ -96,7 +96,7 @@ const sources={
 };
 deepStrictEqual(Object.keys(sources).sort(),VENUES.map(p=>p.id).sort());
 const locations='https://map.wisc.edu/api/v1/dining_locations.geojson';
-const link=p=>'https://odysa.github.io/madison-simulator/?start='+p.id+'&mode=walk';
+const link=p=>'https://odysa.github.io/madverse/?start='+p.id+'&mode=walk';
 const listed=[...PRODUCTS.values()].filter(p=>!p.item.simulated).length;
 const title=p=>'['+p.name+']('+link(p)+')';
 const output=[

@@ -4,7 +4,7 @@ import {chromium} from 'playwright';
 import {strict as assert} from 'node:assert';
 import {mkdirSync} from 'node:fs';
 const url=process.env.URL||process.env.GAME_URL||'http://127.0.0.1:5174/';
-const repo='https://github.com/odysa/madison-simulator';
+const repo='https://github.com/odysa/madverse';
 const sizes=[
   [1920,1080],[1440,900],[1366,768],[1280,720],[1024,600],[990,585],
   [933,430],[920,325],[844,390],[812,375],[780,615],[750,580],[740,360],
@@ -65,7 +65,7 @@ try{
     assert.match(await page.locator('[property="og:title"]').getAttribute('content'),/^Madverse/);
     assert.equal(await contribute.getAttribute('href'),repo);
     const card=await page.locator('[property="og:image"]').getAttribute('content');
-    const base='https://odysa.github.io/madison-simulator/';
+    const base='https://odysa.github.io/madverse/';
     assert.equal(card,base+'art/terrace-gameplay.jpg');
     assert.equal(await page.locator('[name="twitter:image"]').getAttribute('content'),card);
     assert.deepEqual(await page.evaluate(async path=>{

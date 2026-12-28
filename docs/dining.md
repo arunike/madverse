@@ -16,28 +16,28 @@ Campus stops use [UW dining locations](https://map.wisc.edu/api/v1/dining_locati
 
 | Visit | Reference | How the game uses it |
 | --- | --- | --- |
-| [The Brat Stand](https://odysa.github.io/madison-simulator/?start=brat-stand&mode=walk) | [Union](https://union.wisc.edu/dine/find-food-and-drink/the-brat-stand) · [Stand history](https://terraceviews.org/terrace-food-options-expand-with-the-opening-of-the-gazebo-and-brat-stand/) · [Terrace picks](https://terraceviews.org/scoop-on-dining/) · [Staff tips](https://terraceviews.org/staff-picks-for-lakefront-dining/) | Two brat options, the seasonal grill and lemonade. Corn comes from an earlier menu. |
-| [Der Rathskeller](https://odysa.github.io/madison-simulator/?start=rathskeller&mode=walk) | [Union](https://union.wisc.edu/dine/find-food-and-drink/der-rathskeller) · [Seasonal options](https://terraceviews.org/cozy-eats-and-bevs/) | Curds with Rath sauce, burgers, fries and soup beneath the arches. |
-| [Der Stiftskeller](https://odysa.github.io/madison-simulator/?start=stiftskeller&mode=walk) | [Union](https://union.wisc.edu/dine/find-food-and-drink/der-stiftskeller) · [2011 tap list](https://terraceviews.org/the-return-of-seasonal-terrace-beer/) | The tap rotates. The Fat Squirrel listing is an archive selection. |
-| [Lakeview Lounge](https://odysa.github.io/madison-simulator/?start=lakeview-lounge&mode=walk) | [Union](https://union.wisc.edu/dine/find-food-and-drink/lakeview-lounge) · [Staff tips](https://terraceviews.org/staff-picks-for-lakefront-dining/) | The game serves the Friday fish fry throughout the day. |
-| [Daily Scoop](https://odysa.github.io/madison-simulator/?start=daily-scoop&mode=walk) | [Memorial Union](https://union.wisc.edu/dine/find-food-and-drink/daily-scoop-in-memorial-union) | Sundae and scoop prices use the Memorial Union menu. |
-| [Peet’s Coffee](https://odysa.github.io/madison-simulator/?start=peets&mode=walk) | [Union](https://union.wisc.edu/dine/find-food-and-drink/peets-coffee-and-tea) | Use the listed base serving for each order. |
-| [Strada](https://odysa.github.io/madison-simulator/?start=strada&mode=walk) | [Union](https://union.wisc.edu/dine/find-food-and-drink/strada) · [Past specials](https://terraceviews.org/cozy-eats-and-bevs/) | Nonna’s special comes from a past season. |
-| [BBQ Stand](https://odysa.github.io/madison-simulator/?start=bbq-stand&mode=walk) | [Union](https://union.wisc.edu/dine/find-food-and-drink/bbq-stand) · [Past favorites](https://terraceviews.org/scoop-on-dining/) | Recorded summer items remain available in this version of October. |
-| [Open Book Café](https://odysa.github.io/madison-simulator/?start=open-book&mode=walk) | [UW Libraries café](https://union.wisc.edu/dine/find-food-and-drink/open-book-cafe) | Hot drinks at College Library. |
-| [Babcock Dairy Store](https://odysa.github.io/madison-simulator/?start=babcock-dairy&mode=walk) | [Flavors](https://babcockdairystore.wisc.edu/ice-cream/ice-cream-flavors-scoops/) · [Desserts](https://babcockdairystore.wisc.edu/ice-cream/ice-cream-treats/) · [Pumpkin Pie](https://babcockdairystore.wisc.edu/product/pumpkin-pie-ice-cream/) · [Badger Blast](https://babcockdairystore.wisc.edu/product/badger-blast-ice-cream/) · [Orange Custard](https://babcockdairystore.wisc.edu/product/orange-custard-chocolate-chip-ice-cream/) · [Brownie Boat](https://babcockdairystore.wisc.edu/product/brownie-boat/) | The scoops use the Regular option. Flavors vary by season and availability. |
-| [The Sett Pub](https://odysa.github.io/madison-simulator/?start=sett-pub&mode=walk) | [Union](https://union.wisc.edu/dine/find-food-and-drink/the-sett) · [Staff picks](https://terraceviews.org/march-madness-menu-writer-picks/) | Chicken tenders, pub food and draft beer. |
-| [Prairie Fire Coffeehouse](https://odysa.github.io/madison-simulator/?start=prairie-fire&mode=walk) | [Union](https://union.wisc.edu/dine/find-food-and-drink/prairie-fire) · [Seasonal menu](https://terraceviews.org/cozy-eats-and-bevs/) | Use the 2023 pumpkin latte as a fall special. |
-| [Daily Scoop at Union South](https://odysa.github.io/madison-simulator/?start=daily-scoop-south&mode=walk) | [Union South](https://union.wisc.edu/dine/find-food-and-drink/daily-scoop-in-union-south) | The Union South counter has its own sizes and prices. |
-| [State Street Brats](https://odysa.github.io/madison-simulator/?start=brats&mode=walk) | [Food](https://statestreetbrats.com/menu/food-menu/) · [Bar](https://statestreetbrats.com/menu/bar-menu/) | The soda option deducts the published $3 from the Tourist Special. The flight has four 5 oz pours. |
-| [Raising Cane’s](https://odysa.github.io/madison-simulator/?start=canes&mode=walk) | [Madison store](https://locations.raisingcanes.com/wi/madison/579-state-street) · [Menu](https://www.raisingcanes.com/menu/) | The menu describes the combos. Local prices were unavailable. |
-| [Colectivo Coffee](https://odysa.github.io/madison-simulator/?start=colectivo&mode=walk) | [State Street](https://colectivo.com/pages/state-street) · [Café menu](https://colectivo.com/pages/cafe-menus) | The coffee and tea choices come from the café menu. |
-| [Chocolate Shoppe Ice Cream](https://odysa.github.io/madison-simulator/?start=chocolate-shoppe&mode=walk) | [Madison stores](https://chocolateshoppeicecream.com/madison-shoppes/) · [Flavors](https://chocolateshoppeicecream.com/flavors/) · [Zanzibar Chocolate](https://chocolateshoppeicecream.com/product/zanzibar-chocolate/) | Use a single scoop from the flavor catalog. Daily stocks vary. |
-| [University Book Store](https://odysa.github.io/madison-simulator/?start=book-store&mode=walk) | [Caps](https://www.uwbookstore.com/Wisconsin-Badgers/Hats/Caps-and-Visors) · [Shirts](https://www.uwbookstore.com/Wisconsin-Badgers/Mens/T-Shirts) | Catalog prices for the named items. Souvenirs remain in the bag. |
-| [Ian’s Pizza](https://odysa.github.io/madison-simulator/?start=ians&mode=walk) | [Frances Street](https://ianspizza.com/location/frances-street-madison/) · [Madison menu](https://ianspizza.com/menu/madison/) | Use the first whole-pizza price for each flavor. |
-| [Dotty Dumpling’s Dowry](https://odysa.github.io/madison-simulator/?start=dottys&mode=walk) | [Menu](https://dottydumplingsdowry.com/menu) | Six wings, a single order of fries and the Melting Pot burger. |
-| [Nitty Gritty](https://odysa.github.io/madison-simulator/?start=gritty&mode=walk) | [Menu and beer list](https://www.thegritty.com/menus/) | Sandwiches, Wisconsin curds and two named local beers. |
-| [The Globe](https://odysa.github.io/madison-simulator/?start=globe&mode=walk) | [Location](https://madisoncommons.org/restaurant-brings-global-community-to-madison/) · [Menu photos](https://www.restaurantji.com/wi/madison/the-globe-/menu/) · [Counter board](https://s7.localdatacdn.com/wi/madison/4942813/original/AuDQR7Qymh.jpg) · [Specials](https://s3.localdatacdn.com/wi/madison/4942813/original/H1OPqLM0Rg.jpg) | Photographed prices for four of either dumpling, chicken noodles, pita with fries and a single samosa. Rose lassi appeared on a separate specials board. |
+| [The Brat Stand](https://odysa.github.io/madverse/?start=brat-stand&mode=walk) | [Union](https://union.wisc.edu/dine/find-food-and-drink/the-brat-stand) · [Stand history](https://terraceviews.org/terrace-food-options-expand-with-the-opening-of-the-gazebo-and-brat-stand/) · [Terrace picks](https://terraceviews.org/scoop-on-dining/) · [Staff tips](https://terraceviews.org/staff-picks-for-lakefront-dining/) | Two brat options, the seasonal grill and lemonade. Corn comes from an earlier menu. |
+| [Der Rathskeller](https://odysa.github.io/madverse/?start=rathskeller&mode=walk) | [Union](https://union.wisc.edu/dine/find-food-and-drink/der-rathskeller) · [Seasonal options](https://terraceviews.org/cozy-eats-and-bevs/) | Curds with Rath sauce, burgers, fries and soup beneath the arches. |
+| [Der Stiftskeller](https://odysa.github.io/madverse/?start=stiftskeller&mode=walk) | [Union](https://union.wisc.edu/dine/find-food-and-drink/der-stiftskeller) · [2011 tap list](https://terraceviews.org/the-return-of-seasonal-terrace-beer/) | The tap rotates. The Fat Squirrel listing is an archive selection. |
+| [Lakeview Lounge](https://odysa.github.io/madverse/?start=lakeview-lounge&mode=walk) | [Union](https://union.wisc.edu/dine/find-food-and-drink/lakeview-lounge) · [Staff tips](https://terraceviews.org/staff-picks-for-lakefront-dining/) | The game serves the Friday fish fry throughout the day. |
+| [Daily Scoop](https://odysa.github.io/madverse/?start=daily-scoop&mode=walk) | [Memorial Union](https://union.wisc.edu/dine/find-food-and-drink/daily-scoop-in-memorial-union) | Sundae and scoop prices use the Memorial Union menu. |
+| [Peet’s Coffee](https://odysa.github.io/madverse/?start=peets&mode=walk) | [Union](https://union.wisc.edu/dine/find-food-and-drink/peets-coffee-and-tea) | Use the listed base serving for each order. |
+| [Strada](https://odysa.github.io/madverse/?start=strada&mode=walk) | [Union](https://union.wisc.edu/dine/find-food-and-drink/strada) · [Past specials](https://terraceviews.org/cozy-eats-and-bevs/) | Nonna’s special comes from a past season. |
+| [BBQ Stand](https://odysa.github.io/madverse/?start=bbq-stand&mode=walk) | [Union](https://union.wisc.edu/dine/find-food-and-drink/bbq-stand) · [Past favorites](https://terraceviews.org/scoop-on-dining/) | Recorded summer items remain available in this version of October. |
+| [Open Book Café](https://odysa.github.io/madverse/?start=open-book&mode=walk) | [UW Libraries café](https://union.wisc.edu/dine/find-food-and-drink/open-book-cafe) | Hot drinks at College Library. |
+| [Babcock Dairy Store](https://odysa.github.io/madverse/?start=babcock-dairy&mode=walk) | [Flavors](https://babcockdairystore.wisc.edu/ice-cream/ice-cream-flavors-scoops/) · [Desserts](https://babcockdairystore.wisc.edu/ice-cream/ice-cream-treats/) · [Pumpkin Pie](https://babcockdairystore.wisc.edu/product/pumpkin-pie-ice-cream/) · [Badger Blast](https://babcockdairystore.wisc.edu/product/badger-blast-ice-cream/) · [Orange Custard](https://babcockdairystore.wisc.edu/product/orange-custard-chocolate-chip-ice-cream/) · [Brownie Boat](https://babcockdairystore.wisc.edu/product/brownie-boat/) | The scoops use the Regular option. Flavors vary by season and availability. |
+| [The Sett Pub](https://odysa.github.io/madverse/?start=sett-pub&mode=walk) | [Union](https://union.wisc.edu/dine/find-food-and-drink/the-sett) · [Staff picks](https://terraceviews.org/march-madness-menu-writer-picks/) | Chicken tenders, pub food and draft beer. |
+| [Prairie Fire Coffeehouse](https://odysa.github.io/madverse/?start=prairie-fire&mode=walk) | [Union](https://union.wisc.edu/dine/find-food-and-drink/prairie-fire) · [Seasonal menu](https://terraceviews.org/cozy-eats-and-bevs/) | Use the 2023 pumpkin latte as a fall special. |
+| [Daily Scoop at Union South](https://odysa.github.io/madverse/?start=daily-scoop-south&mode=walk) | [Union South](https://union.wisc.edu/dine/find-food-and-drink/daily-scoop-in-union-south) | The Union South counter has its own sizes and prices. |
+| [State Street Brats](https://odysa.github.io/madverse/?start=brats&mode=walk) | [Food](https://statestreetbrats.com/menu/food-menu/) · [Bar](https://statestreetbrats.com/menu/bar-menu/) | The soda option deducts the published $3 from the Tourist Special. The flight has four 5 oz pours. |
+| [Raising Cane’s](https://odysa.github.io/madverse/?start=canes&mode=walk) | [Madison store](https://locations.raisingcanes.com/wi/madison/579-state-street) · [Menu](https://www.raisingcanes.com/menu/) | The menu describes the combos. Local prices were unavailable. |
+| [Colectivo Coffee](https://odysa.github.io/madverse/?start=colectivo&mode=walk) | [State Street](https://colectivo.com/pages/state-street) · [Café menu](https://colectivo.com/pages/cafe-menus) | The coffee and tea choices come from the café menu. |
+| [Chocolate Shoppe Ice Cream](https://odysa.github.io/madverse/?start=chocolate-shoppe&mode=walk) | [Madison stores](https://chocolateshoppeicecream.com/madison-shoppes/) · [Flavors](https://chocolateshoppeicecream.com/flavors/) · [Zanzibar Chocolate](https://chocolateshoppeicecream.com/product/zanzibar-chocolate/) | Use a single scoop from the flavor catalog. Daily stocks vary. |
+| [University Book Store](https://odysa.github.io/madverse/?start=book-store&mode=walk) | [Caps](https://www.uwbookstore.com/Wisconsin-Badgers/Hats/Caps-and-Visors) · [Shirts](https://www.uwbookstore.com/Wisconsin-Badgers/Mens/T-Shirts) | Catalog prices for the named items. Souvenirs remain in the bag. |
+| [Ian’s Pizza](https://odysa.github.io/madverse/?start=ians&mode=walk) | [Frances Street](https://ianspizza.com/location/frances-street-madison/) · [Madison menu](https://ianspizza.com/menu/madison/) | Use the first whole-pizza price for each flavor. |
+| [Dotty Dumpling’s Dowry](https://odysa.github.io/madverse/?start=dottys&mode=walk) | [Menu](https://dottydumplingsdowry.com/menu) | Six wings, a single order of fries and the Melting Pot burger. |
+| [Nitty Gritty](https://odysa.github.io/madverse/?start=gritty&mode=walk) | [Menu and beer list](https://www.thegritty.com/menus/) | Sandwiches, Wisconsin curds and two named local beers. |
+| [The Globe](https://odysa.github.io/madverse/?start=globe&mode=walk) | [Location](https://madisoncommons.org/restaurant-brings-global-community-to-madison/) · [Menu photos](https://www.restaurantji.com/wi/madison/the-globe-/menu/) · [Counter board](https://s7.localdatacdn.com/wi/madison/4942813/original/AuDQR7Qymh.jpg) · [Specials](https://s3.localdatacdn.com/wi/madison/4942813/original/H1OPqLM0Rg.jpg) | Photographed prices for four of either dumpling, chicken noodles, pita with fries and a single samosa. Rose lassi appeared on a separate specials board. |
 
 ## North Frances façades
 
@@ -49,7 +49,7 @@ The game uses [original still lifes](counter-art.md) for the menus. [Three origi
 
 ## Selections
 
-### [The Brat Stand](https://odysa.github.io/madison-simulator/?start=brat-stand&mode=walk)
+### [The Brat Stand](https://odysa.github.io/madverse/?start=brat-stand&mode=walk)
 
 Memorial Union Terrace · 800 Langdon St.
 
@@ -62,7 +62,7 @@ Memorial Union Terrace · 800 Langdon St.
 | Terrace Strawberry Lemonade | $4.25 | Game price |
 | Wisconsin draft beer (21+) | $6.75 | Game price |
 
-### [Der Rathskeller](https://odysa.github.io/madison-simulator/?start=rathskeller&mode=walk)
+### [Der Rathskeller](https://odysa.github.io/madverse/?start=rathskeller&mode=walk)
 
 Memorial Union · 800 Langdon St.
 
@@ -73,7 +73,7 @@ Memorial Union · 800 Langdon St.
 | French fries | $3.75 | Game price |
 | House-made soup | $5.10 | Game price |
 
-### [Der Stiftskeller](https://odysa.github.io/madison-simulator/?start=stiftskeller&mode=walk)
+### [Der Stiftskeller](https://odysa.github.io/madverse/?start=stiftskeller&mode=walk)
 
 Memorial Union · 800 Langdon St.
 
@@ -83,7 +83,7 @@ Memorial Union · 800 Langdon St.
 | New Glarus Fat Squirrel (21+) | $7.25 | Game price · Archive |
 | Fountain soda | $2.75 | Game price |
 
-### [Lakeview Lounge](https://odysa.github.io/madison-simulator/?start=lakeview-lounge&mode=walk)
+### [Lakeview Lounge](https://odysa.github.io/madverse/?start=lakeview-lounge&mode=walk)
 
 Memorial Union · 800 Langdon St.
 
@@ -93,7 +93,7 @@ Memorial Union · 800 Langdon St.
 | Fish fry with cheesy hashbrowns | $16.95 | Game price |
 | Local tap beer (21+) | $6.75 | Game price |
 
-### [Daily Scoop](https://odysa.github.io/madison-simulator/?start=daily-scoop&mode=walk)
+### [Daily Scoop](https://odysa.github.io/madverse/?start=daily-scoop&mode=walk)
 
 Memorial Union · 800 Langdon St.
 
@@ -104,7 +104,7 @@ Memorial Union · 800 Langdon St.
 | Double Turtle sundae | $8.00 | Published |
 | Root beer float | $6.75 | Published |
 
-### [Peet’s Coffee](https://odysa.github.io/madison-simulator/?start=peets&mode=walk)
+### [Peet’s Coffee](https://odysa.github.io/madverse/?start=peets&mode=walk)
 
 Memorial Union · 800 Langdon St.
 
@@ -115,7 +115,7 @@ Memorial Union · 800 Langdon St.
 | Bacon, egg & cheese bagel | $5.20 | Published |
 | Chicken pesto panini | $6.35 | Published |
 
-### [Strada](https://odysa.github.io/madison-simulator/?start=strada&mode=walk)
+### [Strada](https://odysa.github.io/madverse/?start=strada&mode=walk)
 
 Memorial Union · 800 Langdon St.
 
@@ -124,7 +124,7 @@ Memorial Union · 800 Langdon St.
 | Hearth-fired pizza | $11.95 | Game price |
 | Nonna’s pulled pork mac & cheese | $10.95 | Game price · Archive |
 
-### [BBQ Stand](https://odysa.github.io/madison-simulator/?start=bbq-stand&mode=walk)
+### [BBQ Stand](https://odysa.github.io/madverse/?start=bbq-stand&mode=walk)
 
 Memorial Union Terrace · 800 Langdon St.
 
@@ -134,7 +134,7 @@ Memorial Union Terrace · 800 Langdon St.
 | BBQ chicken mac & cheese | $11.00 | Game price · Archive |
 | BBQ nachos | $9.25 | Game price · Archive |
 
-### [Open Book Café](https://odysa.github.io/madison-simulator/?start=open-book&mode=walk)
+### [Open Book Café](https://odysa.github.io/madverse/?start=open-book&mode=walk)
 
 College Library · 600 N. Park St.
 
@@ -144,7 +144,7 @@ College Library · 600 N. Park St.
 | Chai latte | $5.45 | Published |
 | Coffee | $3.25 | Published |
 
-### [Babcock Dairy Store](https://odysa.github.io/madison-simulator/?start=babcock-dairy&mode=walk)
+### [Babcock Dairy Store](https://odysa.github.io/madverse/?start=babcock-dairy&mode=walk)
 
 Babcock Hall · 1605 Linden Dr.
 
@@ -155,7 +155,7 @@ Babcock Hall · 1605 Linden Dr.
 | Orange Custard Chocolate Chip | $6.40 | Published |
 | Brownie Boat | $10.49 | Published |
 
-### [The Sett Pub](https://odysa.github.io/madison-simulator/?start=sett-pub&mode=walk)
+### [The Sett Pub](https://odysa.github.io/madverse/?start=sett-pub&mode=walk)
 
 Union South · 1308 W. Dayton St.
 
@@ -167,7 +167,7 @@ Union South · 1308 W. Dayton St.
 | Beer-battered tater tots | $5.25 | Game price |
 | House draft beer (21+) | $6.25 | Game price |
 
-### [Prairie Fire Coffeehouse](https://odysa.github.io/madison-simulator/?start=prairie-fire&mode=walk)
+### [Prairie Fire Coffeehouse](https://odysa.github.io/madverse/?start=prairie-fire&mode=walk)
 
 Union South · 1308 W. Dayton St.
 
@@ -177,7 +177,7 @@ Union South · 1308 W. Dayton St.
 | Coffee | $3.45 | Game price |
 | Tea | $3.15 | Game price |
 
-### [Daily Scoop at Union South](https://odysa.github.io/madison-simulator/?start=daily-scoop-south&mode=walk)
+### [Daily Scoop at Union South](https://odysa.github.io/madverse/?start=daily-scoop-south&mode=walk)
 
 Union South · 1308 W. Dayton St.
 
@@ -188,7 +188,7 @@ Union South · 1308 W. Dayton St.
 | Hot fudge sundae | $8.77 | Published |
 | Root beer float | $8.53 | Published |
 
-### [State Street Brats](https://odysa.github.io/madison-simulator/?start=brats&mode=walk)
+### [State Street Brats](https://odysa.github.io/madverse/?start=brats&mode=walk)
 
 State Street · 603 State St.
 
@@ -201,7 +201,7 @@ State Street · 603 State St.
 | Tourist Special (21+) | $25.00 | Published |
 | New Glarus beer flight (21+) | $17.00 | Published |
 
-### [Raising Cane’s](https://odysa.github.io/madison-simulator/?start=canes&mode=walk)
+### [Raising Cane’s](https://odysa.github.io/madverse/?start=canes&mode=walk)
 
 State Street · 579 State St.
 
@@ -212,7 +212,7 @@ State Street · 579 State St.
 | The Sandwich Combo | $11.45 | Game price |
 | Lemonade | $2.95 | Game price |
 
-### [Colectivo Coffee](https://odysa.github.io/madison-simulator/?start=colectivo&mode=walk)
+### [Colectivo Coffee](https://odysa.github.io/madverse/?start=colectivo&mode=walk)
 
 State Street · 583 State St.
 
@@ -222,7 +222,7 @@ State Street · 583 State St.
 | Caffè latte | $4.95 | Game price |
 | Steven Smith tea | $3.65 | Game price |
 
-### [Chocolate Shoppe Ice Cream](https://odysa.github.io/madison-simulator/?start=chocolate-shoppe&mode=walk)
+### [Chocolate Shoppe Ice Cream](https://odysa.github.io/madverse/?start=chocolate-shoppe&mode=walk)
 
 State Street · 468 State St.
 
@@ -232,7 +232,7 @@ State Street · 468 State St.
 | Old Fashioned Vanilla | $5.25 | Game price |
 | Turtle | $5.25 | Game price |
 
-### [University Book Store](https://odysa.github.io/madison-simulator/?start=book-store&mode=walk)
+### [University Book Store](https://odysa.github.io/madverse/?start=book-store&mode=walk)
 
 Library Mall · 711 State St.
 
@@ -242,7 +242,7 @@ Library Mall · 711 State St.
 | Lambeau Field Collection hat | $38.00 | Published |
 | University of Wisconsin T-shirt | $34.99 | Published |
 
-### [Ian’s Pizza](https://odysa.github.io/madison-simulator/?start=ians&mode=walk)
+### [Ian’s Pizza](https://odysa.github.io/madverse/?start=ians&mode=walk)
 
 North Frances Street · 319 N. Frances St.
 
@@ -252,7 +252,7 @@ North Frances Street · 319 N. Frances St.
 | Buffalo Chicken pizza | $15.00 | Published |
 | Spinach Feta Pesto pizza | $16.50 | Published |
 
-### [Dotty Dumpling’s Dowry](https://odysa.github.io/madison-simulator/?start=dottys&mode=walk)
+### [Dotty Dumpling’s Dowry](https://odysa.github.io/madverse/?start=dottys&mode=walk)
 
 North Frances Street · 317 N. Frances St.
 
@@ -262,7 +262,7 @@ North Frances Street · 317 N. Frances St.
 | Chicken wings · 6 pieces | $15.95 | Published |
 | Single French fries | $4.50 | Published |
 
-### [Nitty Gritty](https://odysa.github.io/madison-simulator/?start=gritty&mode=walk)
+### [Nitty Gritty](https://odysa.github.io/madverse/?start=gritty&mode=walk)
 
 North Frances Street · 223 N. Frances St.
 
@@ -274,7 +274,7 @@ North Frances Street · 223 N. Frances St.
 | Hop Haus Gritty Gold (21+) | $6.95 | Game price |
 | New Glarus Spotted Cow (21+) | $6.75 | Game price |
 
-### [The Globe](https://odysa.github.io/madison-simulator/?start=globe&mode=walk)
+### [The Globe](https://odysa.github.io/madverse/?start=globe&mode=walk)
 
 North Henry Street · 309 N. Henry St.
 

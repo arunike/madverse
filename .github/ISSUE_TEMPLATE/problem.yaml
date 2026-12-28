@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Does a place look wrong? Use the [campus detail form](https://github.com/odysa/madison-simulator/issues/new?template=campus-detail.yaml) instead.
+        Does a place look wrong? Use the [campus detail form](https://github.com/odysa/madverse/issues/new?template=campus-detail.yaml) instead.
         This report will be public. Please leave out personal details, room codes and invite links.
   - type: textarea
     id: problem

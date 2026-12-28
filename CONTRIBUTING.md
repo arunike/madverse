@@ -4,9 +4,9 @@ Remember a shortcut to class or a favorite seat by Lake Mendota? Help us get tha
 
 ## Share a campus detail
 
-[Open the campus form](https://github.com/odysa/madison-simulator/issues/new?template=campus-detail.yaml) or add to an [existing report](https://github.com/odysa/madison-simulator/issues). A memory is enough. No coding experience needed.
+[Open the campus form](https://github.com/odysa/madverse/issues/new?template=campus-detail.yaml) or add to an [existing report](https://github.com/odysa/madverse/issues). A memory is enough. No coding experience needed.
 
-Describe what you’d change. Give directions such as “On [Bascom Hill](https://odysa.github.io/madison-simulator/?start=bascom&mode=walk), facing Bascom Hall, just left of the Lincoln statue.” If the spot has changed, an approximate year or season helps.
+Describe what you’d change. Give directions such as “On [Bascom Hill](https://odysa.github.io/madverse/?start=bascom&mode=walk), facing Bascom Hall, just left of the Lincoln statue.” If the spot has changed, an approximate year or season helps.
 
 GitHub issues are public. Leave out personal details, identifiable faces, room codes and invite links. Links to public photos or maps are welcome. Only upload material you have permission to share.
 
@@ -30,8 +30,8 @@ Not sure? Open an issue and ask.
 
 ## Open an issue first
 
-1. Look through the [open issues](https://github.com/odysa/madison-simulator/issues) and the work in progress in [#6](https://github.com/odysa/madison-simulator/issues/6). Someone may have started already.
-2. If your idea is new, [open an issue](https://github.com/odysa/madison-simulator/issues/new/choose). Say where it goes and what will change. If you plan to build it, list the files you expect to touch.
+1. Look through the [open issues](https://github.com/odysa/madverse/issues) and the work in progress in [#6](https://github.com/odysa/madverse/issues/6). Someone may have started already.
+2. If your idea is new, [open an issue](https://github.com/odysa/madverse/issues/new/choose). Say where it goes and what will change. If you plan to build it, list the files you expect to touch.
 3. To take an open issue, comment that you are working on it. If you have to stop, say so. After a week without news, anyone can ask to take over.
 4. Send one pull request for one issue. Split bigger work into smaller issues first.
 
@@ -39,7 +39,7 @@ Does your change touch `architecture.js`, `geo.js`, `atlas.js`, `player.js` or `
 
 ## Send a code change
 
-Clone your fork of [the repository](https://github.com/odysa/madison-simulator). Run these commands from its root with Node.js 22.12 or later.
+Clone your fork of [the repository](https://github.com/odysa/madverse). Run these commands from its root with Node.js 22.12 or later.
 
 ```sh
 npm ci

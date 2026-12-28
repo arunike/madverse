@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {roomCode,sessionToken,sample,ROOM_PATH} from '../src/room-wire.js';
 const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--disable-dev-shm-usage']});
-const origins=[process.env.PAGES_URL||'https://odysa.github.io/madison-simulator/',
+const origins=[process.env.PAGES_URL||'https://odysa.github.io/madverse/',
   process.env.WORKER_URL||'https://autumn-in-madison.sapphirewombat7.chatgpt.site/'];
 const endpoint=new URL(ROOM_PATH,origins[1]).href;
 const code=roomCode(),clients=[];

@@ -13,7 +13,7 @@ const scripts=readdirSync(new URL('assets/',dir)).filter(f=>f.endsWith('.js')&&!
 assert.equal(scripts.length,1,'An open tab must have all its room and serving code');
 const js='assets/'+scripts[0],css=source.match(/href="\.\/(assets\/style-[\w-]+\.css)"/)[1];
 const files=new Map([[js,read(js)],[css,read(css)]]);
-const pages='https://odysa.github.io/madison-simulator/';
+const pages='https://odysa.github.io/madverse/';
 const site='https://autumn-in-madison.sapphirewombat7.chatgpt.site/';
 const route='?inside=college&start=open-book&mode=walk&label=Great%20Hall#invitation';
 const clock=Date.UTC(2026,9,10,12);

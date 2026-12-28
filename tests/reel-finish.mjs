@@ -143,7 +143,7 @@ encode(['-f','s16le','-ar','48000','-ac','2','-i',snd,...video,
   '-metadata',published?'title=Madverse · A fall afternoon at UW–Madison':'title=Madverse',
   '-metadata','artist=Madverse',
   '-metadata','copyright=Map data © OpenStreetMap contributors (ODbL 1.0). https://www.openstreetmap.org/copyright',
-  '-metadata','comment=Captured in the WebGL game. Play at https://odysa.github.io/madison-simulator/ • Credits and map data in About.',movie]);
+  '-metadata','comment=Captured in the WebGL game. Play at https://odysa.github.io/madverse/ • Credits and map data in About.',movie]);
 const {streams:[picture,sound]}=JSON.parse(execFileSync('ffprobe',['-v','error','-of','json','-show_streams',movie]));
 assert.equal(+picture.nb_frames,frames.length);
 assert.equal(picture.width,display);

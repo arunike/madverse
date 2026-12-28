@@ -8,7 +8,7 @@ for(const cut of ['','vertical.html']){
   const html=read(cut||'index.html');
   const title=html.match(/<title>([^<]+)<\/title>/)[1];
   const href=html.match(/<link rel="canonical" href="([^"]+)"/)[1];
-  assert.equal(href,'https://odysa.github.io/madison-simulator/watch/'+cut);
+  assert.equal(href,'https://odysa.github.io/madverse/watch/'+cut);
   assert.match(html,/<div class="sharing" hidden>\s*<button id="share"[^>]*>[\s\S]*?Share link\s*<\/button>/);
   assert.match(html,/id="share-status" role="status"/);
   assert.match(html,/<input id="film-link"[^>]+readonly hidden>/);

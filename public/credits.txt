@@ -33,11 +33,11 @@ names and approach locations are based on the UW map and FP&M directories.
 https://registrar.wisc.edu/fall-classroom-list/
 https://map.wisc.edu/
 https://facilities.fpm.wisc.edu/facility-list/
-https://github.com/odysa/madison-simulator/blob/main/docs/teaching.md
+https://github.com/odysa/madverse/blob/main/docs/teaching.md
 
 The source includes src/teaching-data.js and src/directory-doors.js.
 The OpenStreetMap-derived positions and door data are available under ODbL 1.0.
-https://github.com/odysa/madison-simulator/tree/main/src
+https://github.com/odysa/madverse/tree/main/src
 
 ELEVATION
 

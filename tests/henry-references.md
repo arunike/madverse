@@ -1,6 +1,6 @@
 # State Street, N Henry Street and W Johnson Street
 
-[Issue 16](https://github.com/odysa/madison-simulator/issues/16) covers the east end of the walk from Library Mall to this intersection and the neighbouring storefronts and residential buildings. Capitol Square remains a distant view. The existing campus, height, shoreline and lighting files are unchanged.
+[Issue 16](https://github.com/odysa/madverse/issues/16) covers the east end of the walk from Library Mall to this intersection and the neighbouring storefronts and residential buildings. Capitol Square remains a distant view. The existing campus, height, shoreline and lighting files are unchanged.
 
 ## Entrance handoff
 
