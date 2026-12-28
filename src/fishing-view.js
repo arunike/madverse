@@ -29,6 +29,7 @@ export class FishingView{
     if(cam.aspect!==camera.aspect||cam.fov!==camera.fov){
       cam.fov=camera.fov;cam.aspect=camera.aspect;cam.updateProjectionMatrix()
     }
+    this.rod.wear(game.character);
     this.rod.update(f,camera,reduce,portrait?Infinity:globalThis.innerHeight||canvas.height,zoom);
     this.line.update(f,canvas.width,canvas.height,reduce);
     this.catch.update(f,reduce);

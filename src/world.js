@@ -2,7 +2,7 @@
 // one temporary identity. The server picks the visible set on every tick.
 import {identities} from './friend-room.js';
 import {FriendMotion} from './room-motion.js';
-import {sample,validSample} from './room-wire.js';
+import {sample,validSample,WAVES} from './room-wire.js';
 
 export const WORLD_NEARBY=100;
 export const CHAT_LIMIT=160;
@@ -90,14 +90,14 @@ export class World{
     return true
   }
   wave(){
-    this.greeting=(this.greeting+1)%256;
+    this.greeting=(this.greeting+1)%WAVES;
     this.send()
   }
   send(){
     const ws=this.socket;
     if(ws?.readyState!==WebSocket.OPEN||ws.bufferedAmount>1024)return;
-    const {state,player,interior,paused,fishing}=this.read();
-    const frame=sample(++this.seq,state,player,interior,this.greeting,paused||document.hidden,false,fishing);
+    const {state,player,interior,paused,fishing,character}=this.read();
+    const frame=sample(++this.seq,state,player,interior,this.greeting,paused||document.hidden,false,fishing,character);
     if(!validSample(frame))return;
     const now=performance.now();
     if(this.previous&&now-this.lastSend<4000&&frame.length===this.previous.length&&

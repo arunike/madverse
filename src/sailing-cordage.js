@@ -25,7 +25,9 @@ export class Controls{
   constructor(){
     for(const k of ['collection','sheet','hinge','stick','grip','tip','tiller','sheets','handoff','handle'])this[k]=new V();
   }
-  place(pose){
+  // Dropped by a sailor whose hands are busy, the sheet lies slack and the
+  // tiller extension rests in the boat.
+  place(pose,dropped=false){
     const {crew,rudder}=pose;
     this.duck=crouch(crew);
     this.side=clamp(crew/.54,-1,1);
@@ -33,7 +35,7 @@ export class Controls{
     const {hinge,grip,stick,tip,tiller,sheet,sheets,handoff,handle}=this;
     this.collection.set(.163*t,.695-.121*d,.312+.061*d);
     sheets.subVectors(this.collection,entry).normalize();
-    sheet.copy(this.collection).lerp(slack,handRelease(crew));
+    sheet.copy(this.collection).lerp(slack,dropped?1:handRelease(crew));
     hinge.set(extension[2]*Math.sin(a),extension[1],rudderZ+extension[2]*Math.cos(a));
     grip.set(.137*t,.742-.054*d,.768+.048*d);
     stick.subVectors(grip,hinge);
@@ -43,7 +45,7 @@ export class Controls{
     handle.copy(hinge).addScaledVector(handoff,length);
     // Allow the extension to fall on its hinge while hands exchange.
     // Aim the arc between the knees and the coil in the stern.
-    const slip=bend(.027,.613,d);
+    const slip=dropped?1:bend(.027,.613,d);
     if(slip>0){
       point.set(-hinge.x,.088-hinge.y,.716-hinge.z).normalize();
       stick.lerp(point,slip).normalize()

@@ -1,4 +1,4 @@
-import {sessionToken,CODE,PEER,ROOM_SIZE,validSample,validSignal,sample,ROOM_PATH} from './room-wire.js';
+import {sessionToken,CODE,PEER,ROOM_SIZE,validSample,validSignal,sample,ROOM_PATH,WAVES} from './room-wire.js';
 import {FriendMotion} from './room-motion.js';
 import {RoomLink} from './room-link.js';
 
@@ -53,8 +53,8 @@ export class FriendRoom{
     this.sync()
   }
   frame(){
-    const {state,player,interior,paused,fishing}=this.read();
-    return sample(++this.seq,state,player,interior,this.greeting,paused||document.hidden,this.direct,fishing)
+    const {state,player,interior,paused,fishing,character}=this.read();
+    return sample(++this.seq,state,player,interior,this.greeting,paused||document.hidden,this.direct,fishing,character)
   }
   send(){
     if(this.closed||this.status!=='live'||!this.peers.size)return;
@@ -78,7 +78,7 @@ export class FriendRoom{
     this.timer=setTimeout(()=>this.sync(),delay)
   }
   wave(){
-    this.greeting=(this.greeting+1)%256;
+    this.greeting=(this.greeting+1)%WAVES;
     this.send();
     // The Wave button also closes the room panel. Post before that draws
     // the first full scene again on a software renderer.
@@ -160,7 +160,7 @@ export class FriendRoom{
       const interval=document.hidden?7000:this.outgoing.length?0:!n?1240:this.fast===n?2650:motion?275:580;
       // A wave sent while this request was in flight belongs to the
       // following snapshot. Post it as soon as the service allows.
-      delay=this.greeting!==frame[9]?0:Math.max(0,interval-(performance.now()-this.lastPost))
+      delay=this.greeting!==frame[9]%WAVES?0:Math.max(0,interval-(performance.now()-this.lastPost))
     }catch{
       if(this.closed)return;
       this.status='reconnecting';this.attempts++;

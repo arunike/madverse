@@ -86,8 +86,8 @@ try{
   assert.equal(coat.u.joints.value,snack.rig.arms.joints);
   const glass=snack.model;
   const clear=disposal(glass.clear),ale=disposal(glass.opaque);
-  assert.equal(snack.scene.children.length,2);
-  assert.equal(snack.scene.children[1].material.depthWrite,false);
+  assert.equal(snack.scene.children.length,3,'meal, own sleeves and glass');
+  assert.equal(snack.scene.children[2].material.depthWrite,false);
   assert.equal(snack.hold('stiftskeller/tap',4),true);
   assert.equal(snack.model,glass);
   assert(!render(.47,hidden));assert.equal(shadows+draws+depths,0);

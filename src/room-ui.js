@@ -3,7 +3,7 @@ import * as T from 'three';
 import {FriendRoom,identities,roomEndpoint} from './friend-room.js';
 import {WorldChat} from './world-chat.js';
 import {World,worldEndpoint,worldIdentity,WORLD_NEARBY} from './world.js';
-import {roomCode,humanCode,ROOM_SIZE} from './room-wire.js';
+import {roomCode,humanCode,ROOM_SIZE,WAVES} from './room-wire.js';
 import {invitation,inviteURL,meetingPoint,closestPlace,pierMismatch} from './room-meet.js';
 import {grounded,together} from './indoor-level.js';
 import {occupiedChair} from './indoor-chair.js';
@@ -25,9 +25,9 @@ function rosterCard(id,person,canMeet=false){
     ${canMeet?`<button type="button" data-room="meet" aria-label="Meet ${person.name}">Meet${icon('Navigation',14)}</button>`:''}</li>`
 }
 const worldPage=`<strong>Public campus</strong>
-  <p class="note room-privacy">Nearby players can see your in-game location, activity, travel mode and waves. Everyone online can read campus chat. Your progress stays on this device.</p>
+  <p class="note room-privacy">Nearby players can see your character, in-game location, activity, travel mode and waves. Everyone online can read campus chat. Your progress stays on this device.</p>
   ${action('world','Play online','UsersRound','primary')}`;
-const sharing=`<p class="note room-privacy">Anyone with the invitation can join. We share your in-game position, travel mode and waves. Your progress stays on your device.</p>
+const sharing=`<p class="note room-privacy">Anyone with the invitation can join. We share your character, in-game position, travel mode and waves. Your progress stays on your device.</p>
   <label class="rtc-option"><input type="checkbox" name="direct">
     <span><strong>Direct connection</strong><small>Optional. Faster movement when both friends enable it. WebRTC may reveal your network address to peers and Cloudflare’s connection service.</small></span>
   </label>`;
@@ -339,8 +339,8 @@ export class Friends{
   }
   greet(entry,greeting,now){
     if(!entry||entry.greeting===greeting)return;
-    const back=(greeting-entry.greeting+256)%256;
-    if(back>=128)return;
+    const back=(greeting-entry.greeting+WAVES)%WAVES;
+    if(back>=WAVES/2)return;
     entry.greeting=greeting;entry.wave=0;entry.fresh=now;
     if(this.view()==='game'){
       this.toast(entry.name+' waved',1830,'Hand');

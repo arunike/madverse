@@ -22,6 +22,8 @@ import {travelSpeed} from './travel-speeds.js';
 import {isAfloat} from './sailing-rules.js';
 import {SailingPanel} from './sailing-panel.js';
 import {DronePanel} from './drone-panel.js';
+import {defaultCharacter,isCharacter} from './characters.js';
+import {markCharacter} from './character-panel.js';
 import {Guide} from './guide.js';
 import {Atlas} from './atlas.js';
 import {resolveDestination} from './destinations.js';
@@ -60,7 +62,8 @@ const settings={
   summerPiers:invitedPiers(location)??(stored.summerPiers===true),
   reduce:stored.reduce??matchMedia('(prefers-reduced-motion:reduce)').matches,
   rays:rayChoice(link.get('rt'))??savedRays,
-  quality:requestQuality.get(link.get('quality'))??savedQuality
+  quality:requestQuality.get(link.get('quality'))??savedQuality,
+  character:isCharacter(stored.character)?stored.character:undefined
 };
 const bag=new Pocket(stored.pocket);
 let origin=resolveDestination(link.get('start'),VENUES)||resolveDestination(stored.origin,VENUES)||PLACES[0];
@@ -205,7 +208,7 @@ async function prepare(startsInside=!!initialVisit){
       });
       friends=game.friends=new Friends({
         game,atlas,read:()=>({player,state,paused:view!=='game',interior:game.interior?.id,
-          fishing:game.fishing?.pose?.()}),toast,dismiss,popup,view:()=>view,
+          character:settings.character,fishing:game.fishing?.pose?.()}),toast,dismiss,popup,view:()=>view,
         travel:destination=>travel(destination,destination.mode)
       });
       counters=new Counters({game,state,bag,persist,popup,dismiss,atlas,target,toast,
@@ -593,7 +596,7 @@ function popup(name,error){
   previous=panelName==='pause'&&name!=='pause'&&name!=='error'?'pause':'';
   if(view==='game'){view='pause';stop()}
   panelName=name;
-  showPage(name,{origin,settings,audio,touch,area,error},!!previous);
+  showPage(name,{origin,settings,audio,touch,area,error,character:game?.character??settings.character??defaultCharacter()},!!previous);
   if(name==='friends')friends?.mount();
   if(name==='chat')friends.chat.mount();
   if(name==='options')rayOptions()
@@ -675,6 +678,11 @@ async function full(){
 }
 
 
+function pickCharacter(id){
+  settings.character=id;persist();
+  markCharacter(panel,id);
+  if(game?.ready)game.force=true
+}
 function dispatch(what){
   if(view==='loading')return;
   if(what!=='sound'&&audio.enabled&&!audio.ctx)audio.init();
@@ -689,7 +697,7 @@ function dispatch(what){
     case 'wave':friends?.wave();break;
     case 'market':if(counters&&(view==='game'||view==='pause'))counters.show();break;
     case 'home':dismiss(true);stop();screen('title');break;
-    case 'help':case 'activities':case 'locations':case 'about':case 'options':case 'pause':popup(what);break;
+    case 'character':case 'help':case 'activities':case 'locations':case 'about':case 'options':case 'pause':popup(what);break;
     case 'touch':case 'keyboard':
       touch=what==='touch';showPage('help',{touch},!!previous);break;
     case 'piers':
@@ -734,6 +742,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button');
   if(b?.dataset.do)dispatch(b.dataset.do);
   if(b?.dataset.outing)startActivity(b.dataset.outing);
+  if(b?.dataset.character)pickCharacter(b.dataset.character);
   if(b?.dataset.start){
     initialVisit=null;
     initialCast=false;initialSeat=false;

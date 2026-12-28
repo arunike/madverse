@@ -4,7 +4,8 @@ import * as T from 'three';
 // the shoulders turn with the torso and each elbow swings out and down.
 // Coordinates in metres. Both arms remain part of the paddle's draw.
 const forward=new T.Vector3(0,0,1);
-const lower=.273,upper=.322;
+export const lower=.273;
+const upper=.322;
 const shoulder=new T.Vector3(),reach=new T.Vector3(),pole=new T.Vector3();
 const forearm=new T.Vector3(),bicep=new T.Vector3(),base=new T.Vector3();
 const roll=new T.Quaternion(),fold=new T.Quaternion(),inverse=new T.Quaternion();
@@ -50,15 +51,19 @@ export class Paddler{
 
 export const sleeveTransform=`
 uniform mat4 joints[4];
+uniform float dressed;
 void fitSleeve(inout vec3 p,inout vec3 n){
   int id=p.x<0.?0:2;
   vec3 origin=vec3(sign(p.x)*.29,0.,0.);
   vec3 rest=p-origin;
+  // Over a character's own sleeve the cuff reaches farther and follows the
+  // forearm, or the wrist would push out through its side.
+  if(dressed>.5)rest.z+=.7*max(0.,rest.z-.008);
   float t=smoothstep(.207,.348,rest.z);
   mat4 elbow=joints[id]*(1.-t)+joints[id+1]*t;
   // Keep the rib cuff inside the glove and allow the nylon to flex
   // above it. A slightly wider outer crease covers elbow compression.
-  float f=smoothstep(.006,.104,rest.z);
+  float f=smoothstep(.006,dressed>.5?.036:.104,rest.z);
   mat3 cuff=mat3(1.,0.,0.,0.,.913,.408,0.,-.408,.913);
   vec3 seam=joints[id][3].xyz+cuff*rest;
   p=mix(seam,(elbow*vec4(rest,1.)).xyz,f);

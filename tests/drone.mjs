@@ -10,16 +10,24 @@ const raw=read('height');
 const world=new Campus(JSON.parse(read('campus')),
   new Int16Array(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength)),new Uint8Array(read('backdrop')));
 const pilot=(x,z,yaw=0)=>{
-  const player={state:{x,z,yaw},eye:Math.max(0,world.floor(x,z))+1.71,keys:new Set(),pad:[0,0],stickBoost:false};
+  const player={state:{x,z,yaw,foot:Math.max(0,world.floor(x,z)),mode:'walk'},eye:Math.max(0,world.floor(x,z))+1.71,keys:new Set(),pad:[0,0],stickBoost:false};
   return {player,drone:new Drone(world,player)}
 };
 const fly=(drone,seconds,check=()=>{})=>{for(let t=0;t<seconds;t+=1/30){drone.tick(1/30);check()}};
 const terrace=[49.2,6.67];
+const away=({state,eye},drone)=>Math.hypot(drone.x-state.x,drone.z-state.z,drone.y-eye);
+const inView=({state,eye},drone)=>{
+  const dx=state.x-drone.x,dz=state.z-drone.z,yaw=drone.yaw*Math.PI/180,pitch=drone.pitch*Math.PI/180;
+  const ahead=(Math.sin(yaw)*dx-Math.cos(yaw)*dz)*Math.cos(pitch)+(eye-.35-drone.y)*Math.sin(pitch);
+  return ahead/Math.hypot(dx,dz,eye-.35-drone.y)>.99
+};
 
 {
   const {player,drone}=pilot(...terrace),before={...player.state};
-  drone.launch();fly(drone,3);
-  assert(drone.height>20&&drone.takeoff===null);
+  drone.launch();assert(inView(player,drone)&&away(player,drone)<3.2,'it opens on the visitor');
+  fly(drone,4,()=>assert(inView(player,drone)));
+  assert(drone.takeoff===null&&away(player,drone)>6&&away(player,drone)<9);
+  player.keys.add('KeyE');fly(drone,4);player.keys.clear();
   player.keys.add('KeyW');player.keys.add('ShiftLeft');
   fly(drone,5);
   assert(Math.hypot(drone.x-before.x,drone.z-before.z)>100);
@@ -37,7 +45,7 @@ const terrace=[49.2,6.67];
 {
   const hall=world.buildings.find(b=>b[1]==='Van Hise Hall'),top=hall[3]+hall[4];
   const {player,drone}=pilot(hall.x-hall.r-25,hall.z,90);
-  drone.launch(true);player.keys.add('KeyW');
+  drone.launch(true);drone.yaw=90;player.keys.add('KeyW');
   fly(drone,12,()=>assert(drone.y>=drone.roof(drone.x,drone.z)+2.39));
   assert(drone.x<hall.x,'the tower stops the drone');
   Object.assign(drone,{x:hall.x,z:hall.z,y:top+20});
@@ -49,7 +57,7 @@ const terrace=[49.2,6.67];
   const [x0,z0,x1,z1]=world.bounds;
   for(const [yaw,distance] of [[0,d=>d.z-z0],[90,d=>x1-d.x],[180,d=>z1-d.z],[270,d=>d.x-x0]]){
     const {player,drone}=pilot(...terrace,yaw);
-    drone.launch(true);drone.y=drone.ground(drone.x,drone.z)+CEILING;
+    drone.launch(true);drone.yaw=yaw;drone.y=drone.ground(drone.x,drone.z)+CEILING;
     player.keys.add('KeyW').add('ShiftLeft');fly(drone,130);
     assert(distance(drone)<45,`edge at ${yaw}°: ${distance(drone)}`);
     assert(drone.inside(drone.x,drone.z))
@@ -69,8 +77,28 @@ for(const [x,z] of [[-2200,300],[500,300],[-300,1000],[60,-900],[49.2,6.67]]){
     assert(drone.y>=Math.max(drone.ground(drone.x,drone.z)+1,drone.roof(drone.x,drone.z)+2),`clear at ${drone.x}, ${drone.z}`);
     assert(Math.abs(drone.y-last)<1.6);last=drone.y
   }
-  assert(Math.hypot(drone.x-terrace[0],drone.z-terrace[1])<.01);
-  assert(drone.y-player.eye<40)
+  assert(away(player,drone)<3.2&&inView(player,drone),'it stops in front of the visitor, facing them')
+}
+// Steering cuts the opening short. A stick held since before launch does not.
+{
+  const {player,drone}=pilot(...terrace);
+  player.pad=[0,1];drone.launch();drone.tick(.1);assert(drone.takeoff);
+  player.pad=[0,0];drone.tick(.1);player.pad=[0,1];drone.tick(.1);assert(!drone.takeoff);
+  player.pad=[0,0];drone.launch();drone.tick(.1);player.keys.add('KeyE');drone.tick(.1);assert(!drone.takeoff);
+  player.keys.clear();drone.launch();drone.turnView(4,0);assert(!drone.takeoff)
+}
+// From anywhere people walk, the opening keeps out of walls and trunks.
+{
+  let faced=0,count=0;
+  for(let x=-900;x<500;x+=23)for(let z=-20;z<700;z+=29){
+    if(world.collide(x,z,.3))continue;
+    const {player,drone}=pilot(x,z,(x*7+z*13)%360);
+    count++;drone.launch();
+    if(away(player,drone)>2.4&&inView(player,drone))faced++;
+    fly(drone,4,()=>assert(drone.y>=drone.lowest(drone.x,drone.z)-1e-6,`clear at ${x}, ${z}`))
+  }
+  assert(faced/count>.97,`${faced} of ${count} launches face the visitor`);
+  console.log(`Drone opening: ${faced} of ${count} launches face the visitor`)
 }
 {
   const {player,drone}=pilot(...terrace);
@@ -80,3 +108,17 @@ for(const [x,z] of [[-2200,300],[500,300],[-300,1000],[60,-900],[49.2,6.67]]){
   assert(!drone.homing&&drone.flying,'a fresh push takes over')
 }
 console.log('Drone return: clears roofs, reaches the visitor, can be taken over');
+// The edge of the map says so, but not on every frame.
+{
+  const {player,drone}=pilot(...terrace),notices=[];
+  player.notice=text=>notices.push(text);
+  drone.launch(true);
+  Object.assign(drone,{x:world.bounds[0]+45,y:90,yaw:270});
+  fly(drone,1);assert.equal(notices.length,0,'quiet until the edge is reached');
+  player.keys.add('KeyW');fly(drone,3);
+  assert.equal(notices.length,1);assert(/edge of the campus/.test(notices[0]));
+  assert(drone.inside(drone.x,drone.z));
+  drone.launch(true);Object.assign(drone,{x:world.bounds[0]+45,y:90,yaw:270});fly(drone,3);
+  assert.equal(notices.length,2,'a new flight warns again')
+}
+console.log('Drone edge: warns at the edge of the map');

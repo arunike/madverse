@@ -89,7 +89,7 @@ export class SnackPaint{
       snackVP:{value:new T.Matrix4()},shadeStep:{value:0},shadePitch:{value:0},snackMap:{value:null},
       liquid:{value:new T.Vector4()},fridge:{value:new T.Vector4()},
       wave:{value:rig.tilt},floating:{value:rig.floating},notch:{value:rig.cut},
-      portions:{value:1},drained:{value:0},loaded:{value:1},served:{value:0},inside:{value:0},
+      portions:{value:1},drained:{value:0},loaded:{value:1},dressed:{value:0},served:{value:0},inside:{value:0},
       late:{value:0},variant:{value:0},cuisine:{value:0},meter:{value:1}
     };
     this.paint=material(this.u,vertex,solid);

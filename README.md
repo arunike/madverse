@@ -211,9 +211,15 @@ A WebGL 2 browser with JavaScript and gzip DecompressionStream support is requir
 
 On a touch screen, drag the left stick to move or steer. Drag past the stick to go faster. Swipe the scene to look around or tap the ground to move. The minimap opens the larger map. Tap any travel icon to switch modes. Tap the double arrow to jump. Tap the drone to launch it, then fly with the stick and the up and down buttons.
 
+### Choose your character
+
+Select **Character** on the title screen or in the pause menu and pick one of 13 people. You wear the same clothes on foot, on both bikes, in the kayak, on the sailboat, while fishing and while holding a snack. Players online see your choice, and you can change it at any time. Your browser remembers it. Until you pick, each friend in a room gets a different look.
+
+Developers can retake the portraits with `node scripts/portraits.mjs` while a development server runs. Add new people at the end of the list in `src/characters.js`, because their position is what other players receive.
+
 ### Fly a drone
 
-Press **U** or tap **Drone** outdoors to see campus from the air. You stay where you are, and the drone can cross the whole map up to 400 feet above the ground. It stops at buildings, so climb to fly over them. Press **P** to take an aerial photo and **U** again to call the drone back. It flies home over any buildings and you put it away. Press **U** once more to skip the flight, or steer to take over. Friends still see you at your launch spot. Landmarks count as visited only when you go there yourself.
+Press **U** or tap **Drone** outdoors to see campus from the air. The flight opens in front of you, so you see yourself holding the controller. Steer whenever you like. You stay where you are, and the drone can cross the whole map up to 400 feet above the ground. It stops at buildings, so climb to fly over them. Press **P** to take an aerial photo and **U** again to call the drone back. It flies home over any buildings, stops in front of you and you put it away. Press **U** once more to skip the flight, or steer to take over. Friends still see you at your launch spot. Landmarks count as visited only when you go there yourself. On the sailboat you let go of the tiller and hold the controller too. A message appears when the drone reaches the edge of the map.
 
 ## Run the source
 

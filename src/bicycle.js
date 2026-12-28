@@ -4,6 +4,7 @@ import {clothSwatch,textiles} from './cockpit-fabric.js';
 import {Batch,vec,plus,unit,cross,shade,rgb} from './mesh.js';
 import {PI,TAU,mix,clamp,wrap} from './geo.js';
 import {material,common,relief} from './light.js';
+import {CharacterLimbs} from './character-limbs.js';
 
 // Short projection for the rider's bicycle. Everything shares one indexed
 // mesh, including both moving brake levers, the cables and the bell.
@@ -223,7 +224,7 @@ function bicycle(){
 const vertex=`
 attribute float lever,tile;
 attribute vec3 tint;
-uniform float braking,steering,rolling;
+uniform float braking,steering,rolling,dressed;
 varying vec3 vPosition,vNormal,vLocal,vTint;
 varying vec2 vUv;
 varying float part;
@@ -231,6 +232,7 @@ mat2 turn(float a){
   return mat2(cos(a),-sin(a),sin(a),cos(a));
 }
 void main(){
+  if(dressed>.5&&tile==10.){gl_Position=vec4(2.,2.,2.,1.);return;}
   vec3 p=position,n=normal;
   if(abs(lever)>.5){
     float effort=braking;
@@ -247,6 +249,10 @@ void main(){
     p.x-=steering*reach*.264;
     p.y-=braking*reach*.018;
     n.xz=turn(-steering*.506*reach)*n.xz;
+  }
+  if(dressed>.5&&tile==11.){
+    // Reach over the end of the character's own sleeve.
+    p+=vec3(.086*sign(p.x),-.59,.8)*.025*smoothstep(-.6,-.566,position.z);
   }
   if(tile==12.||tile==13.){
     vec2 hub=vec2(-.753,-.98);
@@ -408,16 +414,32 @@ void main(){
   c/=1.+max(vec3(0.),c-.87)*.87;
   gl_FragColor=vec4(c,1.);
 }`;
+// Along the sleeve of the gloved hand, in the handlebar's frame.
+const WRIST=[.336,-.174,-.608],ELBOW=[.363,-.361,-.354],SHOULDER=[.381,-.57,-.142];
 export class Bicycle{
   constructor(light){
     this.scene=new T.Scene();
     this.cam=new T.PerspectiveCamera(53,1,.03,3);
     const u={...light.u,swatch:{value:clothSwatch()},direction:{value:new T.Vector2()},rider:{value:new T.Vector3()},
-      braking:{value:0},steering:{value:0},rolling:{value:0}};
+      braking:{value:0},steering:{value:0},rolling:{value:0},dressed:{value:0}};
     this.bars=new T.Mesh(bicycle(),material(u,vertex,fragment,{side:T.FrontSide}));
     this.scene.add(this.bars);
+    this.arms=new CharacterLimbs(light,'arms');
+    this.bars.add(this.arms.mesh);
+    this.wrist=new T.Vector3();this.elbow=new T.Vector3();this.shoulder=new T.Vector3();
     this.raising=this.turn=this.grade=this.speed=0;
     this.lastYaw=null
+  }
+  wear(id){if(this.arms.wear(id))this.bars.material.uniforms.dressed.value=1}
+  // The wrists follow the bar. The elbows stay nearer the rider.
+  reach(steer,brake){
+    const {wrist,elbow,shoulder}=this;
+    for(const side of [-1,1]){
+      wrist.set(side*WRIST[0],WRIST[1],WRIST[2]);
+      elbow.set(side*ELBOW[0]-steer*.1,ELBOW[1]-brake*.007,ELBOW[2]);
+      shoulder.set(side*SHOULDER[0]-steer*.24,SHOULDER[1]-brake*.016,SHOULDER[2]);
+      this.arms.arm(side,wrist,elbow,shoulder)
+    }
   }
   render(renderer,cam,p,dt,photo,reduced){
     const up=p.state.mode==='bike'&&!photo;
@@ -475,6 +497,7 @@ export class Bicycle{
     this.bars.scale.set(horizontal,body,body);
     u.direction.value.set(c,s);
     u.rider.value.copy(cam.position);
+    this.arms.heading(yaw,cam.position);this.reach(steer,u.braking.value);
     u.steering.value=steer;
     u.rolling.value=reduced?0:distance/.37%TAU;
     const clear=renderer.autoClear;renderer.autoClear=false;

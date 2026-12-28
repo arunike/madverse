@@ -32,6 +32,7 @@ try{
       .filter(e=>/\/snack\/(pantry.webp|contact.gz)/.test(e.name)).length
   });
   assert.equal(before,0,'asset requested before equipping a snack');
+  let sleeves=1,firstTextures=2;
   for(const [id,key,place,yaw,pitch,o={}] of subset){
     await page.setViewportSize(o.portrait?{width:393,height:852}:{width,height});
     const {summary,data}=await page.evaluate(async ({key,place,yaw,pitch,o,quality})=>{
@@ -83,8 +84,10 @@ try{
     assert.equal(summary.lit,+!!o.indoor);
     assert.equal(summary.late,+(!!o.afternoon&&!o.indoor));
     assert(summary.calls>=2&&summary.calls<=4&&summary.triangles<50500);
-    assert.equal(summary.end[0],summary.start[0],'held geometry leaked');
-    assert(summary.end[1]<=summary.start[1]+2,'shadow textures leaked');
+    // The player's own sleeves and their two textures load once and stay.
+    assert.equal(summary.end[0]-summary.start[0],sleeves,'held geometry leaked');
+    assert(summary.end[1]<=summary.start[1]+2+firstTextures,'shadow textures leaked');
+    sleeves=firstTextures=0;
     writeFileSync(join(output,(process.env.TAG||'snack-')+id+'.jpg'),Buffer.from(data,'base64'))
   }
   const after=await page.evaluate(()=>{

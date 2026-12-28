@@ -6,6 +6,7 @@ import {clothSwatch,textiles} from './cockpit-fabric.js';
 import {Batch,vec,plus,unit,cross,shade,rgb} from './mesh.js';
 import {PI,TAU,mix,clamp,wrap} from './geo.js';
 import {material,common,relief} from './light.js';
+import {CharacterLimbs} from './character-limbs.js';
 
 // First-person touring kayak cockpit: UW-crimson bow & foredeck, cockpit
 // coaming, front hatch, bungee rigging, and a double-bladed touring paddle
@@ -233,8 +234,9 @@ function addBlade(m,s){
 // Double-bladed kayak paddle + rider's gloved hands & forearms gripping the shaft.
 function buildPaddle(){
   const m=new Batch();
-  // Carbon-fiber shaft running from x = -0.52 to +0.52.
-  rod(m,[-.52,0,0],[.52,0,0],.0155,dark,anodized,16);
+  // Carbon-fiber shaft. It is rounder than the neck of a blade, so it stops
+  // where the blade begins.
+  rod(m,[-.5,0,0],[.5,0,0],.0155,dark,anodized,16);
   // Center chrome quick-release ferrule.
   rod(m,[-.042,0,0],[.042,0,0],.0175,silver,chrome,16);
   // Lock pin and seal bands on the adjustable two-piece ferrule.
@@ -247,6 +249,7 @@ function buildPaddle(){
     rod(m,[s*.21,0,0],[s*.38,0,0],.0172,black,rubber,14);
     // Flared drip ring prevents water running down onto the rider's hands.
     m.ring(s*.45,0,0,.025,.0065,black,18,6,'zy');
+    rod(m,[s*.487,0,0],[s*.509,0,0],.0215,black,rubber,16);
     addBlade(m,s);
 
     paddlerHand(m,s);
@@ -262,6 +265,7 @@ varying vec3 vPosition,vNormal,vLocal,vTint;
 varying vec2 vUv;
 varying float part;
 void main(){
+  if(dressed>.5&&tile==10.){gl_Position=vec4(2.,2.,2.,1.);return;}
   vec3 p=position,n=normal;
   if(tile==10.||tile==11.)fitSleeve(p,n);
   vPosition=(modelMatrix*vec4(p,1.)).xyz;
@@ -437,7 +441,7 @@ export class Kayak{
       shaft:{value:new T.Vector3()},axis:{value:new T.Vector3(1,0,0)},
       swatch:{value:clothSwatch()},
       direction:{value:new T.Vector2()},
-      rider:{value:new T.Vector3()}
+      rider:{value:new T.Vector3()},dressed:{value:0}
     };
     this.mat=material(u,vertex,fragment,{side:T.FrontSide});
     this.root=new T.Group();
@@ -448,6 +452,8 @@ export class Kayak{
 
     this.paddle=new T.Mesh(buildPaddle(),this.mat);
     this.root.add(this.paddle);
+    this.arms=new CharacterLimbs(light,'arms');
+    this.paddle.add(this.arms.mesh);
 
     this.raising=this.turn=this.speed=this.phase=this.effort=0;
     this.lastYaw=null
@@ -474,8 +480,10 @@ export class Kayak{
 
     this.paddle.position.set(shift,height,reach);
     this.paddle.rotation.set(.10+.06*amp,yaw,roll,'YXZ');
-    this.paddler.fit(this.paddle)
+    this.paddler.fit(this.paddle);
+    for(const side of [-1,1])this.arms.sleeve(side,this.paddler.joints)
   }
+  wear(id){if(this.arms.wear(id))this.mat.uniforms.dressed.value=1}
   render(renderer,cam,p,dt,photo,reduced){
     if(this.preparePose(cam,p,dt,photo,reduced))this.draw(renderer)
   }
@@ -535,6 +543,7 @@ export class Kayak{
     u.axis.value.set(1,0,0).applyQuaternion(this.paddle.quaternion).transformDirection(this.root.matrix);
     u.direction.value.set(c,s);
     u.rider.value.copy(cam.position);
+    this.arms.heading(yaw,cam.position);
     this.afloat=up;
     return true
   }

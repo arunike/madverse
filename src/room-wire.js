@@ -1,5 +1,6 @@
 // Shared poses and private-room signaling. Public chat is separate from
 // movement and never goes through WebRTC or private rooms.
+import {characterAt,characterNumber} from './characters.js';
 export const ROOM_SIZE=4;
 export const TIMEOUT=30_000;
 export const ROOM_PATH='/api/lakeside/v1';
@@ -18,10 +19,14 @@ export const humanCode=code=>code.match(/.{1,4}/g)?.join(' ')||'';
 export const cleanCode=s=>String(s).toUpperCase().replace(/[\s-]/g,'');
 // seq, x cm, z cm, y cm, heading in tenths, mode, forward and lateral
 // velocity cm/s, interior ID (0 is outside), greeting, paused, direct link.
+// The greeting also carries the sender's character: the low four bits count
+// waves and the high four hold a number from characters.js, or 0 if unset.
+// Servers and older players accept that without knowing about it.
 // Append one activity tag, then 5 numbers. Sail channels are angles in
 // centiradians and three controls in hundredths. A cast sends the position
 // of the lure (horizontal offset from the angler, height relative to lake
 // level) and the rod's angle and tension.
+export const WAVES=16;
 const limits=[
   [1,2147483647],[-358400,179200],[-179200,128000],[-400,22000],
   [0,3599],[0,4],[-3500,3500],[-3500,3500],[0,31],[0,255],[0,1],[0,1],[0,2]
@@ -38,11 +43,11 @@ export function validSample(v){
   return v.length===13+extra.length&&extra.every(([a,b],i)=>
     Number.isInteger(v[13+i])&&v[13+i]>=a&&v[13+i]<=b)
 }
-export function sample(seq,state,player,interior,greeting,paused,direct,fishing){
+export function sample(seq,state,player,interior,greeting,paused,direct,fishing,character){
   const {x,z,foot,yaw,mode}=state;
   const cm=x=>Math.round(x*100);
   const frame=[seq,cm(x),cm(z),cm(foot||0),(Math.round(yaw*10)%3600+3600)%3600,MODES.indexOf(mode),
-    paused?0:cm(player.forward),paused?0:cm(player.side),interior||0,greeting,+!!paused,+!!direct];
+    paused?0:cm(player.forward),paused?0:cm(player.side),interior||0,greeting%WAVES+WAVES*characterNumber(character),+!!paused,+!!direct];
   if(mode==='sail'&&player.sail){
     const {boom,heel,rudder,load,crew}=player.sail.pose();
     frame.push(1,cm(boom),cm(heel),cm(rudder),cm(load),cm(crew))
@@ -54,7 +59,7 @@ export function sample(seq,state,player,interior,greeting,paused,direct,fishing)
 }
 export function pose(s){
   const result={seq:s[0],x:s[1]*.01,z:s[2]*.01,y:s[3]*.01,yaw:s[4]*.1,mode:MODES[s[5]],
-    forward:s[6]*.01,side:s[7]*.01,interior:s[8],greeting:s[9],paused:!!s[10],direct:!!s[11]};
+    forward:s[6]*.01,side:s[7]*.01,interior:s[8],greeting:s[9]%WAVES,character:characterAt(s[9]>>4),paused:!!s[10],direct:!!s[11]};
   if(s[12]===1)result.sail={boom:s[13]*.01,heel:s[14]*.01,rudder:s[15]*.01,load:s[16]*.01,crew:s[17]*.01};
   if(s[12]===2)result.fishing={dx:s[13]*.01,dz:s[14]*.01,dy:s[15]*.01,pitch:s[16],tension:s[17]*.01};
   return result

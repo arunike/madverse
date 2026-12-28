@@ -9,6 +9,9 @@ const vertex=`
 attribute vec4 jointIds,weights,mimic;
 attribute float region;
 uniform mat4 skin[15];
+#ifdef COCKPIT_VISITOR
+  uniform mat4 cockpit;
+#endif
 uniform vec2 expression;
 uniform vec4 focus,motion;
 uniform vec3 eye,knuckle,cup,sun;
@@ -193,10 +196,20 @@ void main(){
   world=(modelMatrix*vec4(posed,1.)).xyz;
   normalAt=normalize(mat3(modelMatrix)*mat3(bones)*nn);
   gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+  #ifdef COCKPIT_VISITOR
+    world=(cockpit*vec4(world,1.)).xyz;
+    normalAt=mat3(cockpit)*normalAt;
+  #endif
 }`;
 
 
 const fragment=common+physicallyBased+`
+#ifdef COCKPIT_VISITOR
+  uniform mat4 cockpit;
+  #define EYE cockpit[3].xyz
+#else
+  #define EYE cameraPosition
+#endif
 uniform sampler2D wardrobe,detailMap;
 uniform vec3 eye;
 uniform mat3 coat;
@@ -360,7 +373,7 @@ void main(){
     info=mix(info,vec3(.5,.5,.837),apronCover*.814);
   #endif
   n=texturedNormal(world,n,st,info.rg,mix(.241,.839,fade)*(1.-.91*cutout)*(1.-cornea));
-  vec3 view=normalize(cameraPosition-world);
+  vec3 view=normalize(EYE-world);
   float rim=1.-max(.0,dot(n,view));
   rim*=rim*rim;
   vec3 reflection=reflect(-view,n);

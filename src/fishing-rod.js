@@ -5,6 +5,7 @@ import {clothSwatch,textiles} from './cockpit-fabric.js';
 import {Paddler,sleeveTransform} from './kayak-arms.js';
 import {rodGeometry,lureGeometry,netGeometry,netAxis,netNeck,netGripDistance,
   reelY,crankZ,crankRadius,knob,tip,guides,gripA} from './fishing-gear.js';
+import {CharacterLimbs} from './character-limbs.js';
 import {liftTime,releaseTime,loadRod} from './fishing-sim.js';
 
 const vertex=`
@@ -19,6 +20,7 @@ varying vec3 vPosition,vNormal,vLocal,vTint;
 varying vec2 vUv;
 varying float part;
 void main(){
+  if(dressed>.5&&tile==10.){gl_Position=vec4(2.,2.,2.,1.);return;}
   vec3 p=position,n=normal;
   if(tile==10.||tile==11.)fitSleeve(p,n);
   if(joint<.5&&p.z<-.154){
@@ -218,13 +220,14 @@ export class RodRig{
     const u={
       ...light.u,rig:{value:this.rig},joints:{value:this.joints},
       curve:{value:this.curve},hands:{value:this.hands},eyePose:{value:this.eye},
-      shaft:{value:this.shaft},bail:{value:this.bail},shaftTravel:{value:0},immersion:{value:0},floating:{value:0},captured:{value:.4},swatch:{value:swatch||clothSwatch()}
+      shaft:{value:this.shaft},bail:{value:this.bail},shaftTravel:{value:0},immersion:{value:0},floating:{value:0},captured:{value:.4},dressed:{value:0},swatch:{value:swatch||clothSwatch()}
     };
     this.paint=material(u,vertex,fragment);
     this.cord=material(u,vertex,fragment,{transparent:true,depthWrite:false,forceSinglePass:true});
     this.rod=model(scene,rodGeometry(),this.paint);
     this.rod.name='Seven-foot spinning rod';
     this.lure=model(scene,lureGeometry('blade'),this.paint);this.lureId='blade';
+    this.arms=new CharacterLimbs(light,'arms');scene.add(this.arms.mesh);
     this.net=new T.Group();scene.add(this.net);this.net.visible=false;
     this.pointer=new V();this.grip=new V();this.pose=new Q();this.knob=new V();this.twist=new Q();
     this.fist={position:new V(),quaternion:new Q()};
@@ -239,8 +242,10 @@ export class RodRig{
     fist.quaternion.copy(q);
     this.rig[4+id].compose(fist.position,q,one);
     this.solver.fit(fist);
-    for(let j=2*id;j<2*id+2;j++)this.joints[j].copy(this.solver.joints[j])
+    for(let j=2*id;j<2*id+2;j++)this.joints[j].copy(this.solver.joints[j]);
+    this.arms.sleeve(side,this.joints,this.rig[4+id])
   }
+  wear(id){if(this.arms.wear(id))this.paint.uniforms.dressed.value=this.cord.uniforms.dressed.value=1}
   landing(f,cam,t,viewportHeight,h){
     this.net.visible=t>.002;
     if(!this.net.visible)return;
@@ -331,7 +336,7 @@ export class RodRig{
     for(let i=0;i<guides.length;i++)this.flex(this.rings[i+2],guides[i][0],guides[i][1])
   }
   update(f,cam,reduced=false,viewportHeight=800,zoom=1){
-    this.eye.copy(cam.matrixWorld);
+    this.eye.copy(cam.matrixWorld);this.arms.place.copy(cam.matrixWorld);
     this.reduced=reduced;
     const t=risen(f),age=f.age;
     const out=smooth(.045,.56,t);

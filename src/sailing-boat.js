@@ -121,7 +121,7 @@ export class SailingBoat{
     }
     this.board.rotation.x=boardAngle(extension);
     this.rudder.rotation.y=rudderAngle(pose.rudder);
-    controls.place(pose);
+    controls.place(pose,!!options.piloting);
     this.fabric.update(pose,air,t);
     this.lines.update(pose,controls);
     if(this.wash){
@@ -129,7 +129,7 @@ export class SailingBoat{
       this.wash.material.uniforms.wash.value.set(t,clamp(speed/3.82),m.roll)
     }
     this.crew.far=this.remote&&options.distance>24;
-    this.crew.update(pose,controls,t,!this.remote&&!!options.helm);
+    this.crew.update(pose,controls,t,!this.remote&&!!options.helm,options.piloting);
     u.toHull.value.copy(root.matrixWorld).invert();
     u.trim.value.set(Math.sin(pose.boom),Math.cos(pose.boom),pose.crew,pose.load)
   }

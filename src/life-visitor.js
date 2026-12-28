@@ -89,11 +89,12 @@ function palette(asset,actor){
   const dye=actor.shoreSlot!=null?shoreDyes[actor.shoreSlot]:
     cast[style]===asset.id?dyes[style]:null;
   const matrix=new T.Matrix3();
-  if(!dye)return matrix;
+  if(actor.character||!dye)return matrix;
   if(dye.length===3)return matrix.set(dye[0],0,0,0,dye[1],0,0,0,dye[2]);
   return matrix.set(...dye)
 }
 export function visitorFor(light,agent){
+  if(agent.character)return light.visitors?.get(agent.character);
   const id=(agent.seated&&!agent.remoteChair&&guests[agent.style])||shoreline[agent.shoreSlot]||cast[agent.wardrobe??agent.style];
   return light.visitors?.get(id)
 }
@@ -280,7 +281,8 @@ function placeHand(actor,key,side,fore,out,inverse){
         (side>0?.143*gesture:0)
   }
   p.set(0,.279,0).applyMatrix4(fore);
-  if(side<0&&actor.visitor.cup){
+  if(actor.piloting)hand.copy(fore);
+  else if(side<0&&actor.visitor.cup){
     // Keep a paper cup upright as the elbow moves. Set the cup axis
     // from the measured radius of the grip, level with the knuckles.
     hand.makeRotationY(actor.seated?.163:.235).multiply(roll.makeRotationX(Math.PI/2)).setPosition(p);
@@ -322,6 +324,15 @@ function placeHand(actor,key,side,fore,out,inverse){
     }
   }
   out.multiplyMatrices(hand.setPosition(p),inverse)
+}
+
+// Stretch a solved bone between two joints. `across` is the wearer's +X.
+export function placeLimb(target,bind,a,b,length,across){
+  aim.subVectors(b,a);
+  z.crossVectors(across,aim).normalize();
+  x.crossVectors(aim,z).normalize();
+  roll.makeBasis(x,aim.multiplyScalar(1/length),z).setPosition(a);
+  target.multiplyMatrices(roll,bind)
 }
 
 export class Visitor{

@@ -28,7 +28,8 @@ function checkFaces(mesh){
   }
 }
 rider.root.traverse(mesh=>{
-  if(!mesh.isMesh)return;
+  // The trousers are the character's own and load with the visitors.
+  if(!mesh.isMesh||mesh===rider.trousers.mesh)return;
   const {attributes,index}=mesh.geometry;
   assert.equal(mesh.material,rider.mat);
   for(const attribute of Object.values(attributes)){

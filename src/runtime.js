@@ -33,6 +33,8 @@ import {SailingBoat} from './sailing-boat.js';
 import {Player} from './player.js';
 import {Drone} from './drone.js';
 import {DroneCatch} from './drone-catch.js';
+import {DronePilot} from './drone-pilot.js';
+import {defaultCharacter} from './characters.js';
 import {FrameGate} from './frame-gate.js';
 
 const phone=matchMedia('(pointer:coarse)').matches;
@@ -139,6 +141,7 @@ export class Runtime{
     this.player=new Player(world,this.state,this.audio,this.toast);
     this.drone=new Drone(world,this.player);
     this.droneCatch=new DroneCatch(this.scene,light);
+    this.pilot=new DronePilot(this);
     await breathe();
     this.signs=new Wayfinding(this.scene,world,light);
     this.roads=new Roadside(this.scene,world,light);
@@ -257,8 +260,11 @@ export class Runtime{
     this.render(0,{force:true,primed:true});
     this.frames?.submit()
   }
+  // Without a choice, look the way friends already see this player.
+  get character(){return this.settings.character??defaultCharacter(this.friends?.room?.seat)}
   launchDrone(){
     this.droneCatch.stop();
+    this.player.settle();
     this.drone.launch(this.settings.reduce);
     this.stream.setReach(AERIAL_REACH);
     this.cutView()
@@ -347,11 +353,13 @@ export class Runtime{
     // Sailing uses the world camera. Never draw an outgoing cockpit
     // overlay across the dinghy, even on an immediate B-key switch.
     if(this.state.mode==='sail')this.kayak.raising=this.recumbent.raising=this.bike.raising=0;
+    for(const ride of [this.bike,this.recumbent,this.kayak])ride.wear(this.character);
     const showBoat=this.kayak.preparePose(camera,player,dt,photo||flying,this.settings.reduce);
     if(showBoat)this.fishing?.paddle(this.kayak);
     this.weather.wake.update(this.kayak,this.time,this.settings.reduce);
     updateSailing(this,this.settings.reduce||photo);
     if(this.friends?.room)this.friends.frame(camera,dt,this.time,q,photo);
+    this.pilot.update(camera,this.time,dt,q);
     this.rays.update();
     this.optics.rayBudget.update(camera,dt,this.rays.active,this.settings.quality==='auto',this.software);
     // Center the sun map on the ground below, where its shadows land.

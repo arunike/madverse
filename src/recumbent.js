@@ -5,6 +5,7 @@ import {clothSwatch,textiles} from './cockpit-fabric.js';
 import {Batch,vec,plus,unit,cross,shade,rgb} from './mesh.js';
 import {PI,TAU,mix,clamp,wrap} from './geo.js';
 import {material,common,relief} from './light.js';
+import {CharacterLimbs} from './character-limbs.js';
 
 // First-person recumbent bicycle cockpit: reclined aero boom, front crankset,
 // rotating pedals, seamless 2-bone skinned muscular legs (quads, knees, calves),
@@ -598,6 +599,7 @@ function cockpitMesh(geometry,material){
   return new T.Mesh(geometry,material)
 }
 
+const SEAT_LEAN=-.33;
 export class Recumbent{
   constructor(light){
     this.scene=new T.Scene();
@@ -645,6 +647,9 @@ export class Recumbent{
 
     // These remain live references across all crank positions. The
     // contact shader sees the very same joint and frame transforms.
+    this.trousers=new CharacterLimbs(light,'legs');
+    this.root.add(this.trousers.mesh);
+    this.seat=new T.Vector3(0,this.legs[0].hip.y,this.legs[0].hip.z);
     u.joints.value=this.legs.flatMap(({hip,knee,ankle})=>[hip,knee,ankle]);
     u.bikeFrame.value=this.root.matrix;
     u.crankTip.value=this.pedals[0].position;
@@ -680,10 +685,18 @@ export class Recumbent{
       leg.ankle.set(px+s*cleatMount.inset,py-offY,pz-offZ);
 
       solveKnee(leg.hip,leg.ankle,s,leg.knee);
-      updateLegMesh(leg.data,leg.hip,leg.knee,leg.ankle);
+      if(!this.trousers.id)updateLegMesh(leg.data,leg.hip,leg.knee,leg.ankle);
       leg.foot.position.copy(leg.ankle);
-      leg.foot.rotation.set(footPitch,0,0)
+      leg.foot.rotation.set(footPitch,0,0);
+      leg.foot.updateMatrix();
+      this.trousers.leg(s,leg.hip,leg.knee,leg.foot.matrix)
     }
+  }
+  wear(id){
+    if(!this.trousers.wear(id))return;
+    for(const {mesh,foot} of this.legs)mesh.visible=foot.visible=false;
+    this.trousers.hips(this.seat,SEAT_LEAN);
+    this.stroke=null
   }
   render(renderer,cam,p,dt,photo,reduced){
     const up=p.state.mode==='recumbent'&&!photo;
@@ -745,6 +758,7 @@ export class Recumbent{
     this.root.updateMatrix();
     u.direction.value.set(c,s);
     u.rider.value.copy(cam.position);
+    this.trousers.heading(yaw,cam.position);
     const clear=renderer.autoClear;renderer.autoClear=false;
     renderer.clearDepth();renderer.render(this.scene,this.cam);renderer.autoClear=clear
   }

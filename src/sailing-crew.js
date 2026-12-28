@@ -1,9 +1,10 @@
 import * as T from 'three';
 import {clamp} from './geo.js';
-import {Visitor} from './life-visitor.js';
+import {Visitor,placeLimb as limb} from './life-visitor.js';
 import {bend,handRelease} from './sailing-rules.js';
 import {vestGeometry} from './sailing-vest.js';
 import {bottom} from './sailing-hull.js';
+import {controllerMesh,ELBOWS_OUT,Gaze,REACH,SEATED_DROP,TILT,WRIST} from './drone-controller.js';
 
 const M=T.Matrix4,V=T.Vector3;
 const basis=new M(),head=new M(),frame=new M(),euler=new T.Euler();
@@ -39,13 +40,6 @@ function bendJoint(a,b,guide,first,second,middle){
   h.copy(guide).addScaledVector(d,-guide.dot(d)).normalize();
   middle.copy(a).addScaledVector(d,k).addScaledVector(h,rise)
 }
-function limb(target,bind,a,b,length,across){
-  y.subVectors(b,a);
-  z.crossVectors(across,y).normalize();
-  x.crossVectors(y,z).normalize();
-  basis.makeBasis(x,y.multiplyScalar(1/length),z).setPosition(a);
-  target.multiplyMatrices(basis,bind)
-}
 function forearmFrame(target,axis,from,sign,free){
   z.copy(axis);
   y.subVectors(target,from).multiplyScalar(1-free);
@@ -60,7 +54,7 @@ function forearmFrame(target,axis,from,sign,free){
 // expression, skin and clothing. Solve its 15 bones in the boat frame.
 export class SailingCrew{
   constructor(root,light,material,id='f09',remote=false){
-    this.remote=remote;
+    Object.assign(this,{remote,root,light});
     const asset=light.visitors?.get(id)||light.visitors?.get('f09');
     if(!asset)return;
     const u={...light.u,alpha:{value:1},expression:{value:new T.Vector2()},
@@ -123,7 +117,39 @@ export class SailingCrew{
     limb(o[j+1],b[j+1],elbow,wrist,.279,sideways);
     o[13+i].multiplyMatrices(frame,b[13+i])
   }
-  update(pose,controls,t,helm){
+  // Both hands leave the boat for the drone's controller.
+  holdController(yaw){
+    if(!this.controller)this.root.add(this.controller=controllerMesh(this.light));
+    const mesh=this.controller,origins=this.visitor.shoulder;
+    grasp.copy(origins[0]).add(origins[1]).multiplyScalar(.5).applyMatrix4(this.vest.matrix);
+    grasp.addScaledVector(facing,REACH).addScaledVector(up,-SEATED_DROP);
+    mesh.position.copy(grasp);
+    mesh.rotation.set(TILT,yaw,0,'YXZ');
+    mesh.updateMatrix();
+    for(let i=0;i<2;i++)this.controllerArm(i,i?1:-1)
+  }
+  controllerArm(i,sign){
+    const {bind:b,pose:o,shoulder:origins,shader}=this.visitor,j=6+5*i;
+    shoulder.copy(origins[i]).applyMatrix4(this.vest.matrix);
+    wrist.set(sign*WRIST[0],WRIST[1],WRIST[2]).applyMatrix4(this.controller.matrix);
+    pole.copy(sideways).multiplyScalar(ELBOWS_OUT*sign).addScaledVector(facing,-.3).addScaledVector(up,-1);
+    bendJoint(shoulder,wrist,pole,.31,.279,elbow);
+    limb(o[j],b[j],shoulder,elbow,.31,sideways);
+    limb(o[j+1],b[j+1],elbow,wrist,.279,sideways);
+    y.subVectors(wrist,elbow).normalize();
+    z.crossVectors(sideways,y).normalize();
+    x.crossVectors(y,z).normalize();
+    o[13+i].multiplyMatrices(frame.makeBasis(x,y,z).setPosition(wrist),b[13+i]);
+    shader.uniforms.grasp.value.setComponent(i,.962)
+  }
+  watchDrone({drone,time},yaw){
+    const gaze=this.gaze??=new Gaze();
+    this.root.worldToLocal(d.set(drone.x,drone.y,drone.z)).sub(position);
+    gaze.follow(d.x,d.y,d.z,yaw,time-(this.watchedAt??time));
+    this.watchedAt=time;
+    head.makeRotationFromEuler(euler.set(gaze.nod,yaw+gaze.turn,0,'YXZ')).setPosition(position)
+  }
+  update(pose,controls,t,helm,piloting){
     const actor=this.visitor;
     if(!actor)return;
     const {asset,bind:b,pose:o,shader:{uniforms:u}}=actor;
@@ -145,12 +171,15 @@ export class SailingCrew{
     position.copy(actor.head).applyMatrix4(body);
     head.makeRotationFromEuler(euler.set(.065+.209*duck+.024*Math.sin(t*1.9),
       Math.PI+.47*turn+.084*Math.sin(.84*t),-.331*heel,'YXZ')).setPosition(position);
+    if(piloting)this.watchDrone(piloting,yaw);
     o[2].multiplyMatrices(head,b[2]);
     for(let i=0;i<2;i++){
       const sign=i?1:-1;
       this.leg(i,sign,turn,hike,yaw);
-      this.arm(i,sign,turn,controls)
+      if(!piloting)this.arm(i,sign,turn,controls)
     }
+    if(piloting)this.holdController(yaw);
+    if(this.controller)this.controller.visible=!!piloting;
     const blink=1-bend(.015,.118,Math.abs(t%4.18-1.325));
     u.motion.value.y=Math.sin(t*1.618);
     u.expression.value.set(blink,.218);
@@ -158,6 +187,7 @@ export class SailingCrew{
   }
   dispose(){
     this.mesh?.removeFromParent();this.vest?.removeFromParent();
+    this.controller?.removeFromParent();this.controller?.geometry.dispose();
     this.vest?.geometry.dispose();
     this.visitor?.shader.dispose()
   }

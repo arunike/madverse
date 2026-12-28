@@ -39,18 +39,22 @@
   .outing img{align-self:stretch;width:31%;height:auto;min-height:62px;flex-shrink:0;max-height:85px}
   .outing span{padding-left:12px}
 }
+@media(max-width:520px){
+  .links{gap:16px}
+  .links button:not([data-do=activities]) svg{display:none}
+}
 @media(max-width:480px){
   #title .weather span,#title .weather{font-size:0;gap:0}
   #title .weather span{display:none}
   #title .weather svg{width:22px;height:22px}
-  .links{gap:18px}
-  .links button:not([data-do=activities]){gap:5px}
 }
 @media(max-width:385px){
   #title [data-do=activities]{padding-inline:10px 12px;gap:5px}
-  .links button:not([data-do=activities]) svg{display:none}
   .outing span{padding:6px 8px}
-  .links{gap:13px}
+  .links{gap:11px}
+}
+@media(max-width:350px){
+  #title .weather{display:none}
 }
 @media(max-height:312px) and (orientation:landscape){
   #title footer{display:flex;bottom:auto;top:var(--top);right:auto}

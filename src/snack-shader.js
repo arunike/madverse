@@ -27,6 +27,7 @@ void main(){
     gl_Position=vec4(2.,2.,2.,1.);return;
   }
   float id=mod(tile,64.);
+  if(dressed>.5&&id==10.){gl_Position=vec4(2.,2.,2.,1.);return;}
   int part=int(mod(floor(tile/64.),8.));
   vec3 p=position,n=normal;
   if(part==5){
