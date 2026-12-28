@@ -167,7 +167,7 @@ export class Indoors{
       standUp(player);game.force=true
     }
     const sitting=!!player?.chair;
-    this.seat=sitting?player.chair.at:this.counter.hidden&&selectChair(area,state,peers);
+    this.seat=sitting?player.chair.at:!player?.raised&&this.counter.hidden&&selectChair(area,state,peers);
     const seat=this.seatButton;
     seat.hidden=!this.seat;
     if(this.seat&&seat.dataset.posture!==(sitting?'sit':'stand')){

@@ -34,7 +34,7 @@ export function furnishMall(w,tiles,add){
     // Keep the parked pair stable when unrelated survey props change.
     if(rack){
       rack.seed=1310765228;
-      for(const u of [-.7,.926])for(const v of [-.6,.6])w.circle(x+u,z+v,.231,'furniture')
+      for(const u of [-.7,.926])for(const v of [-.6,.6])w.circle(x+u,z+v,.231,'furniture',{height:1.05})
     }
     stateStation(w,tiles)
   }

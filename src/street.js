@@ -380,6 +380,9 @@ function curb(w,x,z,p){
 
 // Orient mapped furniture relative to the walkway. Reject objects on road
 // centers or steep grades before registering any solid footprint.
+// Seat, tabletop or rim heights of the models below. Posts stay solid.
+const JUMPABLE={bench:.49,picnic_table:.81,waste_basket:1.07,bicycle_parking:1.05,
+  bicycle_rental:1.05,'mall-pot':.48};
 function gather(w){
   const tiles=new Grid(52),banners=new Grid(38);
   let serial=482;
@@ -388,6 +391,7 @@ function gather(w){
       rack=kind==='bicycle_parking'||kind==='bicycle_rental';
     const r=kind==='mall-pot'?.555:kind==='mall-light'?.167:rack?.436:kind==='picnic_table'?.64:wide?.277:kind==='waste_basket'?.287:.099;
     if(y<.35||w.collide(x,z,r+.05)||!clearOfTraffic(w,x,z,r))return;
+    const height=JUMPABLE[kind];
     const extent=wide?.695:rack?.86:0;
     const c=Math.cos(a)*extent,s=Math.sin(a)*extent;
     if(extent){
@@ -404,8 +408,8 @@ function gather(w){
     if(side)banners.insert(obj,x,z);
     const isDecor=kind==='bus_stop'||kind==='stop'||kind==='flagpole';
     if(!isDecor){
-      w.circle(x,z,r,'furniture');
-      if(extent)for(const j of [-1,1])w.circle(x+c*j,z+s*j,r,'furniture');
+      w.circle(x,z,r,'furniture',{height});
+      if(extent)for(const j of [-1,1])w.circle(x+c*j,z+s*j,r,'furniture',{height});
     }
     return obj
   };

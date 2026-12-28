@@ -19,7 +19,7 @@ export function updateSailing(game,still){
   }
   if(game.sailboat.id!==visitor)game.sailboat.setVisitor(visitor);
   const s=player.sail;
-  game.sailboat.sync(state,s,s.time,{helm:!s.chase,air:s.air,still});
+  game.sailboat.sync(state,s,s.time,{helm:!s.chase&&!game.drone?.flying,air:s.air,still});
   // Photo mode holds game.time, preserving the existing wake while the
   // camera orbits. Only a reduced-motion preference suppresses the trail.
   game.sailWake.update(weather.wake,state,game.time,!!game.settings?.reduce,game.sailboat);

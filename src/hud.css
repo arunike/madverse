@@ -225,3 +225,10 @@ body:has(#nav:not([hidden])) #toast{top:auto;bottom:calc(var(--btm) + 79px)}
   #focus-marker{width:32px;height:32px}
 }
 
+#jump-button{display:none}
+@media(pointer:coarse){
+  #hud:not(.bike,.flying,.fishing,.sail) #jump-button{
+    display:grid;place-items:center;position:absolute;width:52px;height:52px;border-radius:50%;
+    right:var(--edge);bottom:calc(var(--btm) + 109px)
+  }
+}

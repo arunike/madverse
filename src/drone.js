@@ -1,0 +1,129 @@
+import {ReturnFlight} from './drone-return.js';
+import {bbox,clamp,closest,inPolygon,mix,RAD} from './geo.js';
+
+export const FEET=3.28084;
+// US rules keep small drones within 400 ft of the ground.
+export const CEILING=400/FEET;
+const CRUISE=16,FAST=38,CLIMB=9,FAST_CLIMB=16;
+const TAKEOFF_HEIGHT=24,TAKEOFF_RATE=15;
+const GROUND_CLEARANCE=1.6,ROOF_CLEARANCE=2.4,BODY_RADIUS=.9;
+const SURVEY_MARGIN=40;
+const LONGEST_STEP=.7;
+const TURN_RATE=78,TILT_RATE=60;
+const LOWEST_PITCH=-89,HIGHEST_PITCH=35;
+// Nothing solid comes closer than the clearances above, and a distant near
+// plane keeps roofs and streets from flickering when seen from high up.
+const NEAR=.4;
+
+/** A camera drone. It leaves the visitor where they stand and reads the
+ * same held keys and touch stick. */
+export class Drone{
+  constructor(world,player){
+    this.world=world;this.player=player;
+    this.flying=false;this.homing=null;this.x=this.y=this.z=this.yaw=this.pitch=0;
+    this.rest()
+  }
+  rest(){this.forward=this.side=this.lift=this.speed=0}
+  launch(reduced=false){
+    const {x,z,yaw}=this.player.state,eye=this.player.eye;
+    Object.assign(this,{x,z,yaw,y:eye,pitch:-12,flying:true,homing:null});
+    this.rest();
+    const roof=this.roof(x,z);
+    this.takeoff=Math.min(this.ground(x,z)+CEILING,Math.max(eye+TAKEOFF_HEIGHT,roof+ROOF_CLEARANCE));
+    if(reduced){this.y=this.takeoff;this.takeoff=null}
+  }
+  land(){this.flying=false;this.takeoff=this.homing=null;this.rest()}
+  returnHome(){
+    this.takeoff=null;this.rest();
+    this.homing=new ReturnFlight(this,(x,z)=>
+      Math.max(this.ground(x,z)+GROUND_CLEARANCE,this.roof(x,z)+ROOF_CLEARANCE));
+    // A stick still held from flying must be let go before it can take over.
+    this.stickFree=false
+  }
+  takeOver(){this.homing=null;this.rest()}
+  get moving(){return this.takeoff!=null||!!this.homing||Math.hypot(this.forward,this.side,this.lift)>.02}
+  get height(){return this.y-this.ground(this.x,this.z)}
+  ground(x,z){return Math.max(0,this.world.floor(x,z))}
+  roof(x,z){
+    let top=-Infinity;
+    for(const b of this.world.buildingsGrid.get(x,z)){
+      const height=b[3]+b[4],rings=b[6];
+      if(height<=top)continue;
+      const [x0,z0,x1,z1]=bbox(rings[0]);
+      if(x<x0-BODY_RADIUS||x>x1+BODY_RADIUS||z<z0-BODY_RADIUS||z>z1+BODY_RADIUS)continue;
+      if(inPolygon(rings,x,z)||rings.some(p=>closest(p,x,z,true).dist<BODY_RADIUS))top=height
+    }
+    return top
+  }
+  inside(x,z){
+    const {bounds:[x0,z0,x1,z1],east}=this.world;
+    const limit=east&&z>=east.north&&z<=east.south?Math.max(east.east,x1-SURVEY_MARGIN):x1-SURVEY_MARGIN;
+    return x>=x0+SURVEY_MARGIN&&x<=limit&&z>=z0+SURVEY_MARGIN&&z<=z1-SURVEY_MARGIN
+  }
+  clear(x,z){
+    return this.inside(x,z)&&this.y>=this.roof(x,z)+ROOF_CLEARANCE-1e-6
+  }
+  turnView(dx,dy){
+    if(this.homing)return;
+    this.yaw=(this.yaw+dx+3600)%360;
+    this.pitch=clamp(this.pitch+dy,LOWEST_PITCH,HIGHEST_PITCH)
+  }
+  tick(dt){
+    if(!this.flying||dt<=0)return;
+    const {keys,pad,stickBoost}=this.player;
+    if(this.homing){
+      const pushed=Math.hypot(...pad)>.2;
+      if(!pushed)this.stickFree=true;
+      if(!pushed||!this.stickFree){
+        const {x,z}=this;
+        this.homing.tick(dt,this);
+        this.speed=Math.hypot(this.x-x,this.z-z)/dt;
+        return
+      }
+      this.takeOver()
+    }
+    const held=(...codes)=>codes.some(code=>keys.has(code))?1:0;
+    this.turnView((held('ArrowRight')-held('ArrowLeft'))*TURN_RATE*dt,
+      (held('PageUp')-held('PageDown'))*TILT_RATE*dt);
+    if(this.takeoff!=null){
+      this.y=Math.min(this.takeoff,this.y+TAKEOFF_RATE*dt);
+      if(this.y>=this.takeoff)this.takeoff=null;
+      return
+    }
+    const boost=held('ShiftLeft','ShiftRight')||stickBoost;
+    let front=held('KeyW','ArrowUp')-held('KeyS','ArrowDown')+pad[1];
+    let side=held('KeyD')-held('KeyA')+pad[0];
+    const scale=(boost?FAST:CRUISE)/Math.max(1,Math.hypot(front,side));
+    front*=scale;side*=scale;
+    const lift=(held('KeyE')-held('KeyQ'))*(boost?FAST_CLIMB:CLIMB);
+    const ease=1-Math.exp(-3.2*dt);
+    this.forward=mix(this.forward,front,ease);
+    this.side=mix(this.side,side,ease);
+    this.lift=mix(this.lift,lift,1-Math.exp(-5*dt));
+    const startX=this.x,startZ=this.z;
+    const steps=Math.max(1,Math.ceil(Math.hypot(this.forward,this.side,this.lift)*dt/LONGEST_STEP));
+    for(let i=0;i<steps;i++)this.step(dt/steps);
+    this.speed=Math.hypot(this.x-startX,this.z-startZ)/dt
+  }
+  step(dt){
+    const sin=Math.sin(this.yaw*RAD),cos=Math.cos(this.yaw*RAD);
+    const dx=(sin*this.forward+cos*this.side)*dt,dz=(-cos*this.forward+sin*this.side)*dt;
+    if(dx||dz){
+      if(this.clear(this.x+dx,this.z+dz)){this.x+=dx;this.z+=dz}
+      else if(this.clear(this.x+dx,this.z))this.x+=dx;
+      else if(this.clear(this.x,this.z+dz))this.z+=dz;
+      else this.forward=this.side=0
+    }
+    const ground=this.ground(this.x,this.z);
+    const floor=Math.max(ground+GROUND_CLEARANCE,this.roof(this.x,this.z)+ROOF_CLEARANCE);
+    this.y=clamp(this.y+this.lift*dt,floor,Math.max(floor,ground+CEILING))
+  }
+  camera(cam,zoom=1){
+    cam.position.set(this.x,this.y,this.z);
+    cam.rotation.set(this.pitch*RAD,-this.yaw*RAD,0,'YXZ');
+    const fov=cam.aspect<.9?77:cam.aspect>2.1?59:64;
+    cam.fov=2*Math.atan(Math.tan(fov*RAD/2)/zoom)/RAD;
+    cam.near=NEAR;
+    cam.updateProjectionMatrix();cam.updateMatrixWorld(true)
+  }
+}

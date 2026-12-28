@@ -43,7 +43,7 @@ export function prepareLibrary(w){
 }
 
 export function registerArcade(w,b){
-  for(const [x,z] of treeSeats)w.circle(x,z,1.29,'furniture');
+  for(const [x,z] of treeSeats)w.circle(x,z,1.29,'furniture',{height:.46});
   for(const u of posts){
     const a=u-width/2,d=u+width/2;
     const p=[...point(a,-width),...point(d,-width),...point(d,0),...point(a,0)];

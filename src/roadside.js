@@ -774,7 +774,7 @@ function stairBarriers(w){
   // Register collisions once per world, independently of render chunks.
   const mark=(a,b,c,d,r)=>{
     const count=Math.ceil(dist(a,b,c,d)/.23);
-    for(let j=0;j<=count;j++)w.circle(mix(a,c,j/count),mix(b,d,j/count),r,'railing');
+    for(let j=0;j<=count;j++)w.circle(mix(a,c,j/count),mix(b,d,j/count),r,'railing',{height:1});
   };
   for(const v of rails)mark(-first,stairCenter(first)+v,-last,stairCenter(last)+v,.079);
   for(const p of wallLines(w))for(let j=2;j<p.length;j+=2)mark(p[j-2],p[j-1],p[j],p[j+1],.208);

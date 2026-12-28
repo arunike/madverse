@@ -1,0 +1,39 @@
+#hud.flying :is(.modes,#speed,#nav,#door-actions,#sail-panel,#go-fishing,#fishing-hud,#serving){display:none}
+#hud.inside #drone-button{display:none}
+#drone-button[aria-pressed=true]{background:var(--cream);color:#342816}
+#drone-readout{
+  position:absolute;left:50%;bottom:var(--btm);transform:translateX(-50%);
+  display:flex;gap:18px;padding:12px 22px;border-radius:40px;
+  font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap
+}
+#drone-readout[hidden]{display:none}
+#drone-readout b{display:inline-block;min-width:28px;text-align:right;font-size:17px;font-weight:720}
+#hud.flying.flying .shortcuts{right:var(--edge);bottom:var(--btm)}
+@media(min-width:991px) and (max-width:1540px){
+  #hud:not(.flying) .shortcuts button{width:46px;height:46px;padding:0}
+  #hud:not(.flying) .shortcuts :is(span,kbd){display:none}
+}
+/* The bottom row has no width to spare here. Sit below the top-right
+   controls and the route, clear of every vehicle's own panel. */
+@media(max-width:990px){
+  #drone-button{position:fixed;right:var(--edge);top:calc(var(--top) + 122px)}
+}
+@media(max-width:990px) and (max-height:500px){
+  #hud:is(.sail,.flying) #drone-button{top:var(--top);right:calc(var(--edge) + 204px)}
+}
+#drone-lift{display:none}
+#drone-lift button{
+  width:52px;height:52px;border-radius:50%;display:grid;place-items:center;
+  touch-action:none;user-select:none;-webkit-user-select:none
+}
+@media(pointer:coarse){
+  #hud.flying #drone-lift{
+    display:grid;gap:10px;position:absolute;right:var(--edge);bottom:calc(var(--btm) + 62px)
+  }
+}
+@media(max-width:665px){
+  body:has(#hud.flying) #toast{bottom:auto;top:calc(var(--top) + 200px)}
+  #drone-readout{bottom:auto;top:calc(var(--top) + 70px);left:auto;right:var(--edge);transform:none;padding:9px 14px;gap:12px}
+}
+
+.sailing-help[open]{margin-bottom:26px}

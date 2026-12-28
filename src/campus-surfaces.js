@@ -65,7 +65,7 @@ function approach(w,o){
   const n=Math.ceil((l-.18)*5);
   for(const v of [-r-.09,r+.09])for(let j=0;j<=n;j++){
     const u=(2*j/n-1)*(l-.18);
-    w.circle(x+c*u-s*v,z+s*u+c*v,.12,'railing');
+    w.circle(x+c*u-s*v,z+s*u+c*v,.12,'railing',{height:1.07});
   }
 }
 

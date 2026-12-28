@@ -19,7 +19,7 @@ export class WorldStream{
   constructor(scene,w,light,q=1,queue=null){
     this.queue=queue;
     this.scene=scene;this.w=w;this.light=light;this.quality=q;
-    this.active=new Map();this.jobs=[];
+    this.active=new Map();this.jobs=[];this.reach=1;
     this.walk=new WalkField();
     this.forests=new Map();this.dirtyForests=new Set();
     const {blocks,permanent}=blocksFor(w);
@@ -41,6 +41,12 @@ export class WorldStream{
     for(const t of w.trees)this.stands.insert(t,t[0],t[1]);
     this.lastX=Infinity;this.lastZ=Infinity;
   }
+  // From the air, distant ground and trees are no longer hidden behind
+  // nearer ones, so load farther out.
+  setReach(reach){
+    if(this.reach===reach)return;
+    this.reach=reach;this.lastX=Infinity;this.queued=false
+  }
   schedule(px,pz,camera=null){
     this.walk.update(this.w,px,pz);
     // A long lens resolves foliage, paths and buildings far outside the
@@ -60,7 +66,8 @@ export class WorldStream{
     const [minX,minZ,maxX,maxZ]=w.bounds;
     const waiting=new Map(this.jobs.map(job=>[job.id,job]));
     this.jobs=[];const needed=new Set();
-    const scan=(kind,size,normalMax,ranges,grid)=>{
+    const scan=(kind,size,walkingMax,ranges,grid)=>{
+      const normalMax=walkingMax*this.reach;
       const max=!level?normalMax:Math.max(normalMax,kind==='b'?730+level*269:kind==='t'?507+level*133:581+level*128);
       const extra=kind==='b'?[156+level*26,425+level*134]:kind==='t'?
         [q===0?26:33+level*7,104+level*(q===0?60:87)]:[97,313+level*42,571+level*68];

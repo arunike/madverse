@@ -193,6 +193,7 @@ A WebGL 2 browser with JavaScript and gzip DecompressionStream support is requir
 | Move to a nearby spot | Click the ground |
 | Free look | Double-click, then Esc to release |
 | Move faster | Hold Shift |
+| Jump, on foot | Space. Land on benches, tables, planters and the Terrace stage, or clear a railing. |
 | Walk / bike / recumbent / kayak / sail | 1 / 2 / 3 / 4 / 5 or B to cycle |
 | Set sail / stop / tack / change view | W / Space or S / T / C |
 | Trim in / ease out / auto trim / lean out | Z / X / R / Shift |
@@ -203,11 +204,16 @@ A WebGL 2 browser with JavaScript and gzip DecompressionStream support is requir
 | Eat or drink / put away | Space / K |
 | Go inside or step out / sit down or stand up | Enter / X |
 | Fish / tackle & log / cast, reel or strike | J / L / Space |
+| Launch or land a drone | U. Fly with W / A / S / D, turn with ← / →, tilt with Page Up / Page Down, go up or down with E / Q and hold Shift to go faster. |
 | Photo mode | P, then use the wheel or 1–8× zoom slider. Enter saves a PNG. |
 | Selective focus | In photo mode, click a subject or use L to focus at the center. L again restores full depth of field. |
 | Pause / controls / fullscreen | Esc / H / F |
 
-On a touch screen, drag the left stick to move or steer. Drag past the stick to go faster. Swipe the scene to look around or tap the ground to move. The minimap opens the larger map. Tap any travel icon to switch modes.
+On a touch screen, drag the left stick to move or steer. Drag past the stick to go faster. Swipe the scene to look around or tap the ground to move. The minimap opens the larger map. Tap any travel icon to switch modes. Tap the double arrow to jump. Tap the drone to launch it, then fly with the stick and the up and down buttons.
+
+### Fly a drone
+
+Press **U** or tap **Drone** outdoors to see campus from the air. You stay where you are, and the drone can cross the whole map up to 400 feet above the ground. It stops at buildings, so climb to fly over them. Press **P** to take an aerial photo and **U** again to call the drone back. It flies home over any buildings and you put it away. Press **U** once more to skip the flight, or steer to take over. Friends still see you at your launch spot. Landmarks count as visited only when you go there yourself.
 
 ## Run the source
 

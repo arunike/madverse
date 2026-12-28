@@ -88,6 +88,7 @@ export async function readCampus(){
   const [pack,raw,backdrop]=await Promise.all([unpack('campus'),unpack('height'),unpack('backdrop')]);
   return prepareScenery(Campus,JSON.parse(new TextDecoder().decode(pack)),new Int16Array(raw),new Uint8Array(backdrop))
 }
+const FOOTHOLD=.03;
 export class Campus {
   constructor(data,elevation,backdrop=null){finish(this.assemble(data,elevation,backdrop))}
   *assemble(data,elevation,backdrop=null){
@@ -239,10 +240,26 @@ export class Campus {
     if(x> -1790&&x< -1726&&z> -106&&z<178)return creekLevel(x,z,y);
     return unionFloor(x,z,driveFloor(x,z,Math.max(y,this.deck(x,z))));
   }
-  circle(x,z,r,type='object'){
-    const v=r+.46;this.solid.insert({x,z,r,type},x-v,z-v,x+v,z+v)
+  // A height above the ground, or an absolute top, lets a walker jump onto
+  // or over an object. Without either it blocks at every height.
+  circle(x,z,r,type='object',{height=Infinity,top}={}){
+    const v=r+.46;this.solid.insert({x,z,r,type,height,top},x-v,z-v,x+v,z+v)
   }
-  collide(x,z,r=.26){
+  topOf(o){
+    if(o.rings||o.height===Infinity&&o.top===undefined)return Infinity;
+    return o.top??=this.floor(o.x,o.z)+o.height
+  }
+  // The highest object under a walker whose feet are already above it.
+  support(x,z,r,foot){
+    let top=-Infinity;
+    for(const o of this.solid.get(x,z)){
+      if(o.rings||o.type==='swimObject'&&!this.summerPiers||(x-o.x)**2+(z-o.z)**2>=(r+o.r)**2)continue;
+      const y=this.topOf(o);
+      if(y<=foot+FOOTHOLD&&y>top)top=y
+    }
+    return top
+  }
+  collide(x,z,r=.26,foot=-Infinity){
     if(x<this.minX||z<this.minZ||z>this.maxZ)return 'boundary';
     if(x>this.maxX&&(!this.east||z<this.east.north||z>this.east.south||x>this.east.east))return 'boundary';
     if(this.floor(x,z)<.14)return 'lake';
@@ -252,7 +269,7 @@ export class Campus {
       if(o.rings){
         if(inPolygon(o.rings,x,z))return o.type;
         for(const p of o.rings)if(closest(p,x,z,true).dist<r)return o.type;
-      } else if((x-o.x)**2+(z-o.z)**2<(r+o.r)**2)return o.type;
+      } else if((x-o.x)**2+(z-o.z)**2<(r+o.r)**2&&this.topOf(o)>foot+FOOTHOLD)return o.type;
     }
     return null;
   }

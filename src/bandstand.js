@@ -189,11 +189,11 @@ export function pavilion(b,w){
   }
   for(let i=0;i<=42;i++){
     let x=center-stageRadius*Math.cos(i*PI/42);
-    w.circle(x,arc(x)+.079,.281,'railing');
+    w.circle(x,arc(x)+.079,.281,'railing',{top:landing+1.09});
   }
   for(let i=0;i<=14;i++)for(let j=0;j<=10;j++){
     const x=i*.703-4.921,z=j*.633-3.167;
-    w.circle(ox+x*Math.cos(angle)-z*Math.sin(angle),oz+x*Math.sin(angle)+z*Math.cos(angle),.46,'stage')
+    w.circle(ox+x*Math.cos(angle)-z*Math.sin(angle),oz+x*Math.sin(angle)+z*Math.cos(angle),.46,'stage',{top:landing+.6})
   }
   // Lower straight steps are separated by stainless handrails.
   for(let x of [10.2,18.84,34.09,46.54,56.25]){
@@ -205,7 +205,7 @@ export function pavilion(b,w){
       const at=(v,h)=>[x+side*.083,y+h+(landing-y)*v,z+v*run];
       for(let i of [0,.5,1]){
         rail(b,at(i,-.06),at(i,1),.021);
-        if(!side)w.circle(x,start+i*run,.054,'railing')
+        if(!side)w.circle(x,start+i*run,.054,'railing',{height:1.02})
       }
       for(let h of [.58,1])rail(b,at(0,h),at(1,h),.024);
       for(let i of [0,1])rail(b,at(i,1),[x+side*.083,(i?landing:y)+1,z+i*run+(i?.247:-.247)],.026)

@@ -5,7 +5,7 @@ import {
   Landmark,Trees,Sailboat,Castle,BookOpen,FlaskConical,Bell,Telescope,Flower2,
   Waves,TreePine,Coffee,Trophy,BusFront,MousePointer2,RotateCcw,Compass,Navigation,
   Smartphone,SlidersHorizontal,CircleHelp,Leaf,Aperture,Kayak,GitPullRequest,ArrowUpRight,
-  DoorOpen,ShoppingBag,Utensils,Wallet,Plus,Minus,UsersRound,Copy,Link2,Bird,LogOut,MessageCircle,Hand
+  DoorOpen,ShoppingBag,Utensils,Wallet,Plus,Minus,UsersRound,Copy,Link2,Bird,LogOut,MessageCircle,Hand,Drone,ArrowDown,ChevronsUp
 } from 'lucide';
 import {RecumbentIcon} from './ride-icons.js';
 import {activityPanel,loadActivityPictures} from './activities.js';
@@ -17,7 +17,7 @@ const icons={Footprints,Bike,ChevronDown,ArrowRight,MapPin,Gamepad2,Info,
   Landmark,Trees,Sailboat,Castle,BookOpen,FlaskConical,Bell,Telescope,Flower2,
   Waves,TreePine,Coffee,Trophy,BusFront,MousePointer2,RotateCcw,Compass,Navigation,
   Smartphone,SlidersHorizontal,CircleHelp,Leaf,Aperture,Kayak,GitPullRequest,ArrowUpRight,
-  DoorOpen,ShoppingBag,Utensils,Wallet,Plus,Minus,UsersRound,Copy,Link2,Bird,LogOut,MessageCircle,Hand,RecumbentIcon};
+  DoorOpen,ShoppingBag,Utensils,Wallet,Plus,Minus,UsersRound,Copy,Link2,Bird,LogOut,MessageCircle,Hand,Drone,ArrowDown,ChevronsUp,RecumbentIcon};
 export const $=sel=>document.querySelector(sel),all=sel=>Array.from(document.querySelectorAll(sel));
 export function icon(name,size=20,width=1.875){
   return createElement(icons[name],{width:size,height:size,'stroke-width':width,'aria-hidden':'true'}).outerHTML
@@ -62,12 +62,37 @@ function sailingHelp(touch){
     <p class="note">In shallow water the centerboard lifts and the boat slows. The depth reading is an estimate based on a 1981 chart. Dock appears near a safe landing.</p>
   </details>`
 }
+function droneHelp(touch){
+  const keys=touch?`
+    ${line('Launch or call it back','Tap the drone')}
+    ${line('Skip the return flight','Tap the drone again')}
+    ${line('Fly','Drag the left stick')}
+    ${line('Fly faster','Drag past the stick')}
+    ${line('Look around','Swipe the view')}
+    ${line('Up / down','Hold ↑ or ↓')}
+    ${line('Aerial photo','Tap the camera')}`:`
+    ${line('Launch or call it back',key('U'))}
+    ${line('Skip the return flight',key('U')+' again')}
+    ${line('Fly',key('W','A','S','D')+' or '+key('↑','↓'))}
+    ${line('Up / down',key('E')+' / '+key('Q'))}
+    ${line('Fly faster','Hold '+key('Shift'))}
+    ${line('Look around','Drag the view')}
+    ${line('Turn left or right',key('←','→'))}
+    ${line('Tilt the camera',key('PgUp','PgDn'))}
+    ${line('Aerial photo / map',key('P')+' / '+key('M'))}`;
+  return `<details class="sailing-help" ${$('#hud')?.classList.contains('flying')?'open':''}>
+    <summary>Flying the drone</summary>
+    <p>Launch outdoors and fly over the whole map, up to 400 feet above the ground. You wait where you launched. Climb to pass over buildings. Call it back and it flies home to you. Steer to take over again.</p>
+    <div class="control-list">${keys}</div>
+  </details>`
+}
 function controls(touch){
   const content=touch?`
     ${line('Move or steer','Drag the left stick')}
     ${line('Look around','Swipe the view')}
     ${line('Move to a point','Tap the ground')}
     ${line('Go faster','Drag past the stick')}
+    ${line('Jump on or over things','Tap the double arrow')}
     ${line('Change mode','Tap a travel icon')}
     ${line('Find a landmark','Tap the minimap')}
     ${line('Invite friends','Tap the two people')}
@@ -77,6 +102,7 @@ function controls(touch){
     ${line('Eat or drink','Bag · Hold · Eat or Drink')}
     ${line('Fish / change lure','Tap Fish, then the lure')}
     ${line('Cast / reel','Hold Cast, release, then hold Reel')}
+    ${line('Launch or land a drone','Tap the drone')}
     ${line('Save a photo','Tap the camera')}
     ${line('Focus a photo','Tap the subject')}
     ${line('Pause or adjust settings','Tap pause')}`:`
@@ -86,9 +112,11 @@ function controls(touch){
     ${line('Walk or ride to a point','Click the ground')}
     ${line('Free look','Double-click · Esc to release')}
     ${line('Move faster','Hold '+key('Shift'))}
+    ${line('Jump on or over things (on foot)',key('Space'))}
     ${line('Switch travel mode',key('1','2','3','4','5')+' or '+key('B'))}
     ${line('Brake / bike bell',key('Space')+' / '+key('R'))}
     ${line('Map / photo',key('M')+' / '+key('P'))}
+    ${line('Launch or land a drone',key('U'))}
     ${line('Friends / wave',key('V')+' / '+key('Y'))}
     ${line('Enter or leave a building',key('Enter'))}
     ${line('Sit down or stand up',key('X'))}
@@ -101,7 +129,7 @@ function controls(touch){
   return `<div class="tabs" role="group" aria-label="Input method">
     <button data-do="keyboard" aria-pressed="${!touch}">${icon('Keyboard')}Keyboard</button>
     <button data-do="touch" aria-pressed="${touch}">${icon('Smartphone',18)}Touch</button>
-  </div>${sailingHelp(touch)}<div class="control-list">${content}</div>
+  </div>${sailingHelp(touch)}${droneHelp(touch)}<div class="control-list">${content}</div>
   <p class="note">Visit all ${PLACES.length} landmarks at your own pace. Set a route on the map, then choose Follow to travel automatically. Your discoveries are saved in this browser.</p>`
 }
 function optionRow(name,sub,action,enabled){

@@ -254,11 +254,11 @@ function westAccess(b,m,w){
       tube([x,H-.05,z],pos(t,.97),.026);
       const foot=w.altitude(x,z);
       m.cyl(x,foot+.015,z,.069,.032,0x4d504a,10);
-      if(!continuous)w.circle(x,z,.064,'railing')
+      if(!continuous)w.circle(x,z,.064,'railing',{height:1})
     }
     if(continuous)for(let i=0;i<=Math.ceil(L/.145);i++){
       const [x,,z]=pos(Math.min(1,i*.145/L),0);
-      w.circle(x,z,.068,'wall')
+      w.circle(x,z,.068,'wall',{height:1})
     }
   }
   // Finish the end where the three seating steps meet the older path.

@@ -103,7 +103,7 @@ export class Fishing{
     this.game.force=true
   }
   anchor(){
-    this.hooks.activity();this.game.player.stop();this.game.state.speed=0
+    this.hooks.activity();this.game.player.settle?.();this.game.player.stop();this.game.state.speed=0
   }
   menu(page){
     if(this.hooks.view()!=='game')return;

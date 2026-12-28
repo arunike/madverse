@@ -31,12 +31,19 @@ function transferHeading(w,spot,yaw,paddling){
 }
 
 export const motionKeys=new Set(['KeyW','KeyS','KeyA','KeyD','KeyQ','KeyE','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','Space','PageUp','PageDown']);
+const GRAVITY=9.81;
+// A game stretch: high enough to clear a one-metre railing.
+const JUMP_HEIGHT=1.25;
+// Room heights are not modelled, so a hop indoors stays in place and low.
+const INDOOR_HOP=.32;
+const WALK_RADIUS=.219;
+const launchSpeed=height=>Math.sqrt(2*GRAVITY*height);
 export class Player {
   constructor(world,state,audio,notice){
     this.world=world;this.state=state;this.audio=audio;this.notice=notice;
     this.keys=new Set();this.speed=0;this.turn=0;this.tilt=0;this.bob=0;this.distance=0;this.gait=0;
     this.forward=this.side=0;this.pad=[0,0];this.stickBoost=false;
-    this.goal=null;this.warnings={};this.vy=0;
+    this.goal=null;this.warnings={};this.touchDown();
     this.sail=new Sailing(this);
   }
   stop(){
@@ -45,10 +52,55 @@ export class Player {
     this.keys.clear();this.pad=[0,0];this.goal=null;this.stickBoost=false;
     this.forward=this.side=this.speed=this.turn=this.tilt=this.bob=0;
   }
+  // Raised feet belong to a walker only. `base` is the ground or bridge deck
+  // below, which bridges need to tell their two levels apart.
+  touchDown(){this.vy=this.hop=0;this.airborne=this.perched=false}
+  get raised(){return this.airborne||this.perched}
+  jump(){
+    if(this.state.mode!=='walk'||this.chair||this.airborne)return false;
+    this.vy=launchSpeed(this.inside?INDOOR_HOP:JUMP_HEIGHT);
+    this.airborne=true;
+    return true
+  }
+  // Finish a jump at once, before an activity that holds the player still.
+  settle(){
+    if(!this.airborne)return;
+    const s=this.state,before=s.foot+this.hop;
+    if(!this.inside){
+      const top=this.world.support(s.x,s.z,WALK_RADIUS,s.foot);
+      s.foot=Math.max(this.base,top);
+      this.perched=top>this.base
+    }
+    this.airborne=false;this.vy=this.hop=0;
+    this.eye+=s.foot-before
+  }
+  rise(dt){
+    const s=this.state,before=s.foot+this.hop,wasAirborne=this.airborne;
+    if(wasAirborne)this.vy-=GRAVITY*dt;
+    if(this.inside){
+      if(wasAirborne)this.hop=Math.max(0,this.hop+this.vy*dt);
+      if(this.hop===0&&this.vy<=0)this.airborne=false
+    }else{
+      this.base=bridgeFloor(s.x,s.z,this.world.floor(s.x,s.z),this.base);
+      const top=this.world.support(s.x,s.z,WALK_RADIUS,s.foot);
+      const floor=Math.max(this.base,top);
+      if(wasAirborne){
+        s.foot+=this.vy*dt;
+        if(s.foot<=floor){s.foot=floor;if(this.vy<=0)this.airborne=false}
+      }else if(this.perched&&floor<s.foot-.03){this.airborne=true;this.vy=0}
+      else s.foot=floor;
+      this.perched=!this.airborne&&top>this.base
+    }
+    if(wasAirborne){
+      this.eye+=s.foot+this.hop-before;
+      if(!this.airborne){this.vy=0;this.audio.step?.(true)}
+    }
+  }
   enter(room,place){
     this.stop();
     const foot=ground(room,place);
     if(room.blocked(place.x,place.z,.224,foot))return false;
+    this.touchDown();
     this.chair=null;this.inside=room;
     Object.assign(this.state,{mode:'walk',x:place.x,z:place.z,yaw:place.yaw,
       pitch:place.pitch||0,foot,speed:0});
@@ -58,6 +110,7 @@ export class Player {
     return true
   }
   relocate(place){
+    this.touchDown();
     this.chair=null;this.inside=null;
     if(this.state.mode==='sail')return this.sail.launch(place);
     this.stop();
@@ -88,6 +141,7 @@ export class Player {
   // Use the same approach used to sit, then take a short step into the
   // aisle. Never pull a bike through a railing or to another floor.
   makeRoomForCycle(mode){
+    this.settle();
     const s=this.state,w=this.world,r=mode==='recumbent'?.33:.302;
     const {x,z,foot}=this.chair?.returnTo??s;
     const blocked=(u,v,radius)=>w.collide(u,v,radius)||bridgeBlocked(u,v,radius,foot);
@@ -193,6 +247,9 @@ export class Player {
     let side=held('KeyD')-held('KeyA')+this.pad[0];
     let turn=held('ArrowRight','KeyE')-held('ArrowLeft','KeyQ');
     if(this.chair&&(front||side))standUp(this);
+    const walker=s.mode==='walk';
+    if(!walker||this.chair)this.touchDown();
+    if(!this.raised)this.base=s.foot;
     if(steerMode){turn+=side;side=0}
     if(front||side||turn)this.goal=null;
     if(this.goal){
@@ -222,12 +279,12 @@ export class Player {
       s.pitch=clamp(s.pitch+delta*70*(held('PageUp')-held('PageDown')),-76,78);
       const sin=Math.sin(s.yaw*RAD),cos=Math.cos(s.yaw*RAD);
       const dx=(sin*this.forward+cos*this.side)*delta,dz=(-cos*this.forward+sin*this.side)*delta;
-      const r=kayak?paddleRadius:recumbent?.33:bike?.302:.219;
+      const r=kayak?paddleRadius:recumbent?.33:bike?.302:WALK_RADIUS;
       if(Math.abs(dx)+Math.abs(dz)>.00006){
         const x=s.x,z=s.z;
         const test=(u,v)=>{
           const y=this.inside?stepHeight(this.inside,u,v,.224,s.foot):s.foot;
-          const reason=this.inside?y===null&&'furniture':kayak?w.collideWater(u,v,r):(w.collide(u,v,r)||(bridgeBlocked(u,v,r,s.foot)&&'bridge'));
+          const reason=this.inside?y===null&&'furniture':kayak?w.collideWater(u,v,r):(w.collide(u,v,r,walker?s.foot:undefined)||(bridgeBlocked(u,v,r,this.base)&&'bridge'));
           if(reason){blocked=reason;return false}
           s.x=u;s.z=v;s.foot=y;return true
         };
@@ -243,8 +300,9 @@ export class Player {
         moved+=dist(x,z,s.x,s.z)
       }
       // Track exact deck height independently of the camera's damped eye.
-      if(!this.inside)s.foot=kayak?0:bridgeFloor(s.x,s.z,w.floor(s.x,s.z),s.foot);
-      const target=this.chair?this.chair.at.y+.766:this.inside?s.foot+1.65:kayak?.86:s.foot+(recumbent?1.02:bike?1.62:1.71);
+      if(walker&&!this.chair)this.rise(delta);
+      else if(!this.inside)s.foot=this.base=kayak?0:bridgeFloor(s.x,s.z,w.floor(s.x,s.z),s.foot);
+      const target=this.chair?this.chair.at.y+.766:this.inside?s.foot+this.hop+1.65:kayak?.86:s.foot+(recumbent?1.02:bike?1.62:1.71);
       this.eye=mix(this.eye,target,1-Math.exp(-12*delta));
     }
     if(blocked&&moved<.08*dt&&performance.now()>this.lastNotice){
@@ -267,7 +325,7 @@ export class Player {
     this.speed=dt?moved/dt:0;s.speed=this.speed;
     this.bob=mix(this.bob,clamp(this.speed*.49),1-Math.exp(-delta*steps*7));
     const stride=boost?1.38:.902;
-    if(!steerMode&&this.gait>stride&&this.speed>.25){
+    if(!steerMode&&!this.airborne&&this.gait>stride&&this.speed>.25){
       this.gait%=stride;this.audio.step(boost)
     }
     this.tilt=mix(this.tilt,kayak?-this.turn*clamp(this.speed/4)*.04:recumbent?-this.turn*clamp(this.speed/12)*.095:bike?-this.turn*clamp(this.speed/6)*.065:0,1-Math.exp(-dt*8));

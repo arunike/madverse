@@ -11,7 +11,7 @@ export function parkBicycle(tiles,w){
   // stairs. Each disc belongs to the steel frame or to a wheel.
   const y=w.floor(x,z),points=[-.712,-.35,0,.355,.704].map(u=>[x-u*Math.sin(a),z+u*Math.cos(a)]);
   if(points.some(([u,v])=>w.collide(u,v,.198)||Math.abs(w.floor(u,v)-y)>.008))return false;
-  for(const [u,v] of points)w.circle(u,v,.182,'furniture');
+  for(const [u,v] of points)w.circle(u,v,.182,'furniture',{height:1.02});
   tiles.insert({kind:'touring',x,y,z,a},x,z);
   return true
 }

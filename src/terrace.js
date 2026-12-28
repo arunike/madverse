@@ -44,7 +44,7 @@ function makeSeats(w){
     // Reserve the flat approach to the Brat Stand's east service window.
     // Consume its layout sample so all other chairs stay in place.
     if(x<10.6&&z>19&&z<20.3)return;
-    w.circle(x,z,.783,'table');
+    w.circle(x,z,.783,'table',{height:.77});
     list.push({x,y,z,co,seats})
   }
   // The first row follows the shoreline just south of the swim pier.
