@@ -1,12 +1,14 @@
 // Local datums shared by campus landmarks and their approach stairs.
 // Keep movement smooth across treads, especially in bicycle mode.
 import {unionBase,unionAxis,frontFloor,frontWall,pyleFloor,pyleWall} from './portico-floor.js';
+import {stockFloor,stockWall} from './stock-steps.js';
 import {farmApproach,farmRail,lathropApproach,lathropRail,plazaFloor} from './district-climbs.js';
 import {labSlab,labRailing} from './district-arcade.js';
-export {unionBase};
+import {lutherFloor,lutherWall} from './luther-site.js';
 import {libraryFloor,libraryWall} from './library-steps.js';
 import {alumniFloor} from './alumni-steps.js';
 import {hallFloor,hallWall} from './hall-steps.js';
+export {unionBase};
 const bc=Math.cos(-1.423),bs=Math.sin(-1.423);
 // Survey cells are larger than the curved retaining wall and average
 // the upper lawn into the brick forecourt. Recover the lower terrace
@@ -65,10 +67,12 @@ function societyWall(x,z,r){
   return v>9.167-r&&v<14.203+r&&Math.min(Math.abs(u-2.083),Math.abs(u-5.923))<.066+r
 }
 export function unionFloor(x,z,ground){
+  if(x> -289&&x< -274&&z>422&&z<427)return lutherFloor(x,z,ground);
   if(x>116&&x<124&&z>17&&z<24)return alumniFloor(x,z,ground);
   if(x>110&&x<125&&z>169&&z<192)return libraryFloor(x,z,ground);
   if(x> -911&&x< -866&&z>846&&z<885)return plazaFloor(x,z,ground);
   if(x> -848&&x< -827&&z>159&&z<171)return farmApproach(x,z,ground);
+  if(x> -1238&&x< -1228&&z>212&&z<220)return stockFloor(x,z,ground);
   if(x> -258&&x< -234&&z>377&&z<398)return lathropApproach(x,z,ground);
   if(x> -262&&x< -220&&z> -40&&z< -31)return labSlab(x,z,ground);
   if(x> -320&&x< -292&&z>171&&z<203)return summitFloor(x,z,ground);
@@ -81,8 +85,10 @@ export function unionFloor(x,z,ground){
 }
 
 export function unionWall(x,z,r=.26){
+  if(x> -289&&x< -274&&z>422&&z<429)return lutherWall(x,z,r);
   if(x>110&&x<125&&z>169&&z<192)return libraryWall(x,z,r);
   if(x> -848&&x< -827&&z>159&&z<171)return farmRail(x,z,r);
+  if(x> -1238&&x< -1228&&z>212&&z<220)return stockWall(x,z,r);
   if(x> -258&&x< -234&&z>377&&z<398)return lathropRail(x,z,r);
   if(x> -262&&x< -220&&z> -41&&z< -33)return labRailing(x,z,r);
   if(x> -320&&x< -292&&z>171&&z<203)return summitWall(x,z,r);

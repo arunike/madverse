@@ -12,6 +12,7 @@ import {reveals} from './landmark-openings.js';
 import {bbox,dist,random} from './geo.js';
 import {hasLandmark,specialBuilding} from './landmarks.js';
 import {hipRoof,leafDoor} from './landmark-kit.js';
+import {stockPavilion} from './landmark-stock.js';
 import {grainger} from './landmark-grainger.js';
 import {morgridge} from './district-morgridge.js';
 import {dejopeFront} from './district-lakeshore.js';
@@ -30,8 +31,10 @@ import {waterScience} from './district-water-science.js';
 import {hasler} from './district-hasler.js';
 import {bakke} from './district-bakke.js';
 import {levy} from './district-levy.js';
+import {engineeringFront,westPortal} from './district-engineering.js';
 import {vilas,mosse} from './landmark-brutalist.js';
 import {chadbourne,sellery} from './landmark-residence.js';
+import {witte} from './landmark-witte.js';
 import {universitySquare} from './landmark-university-square.js';
 
 import {streetBuilding as dressed} from './street-kit.js';
@@ -41,19 +44,25 @@ import {ovation} from './landmark-ovation.js';
 import {markWindows} from './shop-windows.js';
 import {frances,gritty} from './frances.js';
 import {globe} from './landmark-globe.js';
+import {luther} from './landmark-luther.js';
+import {eastStop,eastCanopy} from './street-station.js';
+import {lutherId} from './luther-site.js';
 import {olive} from './landmark-oliv.js';
 import {northModels} from './henry-north.js';
 import {gorhamModels} from './henry-gorham.js';
+import {fuguExterior} from './fugu-exterior.js';
 
 const streetLandmarks=new Map([
+  [eastStop,eastCanopy],[lutherId,luther],
   ...northModels,...gorhamModels,[1059739111,olive],
-  [880849781,ovation],[425416196,globe],
+  [880849781,ovation],[425416196,globe],[102378509,fuguExterior],
   [102744378,frances],[102737839,gritty],
   [39201161,lathrop],[39015616,mcardle],[49982700,kohl],[-18849422,elvehjem],
+  [37516017,stockPavilion],
   [37749302,hasler],[37749299,waterScience],
   [1391651477,morgridge],[1531310168,levy],[916831421,bakke],
   [153060483,grainger],[153060489,vilas],[-2075103,mosse],
-  [39201164,chadbourne],[153640713,sellery],[153063316,universitySquare],
+  [153630414,witte],[39201164,chadbourne],[153640713,sellery],[153063316,universitySquare],
 ]);
 
 const mason=new Set([-17672451,37751913,39201168,37751914,37751417,158973590,37804099,-19355831,38855394,-18793475]);
@@ -201,7 +210,10 @@ export function building(m,b,w,lod){
   if(id===37965574)pyleRoof(m,b);
   else m.flat(rings,top,roofColor,home?13:10,4.25);
   const langdon=id===37965574?pyleWall:null;
-  const portal=near&&!hasLandmark(id)&&id!==101606150&&id!==484383229&&academicDoors[id];
+  // Engineering Hall has a modelled entrance on the north and a second
+  // door cut into the standard west wall, just as before.
+  const portal=near&&!hasLandmark(id)&&id!==101606150&&id!==484383229&&
+    (id===56997838?westPortal:academicDoors[id]);
   const frontage=near&&id!==37965212&&(!decorated||portal)&&!small&&!langdon?streetFrontages(rings[0],w,portal):null;
   if(id===173709889&&frontage?.entry>=28&&frontage.entry<=32)frontage.front=null;
   const site=frontage?.front;
@@ -215,6 +227,7 @@ export function building(m,b,w,lod){
       if(a<.012)continue;
       const dx=(X-x)/a,dz=(Z-z)/a,nx=-dz,nz=dx,midX=(x+X)*.5,midZ=(z+Z)*.5;
       if(useCustomFace(id,midX,midZ))continue;
+      if(id===56997838&&p===rings[0]&&i===10){engineeringFront(m,b,w,lod);continue}
       if(id===37965212&&p===rings[0]&&i===14){slichter(m,b,w,lod);continue}
       if(id===173709889&&p===rings[0]&&dejopeFront(m,b,i/2,lod))continue;
       if(langdon&&p===rings[0]&&langdon(m,b,w,i/2))continue;

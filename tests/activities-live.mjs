@@ -13,7 +13,7 @@ url.search=phone?'?start=terrace&mode=sail':'?start=uw-343&inside=redgym';
 url.searchParams.set('quality',process.env.QUALITY||'performance');
 process.env.URL=url.href;
 const {page,browser,shot,errors}=await launch(Number(process.env.WIDTH)||(phone?390:972),
-  Number(process.env.HEIGHT)||(phone?844:615),phone);
+  Number(process.env.HEIGHT)||(phone?844:process.argv.slice(2).some(item=>item.startsWith('quick:'))?760:615),phone);
 const hit=q=>phone?page.locator(q).first().tap():page.locator(q).first().click();
 const match=async fn=>page.waitForFunction(fn,null,{timeout:110000});
 const route=process.argv.slice(2);
@@ -23,13 +23,32 @@ if(!route.length)route.push(...(phone?
 let current='title';
 try{
   page.setDefaultTimeout(80000);
-  for(const id of route){
+  // Optional prefixes exercise the same routes from the alternate entry
+  // points, e.g. quick:bags map:bowling hud:fieldgoal map:pool.
+  for(const item of route){
+    const [via,id]=item.includes(':')?item.split(':'):['menu',item];
     const spec=activityList.find(p=>p.id===id);
     assert(spec,id);
     const place=resolveDestination(spec.start,VENUES);
-    if(current==='play')await hit('#tools [data-do=pause]');
-    await hit((current==='play'?'#panel':'#title')+' [data-do=activities]');
-    await hit('[data-outing="'+id+'"]');
+    if(via==='quick'){
+      assert.equal(current,'title');
+      await hit('[data-quick="'+id+'"]')
+    }else if(via==='map'){
+      assert.equal(current,'play');
+      await hit('#map-thumb');
+      if(await page.isVisible('[data-action=list]'))await hit('[data-action=list]');
+      if(await page.isVisible('[data-action=clear-search]'))await hit('[data-action=clear-search]');
+      await hit('[data-action=group-games]');
+      await hit('.atlas-results [data-destination="'+place.id+'"]');
+      await hit('.atlas-card [data-play="'+id+'"]')
+    }else{
+      if(via==='hud')await hit('#games-button');
+      else{
+        if(current==='play')await hit('#tools [data-do=pause]');
+        await hit((current==='play'?'#panel':'#title')+' [data-do=activities]')
+      }
+      await hit('[data-outing="'+id+'"]')
+    }
     await match(()=>window.tour&&document.querySelector('#loading').hidden&&
       (tour.view()==='game'||tour.view()==='pool'||tour.view()==='bags'||tour.view()==='bowling'||tour.view()==='fieldgoal'||(tour.view()==='pause'&&tour.flock.hunt)||tour.counters.open||document.querySelector('#panel[data-name=error][open]')));
     if(spec.hunt){

@@ -1,7 +1,7 @@
 /** Student apartment buildings near campus, each after open street photographs
  * listed in tests/street-references.md. Outlines are the surveyed ones. Where
  * one outline holds blocks of clearly different heights, `masses` splits it.
- * The heights of the lower blocks come from counting floors. */
+ * Lower heights come from floor counts or surveyed roof elevations. */
 import {shade} from './mesh.js';
 import {ENAMEL,CUT_STONE,PAINTED_SASH,IRON_SASH,STREET_BRICK,PANELS,PICKETS,LOUVRES,SIDING} from './landmark-surfaces.js';
 import {offset,course,lettering,part} from './street-kit.js';
@@ -29,8 +29,8 @@ function bar(m,[ax,ay],[bx,by],w,z0,z1,tint){
 }
 
 /* ---- X01 ----------------------------------------------------------------
- * Tan masonry with a glass corner on Brooks Street, and a five-floor block
- * over the lobby on University Avenue that carries the blue X. */
+ * Tan masonry with a glass corner on Brooks Street, and four floors
+ * over the lobby on University Avenue that carry the blue X. */
 const sand=0xc8a878,sky=0x86b0dc,chrome=0xd6dadb;
 const x01Glass=(o)=>curtain(2.9,2.9,{strip:[P,0x9fb4c4],sash:W,glass:sky,...o});
 const x01Strip=curtain(4.2,2.5,{strip:[P,0x9fb4c4],sash:W,glass:sky});
@@ -70,11 +70,12 @@ const x01Main={
   }
 };
 const x01Lobby={
-  pick:e=>[1,2,3,4,5][e.index]??0,
+  pick:e=>e.index,
   zones:[
     ...[[],[x01Balcony(4)],[],[x01Balcony(3.9),x01Window(3),x01Strip],[]].map((bays,i)=>[
       {h:5.2,n:1,wall:[B,sand],margin:.5,bays:[bay(3.4,2.9,3.9,.4,{c:2,r:2,glass:0x5f6c73,blind:false})]},
-      {n:5,wall:[B,sand],margin:.35,...(i&&!bays.length?{}:{bays:bays.length?bays:[x01Window(4),x01Window(4)]})}]),
+      // The floors line up with the tower. Plain brick finishes the top.
+      {h:12.4,n:4,wall:[B,sand],margin:.35,...(i&&!bays.length?{}:{bays:bays.length?bays:[x01Window(4),x01Window(4)]})},{h:1.5,n:1,wall:[B,sand]}]),
     [{wall:[B,sand]}]],
   crown:{type:'coping',tint:0xb99c70},roof:0xb9b2a4,plant:null,
   extra(m,b,plan,lod){
@@ -84,10 +85,12 @@ const x01Lobby={
       m.at(e.x,b[3],e.z,e.angle);
       m.box(e.len/2,5.15,.6,e.len+(i===3?2.4:0),.42,1.2,0xa3a8a9,ENAMEL)
     }
-    const e=wallOf(plan,4),x=e.len/2+.15,y=13.6;
+    // The glass corner hides this wall beyond the first two meters from the
+    // avenue, so the X has to fit between there and the corner.
+    const e=wallOf(plan,4),x=e.len-1.07,y=13.6;
     m.at(e.x,b[3],e.z,e.angle);
-    bar(m,[x-1.15,y-1.5],[x+1.15,y+1.5],.95,.02,.42,0x1f86b8);
-    bar(m,[x-1.15,y+1.5],[x+1.15,y-1.5],.95,.02,.44,0x1c78a8)
+    bar(m,[x-.7,y-1.25],[x+.7,y+1.25],.7,.02,.42,0x1f86b8);
+    bar(m,[x-.7,y+1.25],[x+.7,y-1.25],.7,.02,.44,0x1c78a8)
   }
 };
 
@@ -158,22 +161,19 @@ const roundBlock={
 const rust=0x8e4a3c,honey=0xdcbc80,ashlar=0xd6b98a;
 const gcWindow=p=>bay(p,1.75,1.85,.7,{c:2,r:2,glass:0xa8bac2,blind:false});
 const gcBalcony=p=>loggia(p,2.3,0x54585a,{strip:[B,0x6d382f],balcony:{d:.75,w:2.7,rail:'picket',tint:0x76767a,slab:0xb7ac98}});
-const gcWall=(...bays)=>[
+const gcPodium=12.1,clockTop=36.3;
+const gcBase=[
   {h:3.7,n:1,wall:[S,ashlar],bays:[bay(3.3,1.4,1.6,1.1,{c:2,glass:0x6d7a80})]},
   {h:6.7,n:1,wall:[S,ashlar],bays:[bay(3.3,1.6,5.6,.6,{c:2,r:4,glass:0x7f9098,blind:false,strip:[P,0x6f5f4b]})],belt:0xc9aa78},
-  {h:3.6,n:1,wall:[P,honey],pier:.3,bays:[bay(3.3,1.8,1.9,.8,{c:2,glass:0x93a5ad})],belt:honey,beltTile:ENAMEL,beltHeight:.32,beltDepth:1.15},
-  {h:21.7,n:7,wall:[B,rust],bays},
-  {h:6.3,n:1,wall:[P,honey],pier:.42,bays:[bay(3.3,2,5.1,.4,{c:2,r:4,glass:0x93a5ad,blind:false,strip:[P,0xc3a56e]})]}];
-const gcCorner=(...bays)=>[{h:9.8,n:1,wall:[S,ashlar],margin:.8,bays:[bay(4.6,3,4.6,.2,{c:3,r:3,glass:0x4a5357,blind:false,arch:0xc2a678})],belt:0xc9aa78},
-  {h:28,n:9,wall:[B,rust],margin:.6,bays},{h:4.2,n:1,wall:[P,honey],margin:.6,bays:[bay(6,4,2.7,.7,{c:4,r:2,glass:0x7f9098,blind:false})]}];
-const grandCentral={
-  pick:e=>e.index>=9&&e.index<=12?1:e.index===26||e.index===27||e.index===28?2:e.index===0||e.index===3||e.index===7?3:0,
-  zones:[
-    gcWall(gcWindow(3.3)),
-    gcCorner(bay(6,3.9,1.95,.75,{c:4,glass:0xa8bac2,blind:false,strip:[P,0x8d7f70]})),
-    gcWall(gcBalcony(3.3)),
-    gcWall(gcWindow(3.1),gcBalcony(3.4),gcWindow(3.1))],
-  crown:{type:'eave',tint:honey,d:1.6,soffit:0xb29664},plant:0xb9a27c,
+  {h:1.7,wall:[P,honey],n:1,bays:[bay(3.3,1.85,1.22,.22,{c:2,glass:0x93a5ad})]}];
+// The clock faces are on the square Mills / Johnson return. Keep them on
+// the original outline while the brick upper floors step back on three sides.
+const gcStreet={
+  pick:e=>e.index>=9&&e.index<=12?1:0,
+  zones:[gcBase,[
+    {h:9.8,n:1,wall:[S,ashlar],margin:.8,bays:[bay(4.6,3,4.6,.2,{c:3,r:3,glass:0x4a5357,blind:false,arch:0xc2a678})]},
+    {h:2.3,wall:[P,honey],n:1,margin:.6,bays:[bay(4.6,3,1.5,.35,{c:3,glass:0x77838b,blind:false})]}]],
+  crown:{type:'eave',tint:honey,d:.68,soffit:0xb29664},roof:0x777773,plant:null,
   extra(m,b,plan,lod){
     // A square clock hangs on the corner, with a face to each street.
     const e=wallOf(plan,11);
@@ -185,6 +185,52 @@ const grandCentral={
     const w=wallOf(plan,12);
     m.at(w.x,b[3],w.z,w.angle);
     m.oval(w.len+.1,8.7,1.07,.66,.66,.03,0xf1eee2,16,4,ENAMEL)
+  }
+};
+const gcWall=(...bays)=>[
+  {h:gcPodium,wall:[B,rust]},
+  {h:2,n:1,wall:[P,honey],bays:[bay(3.3,1.8,1.5,.25,{c:2,glass:0x93a5ad})],belt:honey,beltTile:ENAMEL,beltHeight:.32,beltDepth:.78},
+  {h:21.7,n:7,wall:[B,rust],bays},
+  {h:6.26,n:1,wall:[P,honey],pier:.36,bays:[bay(3.3,2,5.1,.4,{c:2,r:4,glass:0x93a5ad,blind:false,strip:[P,0xc3a56e]})]}];
+const gcTower={
+  from:gcPodium,pick:e=>e.len>9?(e.nz<-.7?1:2):0,
+  zones:[gcWall(gcWindow(3.3)),gcWall(gcBalcony(3.3)),
+    gcWall(gcWindow(3.1),gcBalcony(3.4),gcWindow(3.1))],
+  crown:{type:'eave',tint:honey,d:.81,soffit:0xb29664},roof:0x777773,plant:null,
+  extra(m,b,plan,lod){
+    // Rooftop equipment has its own upper surface. A square vent and a
+    // compact exhaust bank are discernible in the county orthophoto.
+    m.at(-296.98,b[3]+b[4],502.94,.014);
+    m.box(0,1.95,0,13.76,3.9,12.32,0x777672,ENAMEL,2.4,true);
+    if(lod===2)return;
+    m.box(-3.72,4.13,-3.25,2.91,.46,2.94,0xa7a9a4,ENAMEL);
+    m.panel(-3.72,4.13,-1.76,2.63,.31,0x474a4b,LOUVRES);
+    for(const x of [.7,1.85,3])for(const z of [1.45,2.83])
+      m.box(x,4.23,z,.52,.66,.55,0xa9aaa9,ENAMEL)
+  }
+};
+const gcClock={
+  from:gcPodium,zones:[
+    {h:gcPodium,wall:[B,rust]},
+    {h:21,n:7,wall:[B,rust],margin:.5,bays:[bay(5,3.2,1.95,.66,{c:4,glass:0xa8bac2,blind:false,strip:[P,0x8d7f70]})]},
+    {h:3.2,n:1,wall:[P,honey],margin:.48,bays:[bay(5,3.3,2.24,.45,{c:4,r:2,glass:0x7f9098,blind:false})]}],
+  crown:{type:'eave',tint:honey,d:.63,soffit:0xb29664},plant:null,roof:0x777773
+};
+const grandCentral={
+  masses:b=>{
+    const c=corner(b);
+    // Offsets follow the 2024 overhead and 1 m roof returns. Continuous
+    // sections of the lower roof carry the clock wing and the main block.
+    return [
+      [b[6][0],gcPodium,gcStreet],
+      [[c(11),c(12),c(13),c(14),[-308.38,511.79],[-308.46,518.73],[-308.48,520.8],c(9),c(10)].flat(),clockTop,gcClock],
+      [[-317.08,490.0,-314.03,490.05,-314,487.16,-300.3,487.35,-300.3,488.15,
+        -297.35,488.2,-297.33,487.08,-283.14,487.27,-283.19,490.4,-278.71,490.46,
+        -278.9,502.61,-280.58,502.59,-280.63,506.25,-280.07,506.26,-280.27,519.65,
+        -282.64,519.61,-282.68,522.55,-295.4,522.38,-298.4,522.32,-298.4,521.49,-304.81,521.37,
+        -304.81,518.78,-308.46,518.73,-308.38,511.79,-314.31,511.73,-314.27,508.89,
+        -317.35,508.85],b[4],gcTower]
+    ]
   }
 };
 
@@ -283,11 +329,13 @@ const humbucker={
   }
 };
 const hbTower={
-  // From the street: a balcony, windows, two wide balconies, then gray.
+  // From the street: a balcony, windows, two wide balconies, then gray. The
+  // east wall has one row of balconies beside the inner corner.
   split:e=>e.index===5?[part(e,0,4.4,1),part(e,4.4,12.4,0),part(e,12.4,24.8,1),part(e,24.8,e.len,2)]:
-    e.index===1?[part(e,0,8,2),part(e,8,12,3),part(e,12,e.len,0)]:null,
-  pick:e=>e.part??(e.index>=2?2:0),
-  zones:[hbWall(oat,hbWindow(3.1,1.6)),hbWall(oat,hbBalcony(4.9)),hbWall(smoke,hbWindow(3.6)),hbWall(oat,hbBalcony(4))],
+    e.index===2?[part(e,0,3.6,0),part(e,3.6,7.6,3),part(e,7.6,e.len,4)]:null,
+  pick:e=>e.part??(e.index>2?2:0),
+  zones:[hbWall(oat,hbWindow(3.1,1.6)),hbWall(oat,hbBalcony(4.9)),hbWall(smoke,hbWindow(3.6)),hbWall(oat,hbBalcony(4)),
+    [{h:3.4,n:1,wall:[S,0x5f5d5a],bays:[hbWindow(3.6)]},{h:16.4,n:5,wall:[S,smoke],margin:.5,bays:[hbWindow(3.6)]},{h:6.5,n:2,wall:[S,oat],margin:.5,bays:[hbWindow(3.6)]}]],
   crown:{type:'coping',tint:slip,h:.7,d:.2},plant:0x8a5a48
 };
 const hbStreet=(...bays)=>[

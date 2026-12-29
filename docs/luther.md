@@ -1,0 +1,13 @@
+# Luther Memorial Church, University Avenue
+
+The 1923 Gothic Revival church (OSM 412588608) is a block south of Lathrop Hall at 1021 University Avenue. Approach from x=-280.75, z=399.50, yaw 180.95°, pitch 20° or x=-304.9,z=407.1,yaw 133.95°, pitch 18°. The east courtyard and west tower read best at a diagonal. Seven returning treads serve the closed entrance. The entrance remains closed. The church uses the same district worker and materials as the surrounding buildings.
+
+## Primary sources
+
+* [Church history](https://www.luthermem.org/history/) and [OpenStreetMap way 412588608](https://www.openstreetmap.org/way/412588608).
+* The congregation's [west roof and tower](https://www.luthermem.org/wp-content/uploads/2015/07/building-05-main-n.jpg), [entrance from above](https://www.luthermem.org/wp-content/uploads/2015/06/building-01.jpg), [autumn door and bronze lanterns](https://www.luthermem.org/wp-content/uploads/2022/11/building-fall-03.jpg), [east courtyard](https://www.luthermem.org/wp-content/uploads/2015/06/building-06.jpg) and [east window detail](https://www.luthermem.org/wp-content/uploads/2015/06/building-03.jpg). The six-light street window, paired arched belfry openings on each visible face, four finials, seven steps, raised entrance, green tile ridges and casements follow those sources.
+* The [front](https://api.panoramax.xyz/#focus=pic&pic=2bfd1d29-4b7e-472f-9e3f-5d2698c060b5), [east](https://api.panoramax.xyz/#focus=pic&pic=d11779a5-1915-4b69-8299-afbc59a18a28) and [west](https://api.panoramax.xyz/#focus=pic&pic=4c5bec50-4152-441c-a1f7-a7b16ca44ac1) are April 28, 2026 street photos by hobbesvsboyle, CC BY-SA 4.0. Older views showed different banners. Both navy banners use the spring 2026 wording in existing capitals. Nothing is textured from the photographs.
+* Existing 2017 survey and USGS LAS data. The 16.54 m packed height masks the 26.12 m nave ridge. The cross returned 28.8 m and the four tower tips returned 35.4–36.4 m in class 5, outside the roof-only raster. The rear hip, side gables, low east block and the transverse roof at v≈36.5 m follow the same survey. The 17 roof probes in scripts/campus-buildings.json give 0.354 m mean absolute mismatch on each level (5.27 m for the packed height).
+* Estimates include wall hues, mouldings, tracery, small relief, reverse elevations, rail spacing and individual stair dimensions. The top step is 1.11 m above the packed base and each drop is 15 cm. The court and aisle doors remain non-interactive. Drone clearance is conservative near roof edges and individual steps to account for the drone radius. No change to the global packed or shadow dataset.
+
+Run `node tests/luther.mjs` to check the stairs, drone clearance and mesh size at all three levels of detail.

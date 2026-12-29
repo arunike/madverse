@@ -103,10 +103,26 @@ The number is the OpenStreetMap way or relation used in the game.
 - **The Lux (670996462)**: the curved front, the street side and part of the north side follow the photographs. A building site hides the south and east sides, which continue the gray metal walls.
 - **City View (102737840)**: the east side is only visible from far away.
 - **X01 (360724943)**: no photograph shows the south and west sides, which repeat the windows and balconies of the other two.
+- **Humbucker (159530353)**: no photograph shows the north side, which continues the plain windows of the west side.
 - **The Waterfront (603742823)**: only the southeast end is visible, from about 100 meters away. The other sides repeat it.
 - **Hub Bassett (1531128913)** was still under construction. Its dark panels over a brick base follow the unfinished building.
 - Every other apartment building, shop, hotel, ramp and house uses one of the general types at the end of `src/street-specs.js` and in `src/street-house.js`. The types summarise what these streets have in common. A particular building may look different in person. Low blocks on State Street always get a storefront, whatever their map tag says. Small apartment lots with up to three floors are treated as frame houses. So are small buildings without a use tag, unless they stand among shops and offices.
 - **878041888** has a front porch in the photograph. Its mapped outline already reaches the sidewalk, so the model leaves the porch out.
+
+## Grand Central and Extension roof levels
+
+Compare the street photographs above with the [Grand Central overhead](https://dcimapapps.danecounty.gov/arcgisimg/rest/services/ColorOrtho3Inch2024Web/ImageServer/exportImage?bbox=-89.40416257%2C43.07210351%2C-89.40318026%2C43.07282358&bboxSR=4326&imageSR=3857&size=900%2C900&format=jpg&f=image) and [Extension overhead](https://dcimapapps.danecounty.gov/arcgisimg/rest/services/ColorOrtho3Inch2024Web/ImageServer/exportImage?bbox=-89.39832392%2C43.07390819%2C-89.39747667%2C43.07452925&bboxSR=4326&imageSR=3857&size=900%2C900&format=jpg&f=image) from Dane County in 2024. [2017 building returns](https://usgs-lidar-public.s3.amazonaws.com/WI_DaneCo_2017/ept.json) set the approximate roof levels, measured from each building datum. No photo is redistributed.
+
+* Grand Central has a 12.1 m base, a 36.3 m corner, a 42.06 m main roof and a raised equipment room. The two clock faces remain on the street corner.
+* Extension has low wings at about 4.15 m below a 27.06 m main roof. The [campus map](https://map.wisc.edu/api/v1/map_objects/382.geojson) identifies the building. The entrance survey places the front doors on the east wing facing Lake Street.
+
+The exact offsets, equipment, lettering, doors and windows are estimates. These changes leave the collision outlines and baked daylight data in place. `node tests/street-wings.mjs` checks all three rendered meshes against the same points used for the fit. This measures consistency with the survey. It does not independently verify the models.
+
+## State Street transit platforms
+
+[Eastbound stop 10078](https://www.openstreetmap.org/way/1310765325) and [westbound stop 10077](https://www.openstreetmap.org/way/1310765228) have separate open shelters. The eastbound glass, posts, seating, bin and tactile strip follow the [October 2025 street view](https://api.panoramax.xyz/#focus=pic&pic=110d4569-ea86-4657-a593-7f992e3a153d). Positions of the small fittings, canopy thickness, sign and bench details are estimates. The two signs show example destinations from the [Metro Rapid A schedule](https://www.cityofmadison.com/metro/routes-schedules/route-a). They do not display live bus arrivals.
+
+The [apartments](https://www.openstreetmap.org/way/425645645) and [shop at 542 State](https://www.openstreetmap.org/way/1441901390) have the same footprint in this survey. The game draws one exterior when those two outlines match. Both source records retain their survey indices.
 
 ## Doors
 
