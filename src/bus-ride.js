@@ -1,6 +1,7 @@
 import {Object3D,Vector3} from 'three';
 import {clamp,dist,mix,RAD,wrap} from './geo.js';
 import {onGrade} from './life-traffic.js';
+import {gapTo} from './car-shape.js';
 
 // Metres in the bus: x to its left, y up, z ahead. The doors are on the right.
 const DOOR=[-1.6,0,4.76],CURB=[-2.9,0,4.76],FLOOR=.338;
@@ -11,6 +12,10 @@ const ROOF=3.4,REACH=2.6,PACE=1.7,TURN=3.4,SETTLE=.45,VIEW=-5;
 // The driver holds the doors for someone close by, but not forever.
 const WAITING=6,LONGEST_WAIT=15,OPEN=.9;
 const STOP_RADIUS=8,AVERAGE_SPEED=4.3,LOST=40;
+// Longer than any red light. A bus that has not moved by then is blocked.
+const STUCK=45,CREEP=3;
+// Places to stand at a stop, in metres along the curb, and the room they need.
+const ALONG_CURB=[0,-4,-8,-12,4],ELBOW_ROOM=.34;
 const STREETS=['North Park Street','North Mills Street','North Orchard Street'];
 
 /** The bus along University Avenue: get on at a stop, ride, get off at one.
@@ -24,6 +29,7 @@ export class BusRide{
   }
   get riding(){return !!this.bus}
   get flow(){const {traffic}=this.game.life;return traffic.group.visible?traffic.flow:null}
+  get stuck(){return this.idle>=STUCK}
   get buses(){return this.flow?.units.filter(v=>v.bus)??[]}
   // The stop where a bus stands with its doors open.
   at(bus){return bus.dwell>0?bus.berth-1:-1}
@@ -63,15 +69,20 @@ export class BusRide{
     if(!bus)return false;
     const {player,state}=this.game,{x,z,foot}=state;
     player.stop();
-    this.bus=bus;this.requested=false;this.told=bus.berth-1;
+    this.bus=bus;this.requested=false;this.told=bus.berth-1;this.idle=0;
     this.seat={x,z,y:foot+LEGS,yaw:state.yaw};
     player.chair=this.chair={at:this.seat,returnTo:{x,z,foot},moving:true};
     this.walk([this.local(bus,state),DOOR,...AISLE,SEAT],'in');
     return true
   }
-  /** Gets off now with the doors open, or asks for the next stop. */
+  /** Gets off now with the doors open or the bus stuck, or asks for the next
+   * stop. */
   press(){
     if(this.path)return;
+    if(this.stuck){
+      const {name}=this.wayOut();
+      this.leave();this.notice('The driver let you off · '+name,3200);return
+    }
     if(this.at(this.bus)>=0&&this.at(this.bus)!==this.boarded)return this.alight();
     this.requested=!this.requested;
     this.notice(this.requested?'Stop requested · '+this.name(this.bus.berth):'Staying on the bus',2200)
@@ -91,6 +102,7 @@ export class BusRide{
     if(!this.bus)return this.near?'Get on the bus':'';
     if(this.path)return '';
     if(this.at(this.bus)>=0&&this.at(this.bus)!==this.boarded)return 'Get off';
+    if(this.stuck)return 'Get off · '+this.wayOut().name;
     return (this.requested?'Stopping at ':'Request stop · ')+this.name(this.bus.berth)
   }
   /** Before the camera is placed: the bus moves first, then its rider. */
@@ -111,6 +123,7 @@ export class BusRide{
     state.yaw=(state.yaw+turn+360)%360;
     this.seat.yaw=(Math.atan2(bus.dx,-bus.dz)/RAD+360)%360;
     state.speed=bus.speed;
+    this.watch(dt);
     // The glass is tinted for the street. From a seat it would be night.
     this.tint(game.thirdPerson.active);
     if(this.path)this.step(dt);
@@ -126,6 +139,16 @@ export class BusRide{
         this.notice('Next stop · '+this.name(bus.berth),3000)
       }
     }
+  }
+  // Counts how long the bus has stood in the street, away from a stop.
+  watch(dt){
+    const {bus}=this,{x,z}=bus;
+    if(this.path||this.at(bus)>=0||!this.rested||dist(x,z,this.rested.x,this.rested.z)>CREEP){
+      this.rested={x,z};this.idle=0;return
+    }
+    const before=this.stuck;
+    this.idle+=dt;
+    if(this.stuck&&!before)this.notice('The bus is stuck · You can get off at '+this.wayOut().name,5200)
   }
   step(dt){
     const {state}=this.game,{path,length,way}=this.path;
@@ -169,15 +192,22 @@ export class BusRide{
     player.base=state.foot;
     player.eye=mix(ground+STANDING_EYE,ground+lift+LEGS+SEATED_EYE,down)
   }
-  /** Out at the curb of the stop where the bus stands, or the nearest one if
-   * the ride is cut short. Never between two stops. */
+  /** The nearest stop with a clear place on its curb. */
+  wayOut(){
+    const {bus,game:{world,cars}}=this,{lane}=bus,[side,,ahead]=CURB;
+    const away=i=>Math.abs(lane.berths[i].s-bus.s),vehicles=cars?.moving()??this.flow?.units??[];
+    const spots=lane.berths.map((_,i)=>i).sort((a,b)=>away(a)-away(b)).flatMap(stop=>{
+      const p=lane.at(lane.berths[stop].s);
+      return ALONG_CURB.map(d=>({name:this.name(stop),x:p.x+p.dz*side+p.dx*(ahead+d),z:p.z-p.dx*side+p.dz*(ahead+d)}))
+    });
+    return spots.find(p=>!world.roadway(p.x,p.z)&&!world.collide(p.x,p.z,ELBOW_ROOM)&&vehicles.every(v=>gapTo(v,p)>ELBOW_ROOM))??spots[0]
+  }
+  /** Out at the stop where the bus stands, or the nearest one if the ride is
+   * cut short. Never between two stops. */
   leave(){
     const {bus,game}=this;
     if(!bus)return;
-    const {berths}=bus.lane,away=i=>Math.abs(berths[i].s-bus.s);
-    const stop=this.at(bus)>=0?this.at(bus):berths.map((_,i)=>i).sort((a,b)=>away(a)-away(b))[0];
-    const p=bus.lane.at(berths[stop].s),[side,,ahead]=CURB,{yaw,pitch}=game.state;
-    const x=p.x+p.dz*side+p.dx*ahead,z=p.z-p.dx*side+p.dz*ahead;
+    const {x,z}=this.wayOut(),{yaw,pitch}=game.state;
     this.end();
     game.player.relocate({x,z,yaw,pitch});
     game.state.speed=0
@@ -186,7 +216,7 @@ export class BusRide{
     const {player,settings}=this.game;
     if(player.chair===this.chair)player.chair=null;
     if(this.bus){this.bus.hold=false;this.tint(true)}
-    this.bus=this.path=this.chair=this.seat=null;
+    this.bus=this.path=this.chair=this.seat=this.rested=null;this.idle=0;
     this.requested=this.seated=false;this.boarded=-1
   }
   wait(dt){

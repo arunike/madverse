@@ -153,6 +153,56 @@ ride.board();until(()=>ride.riding&&ride.bus.speed>5,60,'moving');
 ride.leave();
 assert(!ride.riding&&!player.chair&&!world.collide(state.x,state.z,.2));
 assert(lane.berths.some((_,i)=>Math.hypot(state.x-at(i).x,state.z-at(i).z)<1.5),'a ride cut short still ends at a stop');
+// A blocked bus must not strand its passenger. An ordinary wait is not a block.
+{
+  const board=()=>{
+    player.relocate(at(0));until(()=>ride.find(),400,'a bus to get stuck in');
+    ride.board();until(()=>ride.seated,12,'a seat')
+  };
+  let longest=0;
+  for(let i=0;i<3;i++){
+    board();until(()=>{longest=Math.max(longest,ride.idle);return !ride.riding},300,'a whole ride')
+  }
+  assert(longest<36,'an ordinary wait looks blocked: '+longest);
+  const stall=(stop,block)=>{
+    board();
+    until(()=>ride.bus.berth===stop&&ride.bus.speed>4&&lane.berths[stop].s-ride.bus.s<60,200,'between stops');
+    const v=ride.bus,others=traffic.others,car={half:2.23,width:.954,speed:0,vx:0,vz:0};
+    const p=lane.at(v.s+16);Object.assign(car,{x:p.x,z:p.z,dx:p.dx,dz:p.dz});
+    // Someone's car, left across the bus lane.
+    if(block)traffic.others=()=>[{x:car.x,z:car.z,vx:0,vz:0,radius:1,car}];
+    ride.press();assert(ride.requested);
+    for(let t=0;t<44;t+=FRAME)tick();
+    assert(ride.riding&&!ride.stuck,'a short wait is not stuck');
+    until(()=>ride.stuck,30,'a blocked bus');
+    return {v,free(){traffic.others=others}}
+  };
+  const lands=()=>{
+    assert(!ride.riding&&!player.chair&&!traffic.aboard&&state.speed===0);
+    assert(!world.roadway(state.x,state.z)&&!world.collide(state.x,state.z,.34)&&buses.every(b=>gapTo(b,state)>.34),'on a clear curb');
+    assert(Math.abs(state.foot-world.floor(state.x,state.z))<.01);
+    const x=state.x,z=state.z;
+    player.keys=new Set(['KeyW']);for(let i=0;i<30;i++)tick();player.keys.clear();
+    assert(Math.hypot(state.x-x,state.z-z)>.3,'can walk on')
+  };
+  said.length=0;
+  let {v,free}=stall(1,true);
+  assert.equal(ride.label,'Get off · North Mills Street');
+  assert(said.some(s=>s.startsWith('The bus is stuck')));
+  ride.press();
+  assert(Math.hypot(state.x-at(1).x,state.z-at(1).z)<1.5,'out at the official stop');
+  lands();free();
+  // Someone's car stands on that curb: another place at the stop, still clear.
+  ({v,free}=stall(1,true));
+  const parked={...at(1),dx:v.dx,dz:v.dz,half:2.23,width:.954};
+  game.cars={moving:()=>[...traffic.flow.units,parked]};
+  ride.press();assert(gapTo(parked,state)>.34);delete game.cars;lands();free();
+  // The road clears again: back to asking for the stop, and out there.
+  ({v,free}=stall(1,true));free();
+  until(()=>!ride.stuck,30,'the bus moves on');
+  assert.equal(ride.label,'Stopping at North Mills Street');
+  until(()=>!ride.riding,90,'the stop after all');lands()
+}
 // Cars share the street with the bus. Neither takes over the other's part.
 {
   Object.assign(game,{scene:new T.Scene(),character:'f09'});

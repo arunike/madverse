@@ -357,7 +357,7 @@ async function prepare(startsInside=!!initialVisit){
         onPeer:peer=>{atlas.close();popup('friends');friends.meet(peer.id).catch(()=>friends.note('Could not reach this spot.'))}
       });
       friends=game.friends=new Friends({
-        game,atlas,saveName,activity,read:()=>({...sharedPose(),profile:playerProfile(settings),paused:view!=='game',interior:game.interior?.id,
+        game,atlas,saveName,activity,ready:leaveVehicle,read:()=>({player,state,profile:playerProfile(settings),paused:view!=='game',interior:game.interior?.id,
           dance:friends?.gestures.dance,
           snack:state.mode==='walk'&&!flying()&&!game.fishing?.busy?game.snack?.presence:undefined,
           fishing:game.fishing?.pose?.()}),toast,dismiss,popup,view:()=>view,
@@ -683,18 +683,20 @@ function preferView(outside){
   persist();
   $('#view-button').setAttribute('aria-pressed',String(outside))
 }
-// Friends have no car or bus of their own in the same place. They see its
-// driver or rider on a bicycle, like anyone else who moves at that speed.
-// The shared speed ends at 35 m/s, and the server drops anyone above it.
-const SHARED_TOP=35;
-const sharedPose=()=>{
-  if(state.mode==='car')return {
-    player:{forward:Math.max(-SHARED_TOP,Math.min(SHARED_TOP,player.forward)),side:0},state:{...state,mode:'bike'}
-  };
-  if(!game?.bus.riding)return {player,state};
-  const {x,z}=state;
-  return {player:{forward:game.bus.bus.speed,side:0},state:{...state,mode:'bike',foot:game.world.floor(x,z)}}
-};
+// Other players' games have no such car or bus in the same place, so cars and
+// buses are for solo play.
+const sharing=()=>!!friends?.room&&!friends.room.closed;
+function leaveVehicle(){
+  const {bus,cars}=game,used=bus.riding||cars.boarding||state.mode==='car';
+  if(!used)return true;
+  if(cars.current&&!cars.doorstep(cars.current))return false;
+  if(bus.riding){bus.leave();game.cutView()}
+  cars.reset();
+  if(state.mode==='car')mode('walk');
+  refreshBus();refreshCar();
+  toast('Cars and buses are for solo play',3200,'UsersRound');
+  return true
+}
 function stayAboard(){
   if(!game?.bus.riding)return false;
   toast('Get off at a bus stop first',2100,'BusFront');return true
@@ -708,7 +710,7 @@ function backToSeat(){
   return stayAboard()
 }
 const busButton=$('#bus-near');
-const canBoard=()=>view==='game'&&!flying()&&state.mode!=='car'&&!game.cars.boarding&&!game.interior&&!game.fishing.busy&&!guide.active&&indoors.action.hidden&&!nearbyGame();
+const canBoard=()=>view==='game'&&!sharing()&&!flying()&&state.mode!=='car'&&!game.cars.boarding&&!game.interior&&!game.fishing.busy&&!guide.active&&indoors.action.hidden&&!nearbyGame();
 function refreshBus(){
   const {bus}=game;
   bus.near=canBoard()?bus.find():null;
@@ -725,7 +727,13 @@ function refreshBus(){
 function useBus(){
   if(view!=='game'||flying())return false;
   const {bus}=game;
-  if(bus.riding){if(!bus.path){bus.press();audio.ring()}}
+  if(bus.riding){
+    if(!bus.path){
+      if(!bus.stuck)audio.ring();
+      bus.press();
+      if(!bus.riding)game.cutView()
+    }
+  }
   else{
     if(!canBoard()||!bus.find())return false;
     counters.servings.pack();friends.gestures.reset();hintOff();bus.board()
@@ -735,7 +743,7 @@ function useBus(){
 }
 const carButton=$('#car-near'),SLOW_TO_LEAVE=1;
 // A bus at the door comes first, so Enter never has two meanings.
-const canTakeCar=()=>view==='game'&&!flying()&&!game.bus.riding&&!game.bus.near&&!game.interior&&!game.fishing.busy&&!game.snack?.active&&!guide.active&&
+const canTakeCar=()=>view==='game'&&!sharing()&&!flying()&&!game.bus.riding&&!game.bus.near&&!game.interior&&!game.fishing.busy&&!game.snack?.active&&!guide.active&&
   indoors.action.hidden&&!nearbyGame();
 function refreshCar(){
   const {cars}=game,driving=state.mode==='car';
