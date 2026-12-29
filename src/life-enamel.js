@@ -51,6 +51,7 @@ varying vec2 vUv;
 varying float vTile;
 uniform sampler2D wisconsin;
 uniform sampler2D stopPlate;
+uniform sampler2D cartPrint;
 ${signalPixels}
 vec3 clearcoat(vec3 ref,float sunlit){
   // A moving reflection of the same sky as the rest of the scene.
@@ -176,6 +177,9 @@ void main(){
   }else if(id==${-STOP}.){
     base=gl_FrontFacing?texture2D(stopPlate,uv).rgb:vec3(.568,.589,.598);
     spec=.13;power=29.;ambient=gl_FrontFacing?.19:0.;
+  }else if(id==27.){
+    base*=texture2D(cartPrint,uv).rgb;
+    spec=.087;power=34.;clear=.022+.092*F;
   }else if(id==7.){
     base*=texture2D(wisconsin,uv).rgb;
     spec=.176;power=29.;
@@ -193,5 +197,5 @@ void main(){
 // centimeters off, and the white of a stop sign shows through its red face.
 const vert=objVert.replace('projectionMatrix*viewMatrix*p','projectionMatrix*(viewMatrix*p)');
 export function finish(light){
-  return material({...light.u,wisconsin:{value:plates()},stopPlate:{value:stopFace()},campusSignals:{value:new T.Vector4()}},vert,frag)
+  return material({...light.u,cartPrint:{value:null},wisconsin:{value:plates()},stopPlate:{value:stopFace()},campusSignals:{value:new T.Vector4()}},vert,frag)
 }

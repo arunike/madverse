@@ -378,6 +378,10 @@ export class StreetShadows{
         for(const i of [-1,1])for(const j of [-1,1]){
           spot(o,i*.798,j*1.35,.26,.328,-.43,.637,2)
         }
+      }else if(o.kind==='food-cart'){
+        spot(o,0,0,o.half+.38,o.depth+.38,.555,.58,5);
+        for(const [x,z] of o.wheels)spot(o,x,z,.219,.224,-.398,.7,2);
+        spot(o,o.jack[0],o.jack[1],.092,.097,-.32,.53)
       }else if(o.kind==='touring'){
         spot(o,-.048,0,.291,.9,-.288,.166,2);
         spot(o,0,-.539,.087,.163,-.184,.51);

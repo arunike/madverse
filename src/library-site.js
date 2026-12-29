@@ -39,7 +39,15 @@ export function prepareLibrary(w){
     ...point(0,-depth),171.5,215.78,...doorLine()]];
   const apron=[122.9,213.4,171.5,214.3,...point(0,-depth-.25),...point(34.3,-depth-.25),
     ...point(34.3,10.26),122.6,230.2];
-  w.areas=[...w.areas,[1,[apron]]];
+  // County orthos and the October 2025 street survey show concrete
+  // across both vending strips. Join the mapped pedestrian paths.
+  // Follow the west tree bed. Cut out the bed east of the bookstore.
+  const west=[94.2,219.2,95.4,219.4,96.6,219.2,97.3,218.1,102.9,217,
+    107.6,224.7,98.9,226.8,94.2,227.7];
+  const south=[146.6,230.3,150.3,230.4,204.7,231.3,206,231.3,205.8,240.6,
+    199.3,240.4,186.7,240.2,165.3,239.7,156.9,239.5,146.5,239.3];
+  const bed=w.gardens.find(p=>p[0]===196&&p[1]===236);
+  w.areas=[...w.areas,[1,[apron]],[1,[west]],[1,bed?[south,bed]:[south]]];
 }
 
 export function registerArcade(w,b){
