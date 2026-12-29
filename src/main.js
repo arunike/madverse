@@ -79,7 +79,8 @@ const settings={
   rays:rayChoice(link.get('rt'))??savedRays,
   quality:requestQuality.get(link.get('quality'))??savedQuality,
   nickname:validName(stored.nickname)?stored.nickname:'',
-  character:isCharacter(stored.character)?stored.character:undefined
+  character:isCharacter(stored.character)?stored.character:undefined,
+  thirdPerson:stored.thirdPerson===true
 };
 const bag=new Pocket(stored.pocket);
 let origin=resolveDestination(link.get('start'),VENUES)||resolveDestination(stored.origin,VENUES)||PLACES[0];
@@ -319,7 +320,10 @@ async function prepare(startsInside=!!initialVisit){
       race=new RegattaSession({game,atlas,hud,toast,isTouch,show:()=>popup('regatta')});
       flock=new FlockSession({game,hud,atlas,toast,target,isTouch,show:()=>popup('flock')});
       helm=new SailingPanel({hud,player,guide,game,activity,active,
-        focus:()=>canvas.focus({preventScroll:true}),dock:()=>mode('walk')});
+        focus:()=>canvas.focus({preventScroll:true}),dock:()=>mode('walk'),
+        // A race picks its own view and puts the old one back.
+        viewed:chase=>{if(!race.run)preferView(chase)}});
+      preferView(settings.thirdPerson);
       game.fishing=new Fishing(game,{view:()=>view,guide,activity,physics,travel,unlock});
       pilot=new DronePanel({hud,player,activity:()=>{takeOver();activity()}});
       $('#map-thumb').prepend(atlas.mini);
@@ -601,6 +605,18 @@ function openMap(){
   if(view!=='game'&&view!=='pause')return;
   dismiss(true);stop();view='map';
   atlas.open(game.interior?{...state,...indoors.outside()}:state)
+}
+function preferView(outside){
+  settings.thirdPerson=outside;persist();
+  if(player)player.sail.preferChase=outside;
+  $('#view-button').setAttribute('aria-pressed',String(outside))
+}
+function changeView(){
+  if(view!=='game'||flying()||state.mode==='sail')return;
+  if(game.fishing.busy){toast('Finish fishing to change the view',2100,'PersonStanding');return}
+  hintOff();preferView(!settings.thirdPerson);
+  game.force=true;
+  toast(settings.thirdPerson?'Third-person view':'First-person view',1600,'PersonStanding')
 }
 function jump(){
   if(view!=='game'||flying()||game.fishing.busy)return;
@@ -985,6 +1001,7 @@ function dispatch(what){
       }
       break;
     case 'jump':jump();break;
+    case 'view':changeView();break;
     case 'drone':if(flying())retrieve();else launch();break;
     case 'net':
       if(view==='photo'&&!$('#net-button').hidden){
@@ -1115,7 +1132,8 @@ window.addEventListener('keydown',e=>{
       if(nearby)playLocal(nearby);
       else doorway()
     }
-    if(key==='KeyC'&&flock.hunt&&flock.outdoors&&!e.isComposing&&!e.target.isContentEditable&&!(e.target instanceof HTMLTextAreaElement))dispatch('flock');
+    if(key==='KeyC'&&!e.isComposing&&!e.target.isContentEditable&&!(e.target instanceof HTMLTextAreaElement))
+      dispatch(flock.hunt&&flock.outdoors?'flock':'view');
     if(key==='KeyO')dispatch('market');
     if(key==='KeyX'&&!e.repeat)dispatch('sit');
     if(key==='KeyI')counters.show(counters.here,true);
