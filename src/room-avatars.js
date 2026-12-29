@@ -12,6 +12,7 @@ import {Controller} from './drone-controller.js';
 import {bridgeFloor} from './park-bridge.js';
 import {visitorFor} from './life-visitor.js';
 import {characterStyle,defaultCharacter} from './characters.js';
+import {seatOf} from './car-shape.js';
 import {danceBeat,dancePose} from './room-dance.js';
 
 const sideNames=[['l',-1],['r',1]];
@@ -45,6 +46,20 @@ function wave(actor,seconds){
   rfore.multiply(forearmTurn.makeRotationY(amount));
   if(!actor.ride)rear.copy(rfore)
 }
+// Pedals and the lower rim of the steering wheel, from the driver's seat.
+function sitAtWheel({actor,car},time){
+  const {matrices:m,style}=actor,eye=seatOf(car).eye;
+  const hips=new V(0,eye-.74,-.13);
+  m.body.makeRotationFromEuler(actor.euler.set(-.13+.006*breath(actor),0,0,'YXZ')).setPosition(hips);
+  m.head.makeRotationFromEuler(actor.euler.set(.02,.05*Math.sin(.6*time+style)-1.1*(car.steer||0),0,'YXZ'))
+    .setPosition(shoulderPoint(actor,0,style,breath(actor)));
+  for(const [s,j] of sideNames){
+    const ankle=new V(j*.13,.27,.63);
+    reachTarget(m[s+'thigh'],m[s+'shin'],new V(j*.089,hips.y,hips.z),ankle,.459,.447,1);
+    m[s+'shoe'].makeRotationX(-.62).setPosition(ankle);
+    hand(actor,j,new V(j*.15,eye-.255,.395),-j*.3)
+  }
+}
 // A bus seat has no table: hands lie in the lap or on the steering wheel.
 const LAP={side:.115,above:.2,ahead:.37};
 function restHands(actor,{y,foot,wheel}){
@@ -56,6 +71,7 @@ function restHands(actor,{y,foot,wheel}){
 // Seen from their own eyes, a body ends at the collar.
 const NO_HEAD=new T.Matrix4().makeScale(.001,.001,.001).setPosition(0,-.07,-.02);
 function sit(record,time){
+  if(record.mode==='car')return sitAtWheel(record,time);
   const {actor,parts,travel,mode}=record;
   const reclined=mode==='recumbent';
   const {matrices:m,style}=actor;
@@ -169,7 +185,8 @@ export class Company{
       this.people.dress(actor,quality);
       if(this.game.interior)indoorVisitor(actor)
     }
-    const water=mode==='kayak',seated=mode==='recumbent'||water;
+    const water=mode==='kayak',driving=mode==='car',seated=mode==='recumbent'||driving||water;
+    if(driving)r.car=s.car;
     if(jump)resetGait(actor.walk);
     const reverse=s.forward<-.2&&Math.abs(s.forward)>Math.abs(s.side);
     if(!jump)r.travel+=step*(reverse?-1:1);
@@ -237,7 +254,7 @@ export class Company{
       if(r.snack)finishSnack(r)
     }
     if(mode==='recumbent'){entry.ride=true;entry.lowCycle=parts}
-    if(!water&&!s.chair&&d<72)this.shadows.place(floor,entry,actor);
+    if(!water&&!driving&&!s.chair&&d<72)this.shadows.place(floor,entry,actor);
     actor.walk=walk;actor.idle=agent.idle
   }
   hide(id){

@@ -36,6 +36,7 @@ import {SailingBoat} from './sailing-boat.js';
 import {Player} from './player.js';
 import {Drone} from './drone.js';
 import {DroneCatch} from './drone-catch.js';
+import {Cars} from './cars.js';
 import {ThirdPerson} from './third-person.js';
 import {DronePilot} from './drone-pilot.js';
 import {defaultCharacter} from './characters.js';
@@ -151,6 +152,7 @@ export class Runtime{
     this.busRiders=new BusRiders(this);
     this.bus=new BusRide(this,(text,ms)=>this.toast(text,ms,'BusFront'));
     this.eyes=new T.PerspectiveCamera();
+    this.cars=new Cars(this);
     await breathe();
     this.signs=new Wayfinding(this.scene,world,light);
     this.roads=new Roadside(this.scene,world,light);
@@ -367,6 +369,7 @@ export class Runtime{
     const tables=this.terrace.update(x,z);
     const street=this.life.update(camera,this.time,dt,q,walker);
     this.solidTraffic.makeWay(dt);
+    this.cars.update(camera,this.time,dt,q);
     this.busRiders.update(camera,this.time,dt,q);
     this.lake.update(this.time,camera);
     this.wildlife.update(camera,this.time,dt,q);

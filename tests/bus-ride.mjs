@@ -8,6 +8,7 @@ import * as T from 'three';
 import {Campus} from '../src/geo.js';
 import {Player} from '../src/player.js';
 import {BusRide} from '../src/bus-ride.js';
+import {Cars} from '../src/cars.js';
 import {SolidTraffic} from '../src/solid-traffic.js';
 import {gapTo} from '../src/car-shape.js';
 import {Traffic} from '../src/life-traffic.js';
@@ -152,6 +153,19 @@ ride.board();until(()=>ride.riding&&ride.bus.speed>5,60,'moving');
 ride.leave();
 assert(!ride.riding&&!player.chair&&!world.collide(state.x,state.z,.2));
 assert(lane.berths.some((_,i)=>Math.hypot(state.x-at(i).x,state.z-at(i).z)<1.5),'a ride cut short still ends at a stop');
+// Cars share the street with the bus. Neither takes over the other's part.
+{
+  Object.assign(game,{scene:new T.Scene(),character:'f09'});
+  game.life.street={parkedCars:()=>[]};
+  const cars=game.cars=new Cars(game),v=ride.buses[0];
+  assert.equal(player.traffic(v.x,v.z,.2),'traffic','a bus is still solid');
+  cars.current={x:0,z:0,dx:1,dz:0,speed:0,half:2.2,width:.95};
+  ride.advance(time,FRAME);assert(traffic.aboard,'a driver is not a walker');
+  cars.current=null;assert(!traffic.aboard);
+  const left={x:v.x+60,z:v.z,dx:1,dz:0,half:2.2,width:.95};
+  cars.list.push(left);
+  assert(solid.vehicles.includes(left)&&solid.vehicles.includes(v),'cars and buses in one list')
+}
 // Nobody aboard is the player's double, whoever they play as.
 for(const {id} of CHARACTERS){
   const riders=new BusRiders({character:id});

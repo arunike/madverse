@@ -18,7 +18,10 @@ const STREETS=['North Park Street','North Mills Street','North Orchard Street'];
 export class BusRide{
   bus=null;requested=false;near=null;
   frame=new Object3D();point=new Vector3();
-  constructor(game,notice=()=>{}){this.game=game;this.notice=notice}
+  constructor(game,notice=()=>{}){
+    this.game=game;this.notice=notice;
+    game.life.traffic.riders.push(()=>this.riding)
+  }
   get riding(){return !!this.bus}
   get flow(){const {traffic}=this.game.life;return traffic.group.visible?traffic.flow:null}
   get buses(){return this.flow?.units.filter(v=>v.bus)??[]}
@@ -93,7 +96,6 @@ export class BusRide{
   /** Before the camera is placed: the bus moves first, then its rider. */
   advance(time,dt){
     const {game,bus}=this,{life,player,state}=game;
-    life.traffic.aboard=!!bus;
     for(const v of this.buses)v.hold=false;
     if(!bus){this.wait(dt);return}
     // Travelling elsewhere empties the seat.
@@ -185,7 +187,6 @@ export class BusRide{
     if(player.chair===this.chair)player.chair=null;
     if(this.bus){this.bus.hold=false;this.tint(true)}
     this.bus=this.path=this.chair=this.seat=null;
-    this.game.life.traffic.aboard=false;
     this.requested=this.seated=false;this.boarded=-1
   }
   wait(dt){
