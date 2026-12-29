@@ -41,11 +41,12 @@ export class DronePilot{
     return !!(prior||this.shot)&&prior!==this.shot
   }
   update(camera,time,dt,q){
-    const {state,player,drone,character,interior}=this.game;
+    const {state,player,drone,character,interior,bus}=this.game;
     this.head=null;
     // A sailor is already drawn aboard with both hands on the boat.
     const following=this.game.thirdPerson.active&&!this.dancing;
-    const shown=this.dancing||following||drone.flying&&state.mode!=='sail';
+    const seated=bus?.seated&&!following&&!this.dancing;
+    const shown=this.dancing||following||seated||drone.flying&&state.mode!=='sail';
     if(!shown){
       if(this.company?.records.size)this.company.remove(this.id);
       return
@@ -54,12 +55,12 @@ export class DronePilot{
     const {company,id}=this,{x,z,yaw,foot,mode}=state;
     const d=Math.hypot(dist(x,z,camera.position.x,camera.position.z),camera.position.y-player.eye);
     company.begin();
-    if(d<NEAREST||d>FARTHEST)company.hide(id);
+    if(d<NEAREST&&!seated||d>FARTHEST)company.hide(id);
     else{
       const wave=this.gesture?.kind==='wave';
       company.draw({id,name:'You',seat:0,dance:wave?null:this.gesture,snack:following?this.game.snack?.presence:undefined},
-        {x,z,y:foot+player.hop,yaw,mode,character,forward:following?player.forward:0,side:following?player.side:0,paused:false,interior:interior?.id||0,
-          perched:player.raised,piloting:drone.flying?drone:null},wave?(performance.now()-this.gesture.started)*.001:Infinity,time,dt,d,q);
+        {x,z,y:foot+player.hop,yaw,mode,character,forward:bus?.path?1.4:following?player.forward:0,side:following?player.side:0,paused:false,interior:interior?.id||0,
+          perched:player.raised||!!bus?.riding,chair:bus?.seated?bus.seat:undefined,ownEyes:seated,piloting:drone.flying?drone:null},wave?(performance.now()-this.gesture.started)*.001:Infinity,time,dt,d,q);
       const {actor}=company.records.get(id);
       actor.mesh.updateMatrix();
       this.head=this.crown.set(0,.234,0).applyMatrix4(actor.matrices.head).applyMatrix4(actor.mesh.matrix)

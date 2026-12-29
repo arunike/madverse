@@ -291,6 +291,10 @@ Developers can retake the portraits with `node scripts/portraits.mjs` while a de
 
 Press **C** or tap the standing person to switch between first-person and third-person view. It works on foot, on both bikes and in the kayak, indoors and outdoors. On the sailboat, use **View** or **C**. Your browser remembers the choice.
 
+### Ride the bus
+
+Two buses run west along University Avenue all day. They stop at North Park Street, North Mills Street and North Orchard Street. Stand by the front door while a bus waits at one of the first two stops and press **Enter**. You take the front seat, and the view turns with you. Look down to see your hands and lap. Press **Enter** again to ask for the next stop. You can only get off at one of the three stops, so the map and other ways of getting around wait until then. Everyone gets off at North Orchard Street. The route and timing are illustrative, not Metro Transit’s schedule. Online, friends see you on a bike.
+
 The camera moves closer when a wall is behind you, and returns to first person where there is no room. Fishing and the drone use their own views. During a flamingo hunt, **C** counts a flamingo, so use the button instead.
 
 ### Fly a drone

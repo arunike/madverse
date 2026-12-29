@@ -2,6 +2,7 @@ import {clamp} from './geo.js';
 import {signalPhase,signalTime} from './road-controls.js';
 import {trafficLanes} from './life-traffic-lanes.js';
 
+const HOLD_DOORS=1.4;
 // Initial positions are world coordinates (east for EW, south for NS).
 // Keep long open intervals between small groups of cars. No turns or
 // lane changes near the bike strips, and no traffic on pedestrian ways.
@@ -105,7 +106,8 @@ function drive(v,dt,time,people){
     break
   }
   if(v.dwell>0){
-    v.dwell=Math.max(0,v.dwell-dt);
+    // Doors stay open while someone gets on or off.
+    v.dwell=Math.max(v.hold?Math.min(v.dwell,HOLD_DOORS):0,v.dwell-dt);
     gap=0;reason='boarding'
   }else if(bus&&v.berth>=0&&v.berth<lane.berths.length){
     const d=lane.berths[v.berth].s-s;
