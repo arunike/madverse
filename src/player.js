@@ -5,6 +5,7 @@ import {paddleRadius,berthRadius} from './water-access.js';
 import {travelSpeed,steeringRate} from './travel-speeds.js';
 import {Sailing} from './sailing.js';
 import {sailingWater} from './sailing-chart.js';
+import {Driving} from './car-motion.js';
 import {isAfloat,boatClearance} from './sailing-rules.js';
 import {sailingView} from './sailing-view.js';
 import {bridgeBlocked,bridgeDeck,bridgeFloor} from './park-bridge.js';
@@ -39,15 +40,17 @@ const INDOOR_HOP=.32;
 const WALK_RADIUS=.219;
 const launchSpeed=height=>Math.sqrt(2*GRAVITY*height);
 export class Player {
+  // Reports a moving car in the way. The campus collision map has none.
+  traffic=()=>null;
   constructor(world,state,audio,notice){
     this.world=world;this.state=state;this.audio=audio;this.notice=notice;
     this.keys=new Set();this.speed=0;this.turn=0;this.tilt=0;this.bob=0;this.distance=0;this.gait=0;
     this.forward=this.side=0;this.pad=[0,0];this.stickBoost=false;
     this.goal=null;this.warnings={};this.touchDown();
-    this.sail=new Sailing(this);
+    this.sail=new Sailing(this);this.driving=new Driving(this);
   }
   stop(){
-    this.sail.stop();
+    this.sail.stop();this.driving.stop();
     this.centerStick?.();
     this.keys.clear();this.pad=[0,0];this.goal=null;this.stickBoost=false;
     this.forward=this.side=this.speed=this.turn=this.tilt=this.bob=0;
@@ -200,10 +203,12 @@ export class Player {
   turnView(dx,dy){
     const s=this.state;
     if(s.mode==='sail')return this.sail.lookAround(dx,dy);
+    if(s.mode==='car')return this.driving.lookAround(dx,dy);
     s.yaw=(s.yaw+dx+3600)%360;s.pitch=clamp(s.pitch+dy,-76,78);
     this.goal=null;
   }
   moveToPoint(camera,x,y){
+    if(this.state.mode==='car')return;
     if(this.chair){standUp(this);return}
     const ndc=new T.Vector3(x/innerWidth*2-1,1-y/innerHeight*2,.5);
     const d=ndc.unproject(camera).sub(camera.position).normalize(),p=camera.position;
@@ -245,6 +250,7 @@ export class Player {
   }
   tick(dt,runOnFoot=false){
     if(this.state.mode==='sail')return this.sail.tick(dt);
+    if(this.state.mode==='car')return this.driving.tick(dt);
     const s=this.state,w=this.world,bike=s.mode==='bike',recumbent=s.mode==='recumbent',kayak=s.mode==='kayak',steerMode=bike||recumbent||kayak,keys=this.keys;
     const held=(...str)=>str.some(v=>keys.has(v))?1:0;
     let front=held('KeyW','ArrowUp')-held('KeyS','ArrowDown')+this.pad[1];
@@ -290,7 +296,7 @@ export class Player {
         const x=s.x,z=s.z;
         const test=(u,v)=>{
           const y=this.inside?stepHeight(this.inside,u,v,.224,s.foot):s.foot;
-          const reason=this.inside?y===null&&'furniture':kayak?w.collideWater(u,v,r):(w.collide(u,v,r,walker?s.foot:undefined)||(bridgeBlocked(u,v,r,this.base)&&'bridge'));
+          const reason=this.inside?y===null&&'furniture':kayak?w.collideWater(u,v,r):(w.collide(u,v,r,walker?s.foot:undefined)||(bridgeBlocked(u,v,r,this.base)&&'bridge')||this.traffic(u,v,r));
           if(reason){blocked=reason;return false}
           s.x=u;s.z=v;s.foot=y;return true
         };
@@ -339,6 +345,7 @@ export class Player {
   }
   camera(cam,noMotion,zoom=1){
     if(this.state.mode==='sail')return sailingView(this,cam,noMotion,zoom);
+    if(this.state.mode==='car')return this.driving.camera(cam,zoom);
     const s=this.state,phase=this.distance*Math.PI/.89,bike=s.mode==='bike',recumbent=s.mode==='recumbent',kayak=s.mode==='kayak',steerMode=bike||recumbent||kayak;
     const b=noMotion?0:this.bob;
     const t=this.waveTime||0;

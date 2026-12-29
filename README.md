@@ -293,6 +293,12 @@ Press **C** or tap the standing person to switch between first-person and third-
 
 The camera moves closer when a wall is behind you, and returns to first person where there is no room. Fishing and the drone use their own views. During a flamingo hunt, **C** counts a flamingo, so use the button instead.
 
+### Drive a car
+
+Walk up to a parked car, or one that has stopped in traffic, and press **Enter**. In traffic you ask first. The driver says yes, gets out, waves and walks to the curb. Drive with **WASD**, hold **Shift** to go faster, brake with **Space**, sound the horn with **R** and press **Enter** again to get out. **C** switches between the view from behind and the driver’s seat. The car brakes by itself for people in its way. Wait too long at a green light and everyone behind you honks until you move or the light turns red. Then they go around you, one at a time, where there is room. Online, friends see you on a bike.
+
+Which curb spaces are taken is a guess, because the map has no parking survey.
+
 ### Fly a drone
 
 Press **U** or tap **Drone** outdoors to see campus from the air. The flight opens in front of you, so you see yourself holding the controller. Steer whenever you like. You stay where you are, and the drone can cross the whole map up to 400 feet above the ground. It stops at buildings, so climb to fly over them. Press **P** to take an aerial photo and **U** again to call the drone back. It flies home over any buildings, stops in front of you and you put it away. Press **U** once more to skip the flight, or steer to take over. Friends still see you at your launch spot. Landmarks count as visited only when you go there yourself. On the sailboat you let go of the tiller and hold the controller too. A message appears when the drone reaches the edge of the map.

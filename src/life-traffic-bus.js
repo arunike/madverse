@@ -320,7 +320,7 @@ function saloon(m,driver){
   }
   m.box(.576,1.285,4.302,.556,.938,.147,0x1e2629,inside);
   m.box(.576,.782,4.576,.562,.179,.606,0x282e30,inside);
-  driver(m,.575,1.856,4.561,0,true)
+  driver(m,.575,1.856,4.561)
 }
 
 export function bus(m,axes,near,driver){

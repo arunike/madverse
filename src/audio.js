@@ -1,6 +1,7 @@
 import {file,closest,clamp,dist} from './geo.js';
 import {travelSpeed} from './travel-speeds.js';
 import {isAfloat} from './sailing-rules.js';
+import {CarSound} from './car-sound.js';
 
 /** Coordinate-based environmental mix. No audio context is opened until a gesture. */
 export class Outdoors {
@@ -39,6 +40,7 @@ export class Outdoors {
     this.tracks.grove?.gain.setTargetAtTime(this.indoor?.046:.61,t,.55);
     if(this.zone!=='game'||!this.enabled||document.hidden){
       for(const key of this.layers.keys())this.layer(key,0);
+      this.motor?.engine(false);
       this.tracks.bike?.gain.setTargetAtTime(0,t,.094);
       this.tracks.lake?.gain.setTargetAtTime(.25,t,.51);
     }
@@ -63,6 +65,13 @@ export class Outdoors {
     this.play('steps',fast?.258:.167,(.892+Math.random()*.18)*(fast?1.118:1),index*.48,.48)
   }
   ring(){this.play('bell',.248,1)}
+  get car(){return this.motor??=this.ctx&&new CarSound(this.ctx,this.mix)}
+  horn(sound){if(this.enabled)this.car?.horn(sound)}
+  // Someone else's horn: quieter with distance, each car with its own note.
+  honk({bus,seed,distance,long}){
+    this.horn({other:true,level:.07/(1+distance/14),pitch:bus?.62:.86+seed%7*.045,length:long?.75:.2})
+  }
+  quiet(){this.motor?.quiet()}
   // Fetch activity sounds on first use. Keep a decoded buffer for the
   // next visit. Silent layers do no audio processing after a short fade.
   layer(name,level,rate=1){
@@ -109,6 +118,7 @@ export class Outdoors {
   update(s,rig){
     if(!this.ctx||this.zone!=='game'||!this.enabled)return;
     const sailing=s.mode==='sail',power=clamp(s.speed/4.15);
+    if(s.mode==='car')this.car.engine(true,s.speed);else this.motor?.engine(false);
     this.layer('hall',this.indoor==='hall'?.63:0);
     this.layer('dinghy',sailing?.054+.6*power:0,.83+.32*power);
     // A slack main snaps in a tack. Once filled, cloth noise falls
