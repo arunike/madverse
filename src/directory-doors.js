@@ -1,3 +1,5 @@
+import {entrance as middleton} from './district-middleton-site.js';
+import {hospital} from './veterinary-site.js';
 // Exterior portal targets for generic facades. See docs/teaching.md.
 // OSM way (or negative relation) -> [east, south, outer ring vertex].
 // The segment runs from that vertex back to the previous vertex.
@@ -11,13 +13,13 @@ export const academicDoors = {
   37550805:[-1200.673,88.95,14], // Animal Science
   153660089:[-548.451,696.56,10], // Atmospheric Sciences
   38856035:[-1090.2,219.1,19], // Babcock Hall
-  37516023:[-1017.808,294.45,19], // Biochemistry Labs
+  37516023:[-1009,323.15,17], // Biochemistry Labs
   412585896:[-862.179,351.518,11], // DeLuca Biochemistry
   37691896:[-1835.1,84.05,6], // Biotron Laboratory
   38856044:[-906.18,224.1,0], // Bock Laboratories
   38855410:[-614.6,250.4,14], // Bradley Memorial
   39201159:[-491.9,337.53,33], // Chamberlin Hall
-  153060482:[-451.376,499.5,53], // Chemistry Building
+  153060482:[-350.57,427.9,0], // Chemistry, north portico at Mills
   870590639:[-2722.525,96.946,108], // University Hospital
   153660099:[-542.5,633.446,7], // Computer Sciences
   38263368:[-1540.45,269.4,13], // Dairy Barn
@@ -33,8 +35,8 @@ export const academicDoors = {
   103242254:[321.25,459.07,17], // Fluno Center
   39015619:[-816.929,288.649,0], // 445 Henry Mall
   39015620:[-817.78,344.45,3], // Genetics–Biotech
-  '-2071317':[-538.05,691.15,1], // Weeks Hall
-  37862323:[-1548.65,-189.913,13], // Goodnight Hall
+  '-2071317':[-489.448,680.628,2], // Weeks Hall, Dayton opening
+  37862323:[-1515.15,-194.711,11], // Goodnight Hall
   37748615:[-1943.6,72.484,1], // Walnut Greenhouse
   107463323:[-2433.861,-60.73,23], // Health Sciences
   38019749:[-1314.15,170.0,1], // Horse Barn
@@ -44,7 +46,7 @@ export const academicDoors = {
   38953059:[-937.8,61.45,0], // Soils Building
   39201161:[-245.31,352.203,5], // Lathrop Hall
   37749302:[-225.716,-25.21,0], // Hasler Lab
-  37722267:[-1372.7,153.7,2], // Livestock Lab
+  37722267:[-1377.7,153.662,2], // Livestock Lab
   60320800:[-922.67,427.351,7], // Materials Science
   39015616:[-750.711,276.65,3], // McArdle Building
   38263351:[-1351.75,266.3,12], // Meat Science Lab
@@ -52,7 +54,7 @@ export const academicDoors = {
   39015623:[-526.75,298.14,2], // Service Memorial Institute
   '-19566386':[-601.299,359.644,41], // Medical Sciences Center
   173500044:[-478.459,556.2,4], // Meiklejohn House
-  38855412:[-689.2,245.95,3], // Middleton Building
+  38855412:middleton, // Middleton Building, south arcade
   139958467:[-387.85,589.744,0], // Noland Hall
   38855842:[-717.1,223.8,23], // Nutritional Sciences
   38953095:[-626.6,93.8,9], // Observatory Hill
@@ -84,14 +86,14 @@ export const academicDoors = {
   172992066:[-541.65,224.75,4], // Medical Sciences
   '-3979952':[-2109.887,297.95,12], // Cereal Crops
   38953060:[-887.45,50.8,3], // King Hall
-  102234779:[408.617,842.766,8], // Art Lofts
+  102234779:[346.935,870.481,3], // Art Lofts, Frances Street
   172980984:[-479.45,885.85,9], // Primate Annex
   38856041:[-938.85,250.55,2], // Moore Hall
   153660098:[-1178.784,385.45,2], // Naval Science
   37691885:[-1459.25,149.75,0], // Army ROTC
   38342302:[-2228.355,260.29,12], // Forest Products Lab
   38311314:[-1760.77,256.7,22], // Veterinary Diagnostics
-  103321356:[-852.6,877.05,4], // Air Force ROTC
+  103321356:[-861.331,884.286,4], // Air Force ROTC
   38855860:[-954.8,187.444,28], // Microbial Sciences
   175079855:[-2527.621,-102.91,32], // Medical Research
   107463303:[-2726.75,69.1,12], // Children’s Hospital
@@ -101,6 +103,6 @@ export const academicDoors = {
   173506603:[-880.65,322.396,7], // Biochemical Sciences
   174188355:[-2300.1,-72.1,1], // Cooper Hall
   484383229:[162.71,400.658,7], // Hamel Music Center
-  490171328:[-1526.8,75.15,1], // Meat Science Discovery
-  '-17899257':[-1723.8,112.45,7], // Veterinary North
+  490171328:[-1519.91,75.242,1], // Meat Science Discovery
+  '-17899257':hospital, // Veterinary North
 };

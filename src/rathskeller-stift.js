@@ -174,7 +174,8 @@ function billiards(m,x,z,a,k){
       const colors=[0xd19b28,0x374887,0xad3721,0x933a35,0x1c2022,0x693f7d,0xc26717,0x2c563a];
       let i=0;
       for(let j=0;j<5;j++)for(let g=0;g<=j;g++,i++){
-        ball(m,.471+j*.053,(g-j*.5)*.062,colors[i%8],i>=8)
+        // The stripes skip black.
+        ball(m,.471+j*.053,(g-j*.5)*.062,colors[i>11?i-7:i%8],i>=8)
       }
       for(const s of sides)m.rod([.421,.809,0],[.722,.809,.186*s],.011,0xb27649,oak,5);
       m.rod([.722,.809,-.186],[.722,.809,.186],.011,0xb27649,oak,5)

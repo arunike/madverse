@@ -3,7 +3,7 @@ import {mkdirSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 const directory=resolve('../scratch');
 mkdirSync(directory,{recursive:true});
-const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader','--disable-dev-shm-usage','--ignore-gpu-blocklist']});
+const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader','--disable-dev-shm-usage','--ignore-gpu-blocklist']});
 const page=await browser.newPage({viewport:{width:Number(process.env.WIDTH)||1280,height:Number(process.env.HEIGHT)||768}});
 const errors=[];
 page.on('pageerror',e=>{console.error(e.message);errors.push(e.message)});

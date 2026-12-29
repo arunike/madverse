@@ -22,7 +22,12 @@ export class RoomLink {
     this.retry=0;
     this.last=0
   }
-  get open(){return this.channel?.readyState==='open'}
+  // A dead channel can read as open for minutes, and ICE also reports a weak
+  // signal that heals by itself. Ten silent seconds tell the two apart.
+  get open(){
+    return this.channel?.readyState==='open'&&
+      !(performance.now()-this.last>10000&&/disconnected|failed/.test(this.pc?.iceConnectionState))
+  }
   close(){
     const c=this.pc,d=this.channel;
     this.pc=this.channel=null;
@@ -58,8 +63,8 @@ export class RoomLink {
     const outgoing=[this.remote,generation,type,sdp];
     if(validSignal(outgoing))this.signal(outgoing)
   }
-  async start(){
-    const generation=++this.generation;
+  async start(generation){
+    this.generation=generation;
     try{
       const pc=this.connect();
       this.accept(pc,pc.createDataChannel('poses-v1',{ordered:false,maxRetransmits:0}));
@@ -67,7 +72,7 @@ export class RoomLink {
     }catch{if(this.generation===generation)this.close()}
   }
   async handle([from,generation,type,sdp],leader){
-    if(from!==this.remote||this.open)return;
+    if(from!==this.remote)return;
     try{
       if(type==='answer'&&leader&&this.pc?.signalingState==='have-local-offer'&&generation===this.generation){
         await this.pc.setRemoteDescription({type,sdp})

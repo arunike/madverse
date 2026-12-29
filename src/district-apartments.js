@@ -117,6 +117,35 @@ function vault(m,t,y,village,high,lod){
   }
 }
 
+// Ground tiles triangulate the same survey at 2, 4, 8 and 16 m
+// intervals. Between crossings of x, z or x+z grid lines a wall edge
+// lies on one plane. Keep its footing if exposed at any crossing.
+// Ground in a neighbouring tile can still be at a different LOD.
+function exposedFooting(w,x,z,X,Z,top){
+  const limit=top+.01;
+  const dx=X-x,dz=Z-z;
+  for(let step=16;step>=2;step*=.5){
+    const below=t=>{
+      const a=x+t*dx,b=z+t*dz;
+      const u=Math.floor(a/step)*step,v=Math.floor(b/step)*step;
+      const f=(a-u)/step,g=(b-v)/step;
+      const h=w.altitude(u+step,v),k=w.altitude(u,v+step);
+      const ground=f+g<=1?w.altitude(u,v)*(1-f-g)+h*f+k*g:
+        w.altitude(u+step,v+step)*(f+g-1)+h*(1-g)+k*(1-f);
+      return !(ground>limit)
+    };
+    if(below(0)||below(1))return true;
+    const crosses=(a,b)=>{
+      const end=Math.max(a,b);
+      for(let v=(Math.floor(Math.min(a,b)/step)+1)*step;v<end;v+=step)
+        if(below((v-a)/(b-a)))return true;
+      return false
+    };
+    if(crosses(x,X)||crosses(z,Z)||crosses(x+z,X+Z))return true
+  }
+  return false
+}
+
 export function apartments(m,b,w,lod,name){
   const [id,,,y,h,f,[p]]=b;
   const village=name==='village',eagle=name==='eagle',high=!village&&!eagle;
@@ -143,7 +172,9 @@ export function apartments(m,b,w,lod,name){
     }else{
       const left=lod===2?floor:-.046;
       const tile=village?128:eagle?141:133;
-      if(left>floor)m.panel(a/2,(floor+left)/2,0,a,left-floor,0xb5aaa1,10);
+      const j=i*2,k=(j||p.length)-2;
+      if(left>floor&&exposedFooting(w,p[j],p[j+1],p[k],p[k+1],y+left))
+        m.panel(a/2,(floor+left)/2,0,a,left-floor,0xb5aaa1,10);
       m.panel(a/2,(left+eave)/2,0,a,eave-left,co,tile,n,f)
     }
     if(lod===2)return;

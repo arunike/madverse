@@ -29,14 +29,17 @@ function waitOn(actor,entry,customer,dt,t){
   const u=customer.x-x,v=customer.z-z;
   const near=clamp(4.74-entry.body.center.distanceTo(customer))*clamp((u*dx+v*dz-.73)*1.43);
   const turn=near*clamp(Math.atan2(u*dz-v*dx,u*dx+v*dz),-.75,.75);
-  actor.gaze+=(turn-actor.gaze)*(1-Math.exp(-7.1*dt));
+  const ease=1-Math.exp(-7.1*dt);
+  actor.gaze+=(turn-actor.gaze)*ease;
+  // Raise and lower the head as gradually when a customer comes and goes.
+  const heed=actor.heed+=(near-actor.heed)*ease;
   // Lead with the eyes. Keep the eyes on the register between customers.
   actor.u.focus.value.x+=.33*(turn-actor.gaze)+.157*actor.gaze;
-  actor.u.focus.value.y-=.114*(1-near);
+  actor.u.focus.value.y-=.114*(1-heed);
   m.head.multiply(head.makeRotationY(actor.gaze*.81));
-  m.head.multiply(head.makeRotationX(.159-.237*near));
+  m.head.multiply(head.makeRotationX(.159-.237*heed));
   const {gesture}=actor.manner;
-  actor.offer=gesture*near;
+  actor.offer=gesture*heed;
   // Wrist height comes from the lowest skinned finger at rest. The
   // front edge is farther from the server at the other two counters.
   const reach=actor.counterReach??(style===7?.355:style===13?.459:.437);
@@ -86,7 +89,7 @@ export class IndoorPeople{
       const detail=d<(quality===0?6.2:10)+(actor?.detail?.95:0)?1:0;
       if(!actor){
         actor=entry.actor=people.outfit(agent,detail);
-        actor.gaze=0;
+        actor.gaze=actor.heed=0;
         indoorVisitor(actor);
         room.scene.add(actor.mesh);
         actor.mesh.name=agent.seated?'Guest':'Counter attendant';
@@ -96,7 +99,8 @@ export class IndoorPeople{
       actor.mesh.visible=true;
       actor.u.alpha.value=clamp((range-d)*.244);
       // Throttle small, distant figures without changing conversation timing.
-      if(entry.last==null||d<6||time-entry.last>(d<13?.05:.112)||time<entry.last){
+      // In photo mode dt is 0. Nobody may follow the camera then.
+      if(entry.last==null||dt&&d<6||time-entry.last>(dt&&d<13?.05:.112)||time<entry.last){
         entry.travel=agent.start+time;
         animateStudent(actor,entry,this.floor,time);
         if(!agent.seated)waitOn(actor,entry,customer,time-(entry.last??(time-dt)),time);

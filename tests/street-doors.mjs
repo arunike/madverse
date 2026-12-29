@@ -20,11 +20,18 @@ for(const b of world.buildings){
 const round=v=>+v.toFixed(2)+0;
 console.table(doors.map(({building,name,x,y,z,facing})=>({name,building,x:round(x),y:round(y),z:round(z),facing:facing.map(round).join(', ')})));
 
-for(const [name,x,z] of [['State Street Brats',324.8,244.5],["RAISING CANE'S",363.4,245.3]]){
+// The north side faces south. In particular, 334 has a west entrance
+// and 318 has one between the two projecting shop windows.
+for(const [name,x,z,south] of [
+  ['State Street Brats',324.8,244.5,false],["RAISING CANE'S",363.4,245.3,false],
+  ['Ru Yi',728,234.1,true],['Metric Forrest',737.3,234.3,true],
+  ['Taiwan Little Eats',751.5,234.6,true],['Himali Chulo',755.1,234.7,true],
+  ['Parthenon Gyros',763.9,234.8,true]
+]){
   const d=doors.filter(d=>d.name===name);
   assert.equal(d.length,1,name+' needs one door');
   assert(Math.hypot(d[0].x-x,d[0].z-z)<.6,name+' has moved');
-  assert(d[0].facing[1]<-.9,name+' should face State Street');
+  assert(d[0].facing[1]*(south?1:-1)>.9,name+' should face State Street');
   // A visitor can stand in front of it.
   const X=d[0].x+d[0].facing[0]*1.6,Z=d[0].z+d[0].facing[1]*1.6;
   assert.notEqual(world.collide(X,Z,.32),'building',name+' is blocked');

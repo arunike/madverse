@@ -1,4 +1,5 @@
 import {CUT_STONE,ENAMEL} from './landmark-surfaces.js';
+import {garageLip,highlandWalls,northDeck} from './district-highland.js';
 import {elevations,blade} from './district-kit.js';
 
 // OSM lot reference, elevation of the open roof deck over the base,
@@ -23,6 +24,13 @@ export function parking(m,b,w,lod){
   const [id,,,y,,,rings]=b;
   const [lot,h,n]=decks[id],H=h/n;
   const warm=lot===17||lot===36||lot===46;
+  if(lot===63){
+    m.at();
+    northDeck(m,lod);
+    garageLip(m,b,lod);
+    highlandWalls(m,w,lod);
+    return
+  }
   for(const ring of rings)elevations(m,ring,y,a=>{
     const [x,,z]=m.point(a/2,0,0);
     const floor=Math.min(-1.2,w.altitude(x,z)-y-1.49);

@@ -144,8 +144,8 @@ function canvas(b,x,z,L,a,color,open=true){
   }
   b.at()
 }
-export function sailing(b,w){
-  for(const p of w?.piers||[]){
+export function docks(b,piers){
+  for(const p of piers){
     if(p?.[0]?.length<6||Math.abs(p[0][0]-31)>148||p[0][1]>8)continue;
     const ring=p[0];
     b.flat(p,deckLevel,0xb59971);
@@ -155,6 +155,9 @@ export function sailing(b,w){
       b.cyl(x,.511,z,.068,1.19,0x6d624d,4,.061,0,false)
     }
   }
+}
+export function sailing(b,w){
+  docks(b,w?.piers||[]);
   for(const sail of [
     [-12,-89,7.8,.15,0xc2452c],[96,-146,8.45,2.98,0x2c7bbc],[29,-127,6.8,-.6,0xe1b452],
     [-104,-254,9.6,3.53,0xf0f4ff],[136,-74,6.6,4,0x215aa5],[-177,-106,6.5,.36,0xe9bd39],

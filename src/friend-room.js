@@ -47,12 +47,15 @@ export class FriendRoom{
     this.read=read;this.change=change||(()=>{});
     this.lastPost=-10000;this.lastSend=-10000;
     this.fast=0;
-    this.onHide=()=>this.leave(true)
+    this.onHide=()=>this.leave(true);
+    // A hidden tab asks for news every 7 s. Catch up on the way back.
+    this.onShow=()=>{if(!document.hidden)this.schedule(0)}
   }
   start(){
     if(this.closed||this.started)return;
     this.started=true;
     addEventListener('pagehide',this.onHide);
+    document.addEventListener('visibilitychange',this.onShow);
     // Sample at the channel cadence only in a direct room.
     this.clock=setInterval(()=>this.send(),this.direct?66:120);
     this.sync()
@@ -168,7 +171,9 @@ export class FriendRoom{
           }});
         this.connections.set(id,link)
       }
-      if(id>this.id&&!link.open&&now>=link.retry)link.start()
+      // Number offers by the sequence, which never goes back. A new link
+      // counting from 1 again would look old to the other side.
+      if(id>this.id&&!link.open&&now>=link.retry)link.start(this.seq)
     }
     for(const id of this.peers.keys())if(!seen.has(id)){
       this.disconnect(id);this.peers.delete(id)
@@ -240,6 +245,7 @@ export class FriendRoom{
     if(this.closed)return;
     this.closed=true;this.status=status;
     removeEventListener('pagehide',this.onHide);
+    document.removeEventListener('visibilitychange',this.onShow);
     clearInterval(this.clock);clearTimeout(this.timer);
     this.pending?.abort();
     for(const link of this.connections.values())link.close();

@@ -8,6 +8,7 @@ import {createRathskeller} from '../src/rathskeller.js';
 import {Campus} from '../src/geo.js';
 import {Terrace} from '../src/terrace.js';
 import {inside,angle,floor,pose} from '../src/rathskeller-plan.js';
+import {swim,deckLevel} from '../src/waterfront.js';
 
 const load=name=>gunzipSync(readFileSync(new URL('../public/world/'+name+'.gz',import.meta.url)));
 const h=load('height');
@@ -149,6 +150,25 @@ try{
     assert.equal(core.uniforms.late.value,compact?0:1);
     assert.equal(core.uniforms.seconds.value,1.46);
     assert.equal(visit.counters[2].id,'lakeview-lounge');
+    // The docks in the windows follow the Summer piers setting at once, however
+    // often it changes, and the view keeps the buffers it started with.
+    const shore=root.getObjectByName('Promenade and U-shaped seating stairs');
+    const buffers=new Set(),kept=()=>root.traverse(n=>{if(n.geometry)
+      for(const a of [n.geometry,n.geometry.index,...Object.values(n.geometry.attributes)])buffers.add(a)});
+    const board=(x,z)=>new T.Raycaster(new T.Vector3(x,floor,z),new T.Vector3(0,-1,0))
+      .intersectObject(shore,false).some(h=>Math.abs(h.point.y-deckLevel)<.002);
+    kept();
+    const total=buffers.size,usual=world.summerPiers;
+    for(let i=0;i<20;i++){
+      const summer=i%2===1;
+      world.setPiers(summer);visit.tick(1.5,.05);
+      // One spot on the swim pier, and one on the permanent part at Goodspeed.
+      assert.equal(board(...swim.point(2,39.8)),summer,'The window shows the other swim pier');
+      assert(board(144.6,1));
+      kept()
+    }
+    assert.equal(buffers.size,total);
+    world.setPiers(usual);visit.tick(1.5,.05);
     assert.equal(geometry.size,root.getObjectsByProperty('isMesh',true).length);
     assert(geometry.size<=26&&shaders.size<=8&&triangles<233000);
     let freed=0;

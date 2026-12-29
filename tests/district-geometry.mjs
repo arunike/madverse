@@ -1,21 +1,56 @@
 // Run with node tests/district-geometry.mjs. Geometry, doorway projection
 // and pedestrian continuity. No renderer, external data or GPU required.
+import {checkLanding,checkLandings} from './academic-landings.mjs';
+import {checkAcademicWalks} from './academic-walks.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import * as T from 'three';
 import {Campus,dist} from '../src/geo.js';
 import {Batch} from '../src/mesh.js';
-import {STAIR,GLASS} from '../src/landmark-surfaces.js';
+import {STAIR,GLASS,PAVING} from '../src/landmark-surfaces.js';
 import {building} from '../src/architecture.js';
 import {streetFrontages} from '../src/building-reveals.js';
 import {academicDoors} from '../src/directory-doors.js';
+import {weeksId,museumDoor} from '../src/weeks-site.js';
+import {loftsId,artEntrance} from '../src/art-lofts-site.js';
 import {rises} from '../src/district-roofs.js';
+import {apartments} from '../src/district-apartments.js';
 import {decks} from '../src/district-parking.js';
 import {districtStyles} from '../src/district-materials.js';
 import {labBase,arcade,underLab} from '../src/district-arcade.js';
+import {watersPoint} from '../src/district-waters-site.js';
+import {mills,chemistryId} from '../src/chemistry-site.js';
 import {morgridgePiers,levyPiers,alongJohnson,kronEntries,kronPositions} from '../src/district-ground.js';
+import {checkStrips} from './district-strips.mjs';
+import {checkChildrens} from './district-childrens.mjs';
+import {middletonId,entrance,lobby} from '../src/district-middleton-site.js';
+import {checkMiddleton} from './district-middleton.mjs';
+import {checkDeluca} from './district-deluca.mjs';
+import {checkHeights} from './district-heights.mjs';
+import {checkNielsen} from './district-nielsen.mjs';
 import {gym,farm,upper,lower,lateral,henry,plaza} from '../src/district-climbs.js';
+
+// A buried footing stays hidden at every ground resolution. The two
+// ends alone can miss a dip at the diagonal or a coarse tile vertex.
+{
+  const slab=(height,p)=>{
+    const batch=new Batch();
+    const district={street:{get:()=>[]},altitude:height};
+    const b=[0,null,null,0,8,2,[p]];
+    apartments(batch,b,district,1,'heights');
+    return batch.tile.filter(t=>t===10).length/4
+  };
+  const rectangle=[-16,-16,-16,16,16,16,16,-16];
+  assert.equal(slab(()=>.5,rectangle),0);
+  assert.equal(slab(()=>-.2,rectangle),4);
+  assert.equal(slab((x,z)=>x===0&&z===16?-.2:.5,rectangle),1);
+  // At z=9 only the 16 m grid includes the low point in the edge.
+  assert.equal(slab((x,z)=>x===0&&z===0?-2:.5,[-16,9,-16,18,16,18,16,9]),1);
+  // x+z=16 crosses a coarse triangle at (8,8). Neither endpoint lies
+  // on a low part of that grid, and none of the finer cells meet it.
+  assert.equal(slab((x,z)=>x+z===16&&x*z===0?-.09:.5,[7,7,7,9,9,9]),1)
+}
 
 const load=name=>gunzipSync(readFileSync(new URL('../public/world/'+name+'.gz',import.meta.url)));
 const height=load('height');
@@ -23,15 +58,20 @@ const w=new Campus(JSON.parse(load('campus')),new Int16Array(height.buffer,heigh
 // The district worker passes a reduced environment to the building modules.
 const env={altitude:(x,z)=>w.altitude(x,z),floor:(x,z)=>w.floor(x,z),street:w.street};
 const mat=new T.MeshBasicMaterial({side:T.DoubleSide}),ray=new T.Raycaster();
-const models=new Map();
-const sideDoors=new Set([37749300,37727228]);
+const models=new Map(),community=[],office=[],deluca=[],nielsen=[];
+const medical=new Map([[107463303,[]],[870590652,[]]]);
+const sideDoors=new Set([37749300,37727228,37751511]);
 const focus=new Set([56997838,1543013592,295708135,-18849422,49982700,38856039,37748615,39201160,39015616,37749302,39201161,38953076,1391651477,1531310168]);
+const fitted=new Set([-19566386,37516020,37550804,37550805,37550807,37550815,37723613,37749296,
+  37862323,38019749,38019750,38263368,38342302,38855397,38855398,38856041,
+  38856046,38953056,38953057,38953058,38953059,39015619,39015620,39015624,
+  39201158,56997837,60320800,103242254,103321356,139958463,172980983,172992066,
+  173499562,173506603,490171328,870590639]);
 const budget=[0,0,0];
 let count=0,doors=0,walked=0,treads=0;
 for(const b of w.buildings){
-  // The Extension Building and Hamel Music Center have separate
-  // street-specific exteriors. Their directory stops remain valid.
-  const id=b[0],portal=id!==101606150&&id!==484383229&&academicDoors[id];
+  // The Extension Building uses a separate street-specific exterior.
+  const id=b[0],portal=id!==101606150&&academicDoors[id];
   const site=focus.has(id)||rises[id]||decks[id]||districtStyles.has(id);
   if(!site&&!portal&&!sideDoors.has(id))continue;
   let entry;
@@ -46,9 +86,11 @@ for(const b of w.buildings){
   for(let lod=0;lod<(site?3:1);lod++){
     const m=new Batch();
     building(m,b,env,lod);
+    if(!lod&&fitted.delete(id))checkLanding(w,id,entry,m);
     if(site){
       const tris=m.idx.length/3;
       budget[lod]+=tris;
+      checkStrips(id,m,lod);
       assert(tris>0&&tris<=[9800,2540,1500][lod],b[1]+' LOD '+lod+' '+tris);
       assert(m.tile.every(t=>t> -48||t< -59),b[1]+' tile collision');
       if(kronEntries[id]||id===37965212)
@@ -63,13 +105,20 @@ for(const b of w.buildings){
         m.ns[i]**2+m.ns[i+1]**2+m.ns[i+2]**2>.95,b[1]+' zero normal'
       )
     }
+    if(medical.has(id))medical.get(id).push(m.mesh(mat));
+    if(id===37516023)deluca.push(m.mesh(mat));
+    if(id===36969789)community.push(m.mesh(mat));
+    if(id===38064535)nielsen.push(m.mesh(mat));
+    if(id===middletonId)office.push(m.mesh(mat));
     if(!lod&&(focus.has(id)||sideDoors.has(id)))models.set(id,m.mesh(mat));
     if(!lod&&portal){
       // A door has handles and several real panes very close to its
       // anchor. A flat wall, or a stale fallback on a second elevation,
       // must not pass this check.
-      // The Henry Mall anchor is on the original roof outline.
-      const [x,z]=id===38953076?farm.point(0,-3.818):entry;
+      // Four entries have doors behind the mapped roof outline.
+      const [x,z]=id===38953076?farm.point(0,-3.818):id===chemistryId?[mills.x,mills.z]:
+        id===middletonId?[entrance[0],lobby.south]:id===weeksId?museumDoor:
+        id===loftsId?artEntrance:entry;
       const Y=id===38953076?henry.h:w.altitude(x,z),{tile,pos}=m;
       let n=0;
       for(let k=0;k<tile.length;k++){
@@ -153,6 +202,32 @@ for(const v of [1.81,2.66,3.57]){
 assert(w.collide(labBase[0],labBase[1],.18),'Hasler lower wall');
 assert(w.collide(...underLab(12.43,.74),.29),'Hasler railing');
 walk(.39,[-265.613,-32.542],[-260.73,-34.60],[-257.21,-36.13],[-225.05,-34.05],[-222.50,-33.82]);
+// Waters' upper Observatory Drive entrance. Follow the two ordinary
+// doors, the bridge around the east corner and the lower path beside it.
+for(const r of [.219,.342]){
+  walk(r,[-582.5,42.7],[-568.9,43.9],[-563.3,44.6],[-554.8,46.6],[-549.9,48.4]);
+  walk(r,[-554.8,46.6],[-554.7,44.6],[-559.7,36.5],[-560,31.9]);
+  walk(r,[-558.1,33.7],[-548.3,34.6],[-548.7,39.1]);
+  walk(r,[-568.9,43.9],[-568.2,33.02]);
+  for(const u of [-3.857,3.857]){
+    walk(r,watersPoint(u,12),watersPoint(u,.54));
+    for(let v=.55;v<11;v+=.22)assert(!w.onLawn(...watersPoint(u,v)))
+  }
+}
+for(const [u,v] of [[-3.857,1],[3.857,1],[7.784,-.4]]){
+  const [x,z]=watersPoint(u,v);
+  assert.equal(cast(37751511,[x,28.414,z],[.08766,0,-.99615],1.34).tile,GLASS)
+}
+for(const [x,z] of [[-559.97,31.97],[-559.7,36.5],[-557.2,40.55],[-554.83,44.42]]){
+  const slab=cast(37751511,[x,27.3,z],[0,-1,0],1.08);
+  assert.equal(slab.tile,PAVING);
+  near(slab.y,w.floor(x,z),.005,'Waters ramp')
+}
+assert(w.floor(-557.2,40.55)>w.altitude(-557.2,40.55)+1);
+assert(w.floor(-558.1,33.7)<24.22,'lower side path');
+assert.equal(w.collide(-572.78,36.91,.15),'furniture');
+assert.equal(w.collide(...watersPoint(9.673,3.619),.13),'railing');
+assert.equal(w.collide(...watersPoint(-5.934,6.8),.18),'wall');
 // The three paths under the glazed gallery at East Campus Mall.
 for(const path of [
   [[78.7,334.9],[78.3,355.1],[78,370.6],[78,371.5]],
@@ -216,4 +291,12 @@ for(const [id,x,z,dx,dz] of [
   assert.equal(hit.tile,GLASS,'door glazing '+id);
   near(hit.depth,.998,.106,'door setback')
 }
+checkDeluca(w,deluca);
+checkHeights(w,community);
+checkNielsen(w,nielsen);
+checkChildrens(w,medical);
+checkAcademicWalks(w);
+checkMiddleton(w,office);
+assert.equal(fitted.size,0,'untested landings '+[...fitted]);
+checkLandings(w);
 console.log({count,doors,budget,walked,treads});

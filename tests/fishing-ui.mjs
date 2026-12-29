@@ -17,6 +17,7 @@ export class Runtime {
     Object.assign(this,{canvas,state,settings,audio,toast});
     this.optics={temporal:{reset(){}},rays:{reset(){}}};
     this.rays={generation:0};
+    this.bus={leave(){},find(){},arrival(){}};this.cars={reset(){},find(){}};
     this.scene=new T.Scene();
     this.camera=new T.PerspectiveCamera(64,innerWidth/innerHeight,.065,11200);
     this.light={u:{time:{value:0}},solid:new T.ShaderMaterial(),plants:new T.ShaderMaterial()};

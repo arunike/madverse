@@ -176,7 +176,21 @@ vec3 glassColor(vec3 n,vec3 V,vec2 uv,float seed,float detail,float height,float
   vec2 p=vec2(dot(vP.xz,axis),vP.y);
   vec3 smudge;float registerPane=step(.051,height);
   vec3 normal=paneNormal(n,uv,seed,height,pane,smudge);
+  bool isPond=floor(vTile+.5)==-56.;
+  if(isPond){
+    // The undisturbed pond is much calmer than the open lake. Two
+    // slow, oblique wave fields break the outlines of the reflected trees.
+    vec2 xz=vP.xz+vec2(1112.,28.);
+    vec2 wave=tex(31.,xz*vec2(.517,1.24)+time*vec2(.012,.037)).rg-.5;
+    wave+=tex(31.,xz.yx*vec2(1.4,.448)-time*vec2(.025,.008)).gb-.5;
+    normal=normalize(vec3(wave.x*.073,1.,wave.y*.119));
+  }
   vec3 outside=reflection(normal,V,detail);
+  if(isPond){
+    float grazing=pow(1.-sat(dot(V,normal)),3.);
+    vec3 bottom=litAt(vColor,n,visibility(vP,n),vP);
+    return mix(bottom,outside*vec3(.78,.854,.754),.141+.754*grazing);
+  }
   float facing=sat(abs(dot(n,V)));
   vec2 slope=vec2(dot(V.xz,axis),V.y)/max(.122,facing);
   vec3 room=mix(vec3(.077,.088,.088),vec3(.155,.138,.111),seed);
@@ -187,6 +201,7 @@ vec3 glassColor(vec3 n,vec3 V,vec2 uv,float seed,float detail,float height,float
     // across a constant quad. Decode the material before testing it.
     float id=floor(vTile+.5),shop=16.*(vTile-id);
     if(shop>.5&&id<0.)inside=serviceBay(inside,n,V,shop);
+    else if(shop< -.5&&(id==-14.||id==-1.))inside=displayWindow(inside,n,V,shop);
     else if(id==-1.)inside=vestibuleGlass(inside,n,V);
     room=mix(room,inside,.887*smoothstep(.147,.654,detail));
   }
@@ -237,6 +252,7 @@ bool windowSurface(float id,vec3 n,vec3 V,float detail,out vec3 color){
   if(id>=0.){
     color=mix(field*shade,paint.rgb,paint.a);
   }else if(id==-1.)color=field*vColor;
+  else if(id==-56.)color=field;
   else{
     // Continuous lighting across muntins in each painted or leaded sash.
     vec2 local=fract(vUv),dEdge=min(local,1.-local);

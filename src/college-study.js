@@ -1,6 +1,8 @@
 import {random} from './geo.js';
 import {lid,shade} from './rathskeller-frame.js';
 import {C,mat,pi,sides,turn} from './college-frame.js';
+import {printTone,printUV} from './college-prints.js';
+import {matted} from './indoor-mat.js';
 
 export function drink(m,x,y,z,hot=true){
   m.cups.push(m.point(x,y,z));
@@ -110,6 +112,8 @@ export function pinup(m,x,z,a,key,w=.776,h=1.084,y=1.777){
   m.side(x,z,a,()=>{
     m.box(0,y,0,w+.034,h+.038,.027,0x484744,mat.gloss);
     m.ink(key,0,y,.016,w,h);
+    const [,,wide,tall]=printUV(key);
+    if(w<h&&wide>-tall)matted(m,printTone[key],mat.paint);
     m.box(0,y-h*.5-.016,.007,w+.048,.025,.056,C.band,mat.nickel)
   })
 }

@@ -17,7 +17,19 @@ try{
     return {view:tour.view(),t:g.time,draw:g.frame,wait:g.stream.jobs.length,
       x:s.x,z:s.z,yaw:s.yaw,w:g.canvas.width,h:g.canvas.height,gl:g.renderer.getContext().getError()}
   });
-  await page.waitForFunction(()=>tour.game.stream.jobs.length===0);
+  // With a graphics card, photo mode draws eight more frames to smooth the
+  // picture. Wait until nothing has been drawn or loaded for half a second.
+  const rest=await page.waitForFunction(()=>{
+    const {frame,frames,stream}=tour.game,w=window;
+    if(stream.jobs.length)w.loadedAt=null;else w.loadedAt??=frame;
+    if(w.heldFrame!==frame||frames?.pending||stream.jobs.length){
+      w.heldFrame=frame;w.heldSince=performance.now();w.heldPolls=0
+    }
+    return ++w.heldPolls>10&&performance.now()-w.heldSince>500&&{drawn:frame-w.loadedAt}
+  });
+  // A picture that stands still must not keep the computer busy for long.
+  const {drawn}=await rest.jsonValue();
+  assert(drawn<=30,'photo mode drew '+drawn+' frames before it stopped');
   const a=await snapshot();
   const b=await snapshot();
   assert.deepEqual(b,a);assert.equal(a.gl,0);

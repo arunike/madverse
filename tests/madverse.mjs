@@ -13,11 +13,12 @@ const sizes=[
   [481,589],[430,932],[390,844],[386,810],[375,667],[360,740],[320,568]
 ];
 const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',
-  args:['--disable-webgl','--disable-gpu']});
+  ignoreDefaultArgs:['--disable-back-forward-cache'],args:['--disable-webgl','--disable-gpu']});
 const out=process.env.CAPTURE;
 if(out)mkdirSync(out,{recursive:true});
 try{
   const problems=[];
+  let returned=0;
   for(const mobile of [false,true]){
     const context=await browser.newContext({hasTouch:mobile,isMobile:mobile,deviceScaleFactor:1});
     const errors=[],requests=[];
@@ -143,9 +144,89 @@ try{
     await page.keyboard.press('Escape');
     await page.evaluate(()=>document.body.classList.add('playing'));
     assert.equal(await contribute.isHidden(),true);
+    await page.evaluate(()=>document.body.classList.remove('playing'));
+    // Open tabs share one save. An older copy of the page must add to newer
+    // progress and never put its own back.
+    const cod='lakeview-lounge/cod',key='mendota.v1';
+    const lunch={visited:['bascom'],reduce:true,nickname:'Robin',character:'m20',
+      pocket:{balance:4610,visited:['bascom'],bag:{[cod]:2},opened:{[cod]:1}}};
+    const dessert={visited:['bascom','library'],reduce:false,nickname:'Wren',character:'m04',
+      pocket:{balance:5110,visited:['bascom','library'],bag:{[cod]:1},opened:{}}};
+    const press=(tab,button)=>tab.locator(button)[mobile?'tap':'click']();
+    const write=(tab,text)=>tab.evaluate(([key,text])=>localStorage.setItem(key,text),[key,text]);
+    const read=tab=>tab.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
+    const ride=async(tab,mode,progress)=>{
+      await press(tab,'#title [data-do='+mode+']');
+      const {mode:now,visited,reduce,nickname,character,pocket}=await read(tab);
+      assert.deepEqual({mode:now,visited,reduce,nickname,character,pocket},{mode,...progress})
+    };
+    // A page gets no event for its own write, like a tab that slept through one.
+    await write(page,JSON.stringify(lunch));
+    await ride(page,'bike',lunch);
+    // Another tab saves while this one is open. Its landmark list is shorter.
+    const other=await context.newPage();
+    await other.goto(url);
+    await other.waitForSelector('#where svg');
+    await page.waitForSelector('body.still');
+    await write(other,JSON.stringify({...dessert,visited:['library']}));
+    await page.waitForSelector('body:not(.still)');
+    await ride(page,'walk',dessert);
+    await write(other,'{"visited":');
+    await ride(page,'bike',dessert);
+    // One tab is enough. Follow a link, make progress there and go back.
+    await context.addInitScript(()=>{
+      addEventListener('pagehide',()=>{delete window.kept});
+      addEventListener('pageshow',e=>{window.kept=e.persisted})
+    });
+    await other.goto(url);
+    await other.waitForSelector('#where svg');
+    await other.goto(new URL('?start=carillon',url).href);
+    await other.waitForSelector('#where svg');
+    const visit={...lunch,visited:['bascom','library','carillon']};
+    await write(other,JSON.stringify(visit));
+    await other.goBack({waitUntil:'commit'});
+    await other.waitForFunction(()=>window.kept!==undefined&&document.querySelector('#where svg'));
+    if(await other.evaluate(()=>window.kept))returned++;
+    await other.waitForSelector('body.still');
+    await ride(other,'sail',visit);
+    await press(other,'#title [data-do=character]');
+    assert.equal(await other.inputValue('#player-name'),visit.nickname);
+    await other.waitForSelector('[data-character='+visit.character+'][aria-pressed=true]');
+    // A click counts in a tab that missed a save. With storage full, it lasts for the visit.
+    await page.waitForSelector('body.still');
+    await press(page,'#tools [data-do=options]');
+    const reduce=page.locator('#panel [data-do=motion]');
+    await write(page,JSON.stringify({...visit,visited:['terrace']}));
+    await press(page,'#panel [data-do=motion]');
+    assert.equal(await reduce.getAttribute('aria-checked'),'false');
+    const saved=await read(page);
+    assert.deepEqual([saved.reduce,saved.visited],[false,[...visit.visited,'terrace']]);
+    // A page that slept, or that Safari brings back from memory, may hear only these.
+    for(const [type,reduce] of [['pageshow',true],['visibilitychange',false]]){
+      await write(page,JSON.stringify({...saved,reduce}));
+      await page.evaluate(type=>document.dispatchEvent(new Event(type,{bubbles:true})),type);
+      await page.waitForSelector(reduce?'body.still':'body:not(.still)')
+    }
+    // An outfit chosen here wins. The nickname from the other tab stays until one is typed.
+    await page.keyboard.press('Escape');
+    await press(page,'#title [data-do=character]');
+    await write(page,JSON.stringify({...saved,nickname:'Finch',character:'m06'}));
+    await press(page,'#panel [data-character=m09]');
+    let chosen=await read(page);
+    assert.deepEqual([chosen.nickname,chosen.character],['Finch','m09']);
+    await page.fill('#player-name','Heron');
+    await press(page,'#panel [data-do=close].primary');
+    chosen=await read(page);
+    assert.deepEqual([chosen.nickname,chosen.character],['Heron','m09']);
+    await press(page,'#tools [data-do=options]');
+    await page.evaluate(()=>{Storage.prototype.setItem=()=>{throw new DOMException('Full','QuotaExceededError')}});
+    await press(page,'#panel [data-do=motion]');
+    await page.evaluate(()=>dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+    assert.equal(await reduce.getAttribute('aria-checked'),'true');
     assert.deepEqual(errors,[]);
     await context.close()
   }
   assert.deepEqual(problems,[]);
-  console.log(sizes.length*2,'Madverse layouts, repository and campus report links verified')
+  console.log(sizes.length*2,'Madverse layouts, repository and campus report links verified');
+  console.log('Shared save kept across tabs and Back,',returned,'of 2 title pages came back from memory')
 }finally{await browser.close()}

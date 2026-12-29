@@ -55,6 +55,7 @@ for(const mesh of [horizon,water]){
 const {attributes:{position:p,tile,normal},index}=horizon.geometry;
 assert(index.count/3<45000);
 const bank=new Set(),surveyed=new Set(world.trees.map(t=>t[0].toFixed(1)+','+t[1].toFixed(1)));
+const south=new Map();
 let shoreCount=0,trees=0,ridges=0,wets=0,buildings=0;
 const key=(x,z)=>x.toFixed(1)+','+z.toFixed(1);
 for(let i=0;i<p.count;i++){
@@ -63,6 +64,7 @@ for(let i=0;i<p.count;i++){
     const r=(z+10112)/64,c=(x+8960)/64;
     assert.equal(r%2,0);assert.equal(c%2,0);
     const h=data[r*213+c];
+    if(normal.getX(i))south.set(x+','+z,[normal.getX(i),y]);
     if(h===255){assert(y<0);wets++}
     else if(y>6){assert(y>=h&&y<115);ridges++}
   }else if(kind===1&&y<0){
@@ -78,6 +80,69 @@ for(let i=0;i<p.count;i++){
 const path=world.shore[0];
 for(let i=0;i<path.length;i+=2)assert(bank.has(key(path[i],path[i+1])),'missing shore vertex '+i/2);
 assert(ridges>8500&&wets>1600&&trees/4>2450&&buildings>5000&&shoreCount>1500);
+
+// Near the camera the backdrop stays under the detailed ground on the south
+// edge of the map. It used to rise through the last 100 m of South Park Street.
+// The row on the edge has a second height for this, the row before it sinks to -3.
+// The ends of that row are on the west and east edges. They do not sink and need one too.
+for(let x=-3584;x<=768;x+=128)assert(south.has(x+',1280'),'hill on the south edge at '+x);
+for(const x of [-3584,768])assert(south.has(x+',1152'),'hill in the corner at '+x);
+assert.match(horizon.material.vertexShader,/sunk=-3\.;/);
+assert.match(horizon.material.vertexShader,/if\(tile<\.5&&normal\.x>0\.\)\{farSide=1\.;sunk=normal\.x;\}/);
+assert.match(horizon.material.vertexShader,/p\.y=mix\(sunk,p\.y,reveal\)/);
+assert.equal(south.size,37);
+for(const [low,high] of south.values()){
+  assert(low>0,'gap behind the south edge');
+  assert(low<high,'far away the hill must still cover the edge');
+}
+let sloping=0;
+for(let i=0;i<index.count;i+=3){
+  const t=[0,1,2].map(j=>index.getX(i+j)).map(k=>[p.getX(k),p.getZ(k),tile.getX(k)]);
+  if(t.some(([x,z,kind])=>kind||z<1152||z>1280||x<-3584||x>768))continue;
+  const [a,b,c]=t.map(([x,z])=>[x,south.get(x+','+z)?.[0]??-3,z]);
+  const d=(b[2]-c[2])*(a[0]-c[0])+(c[0]-b[0])*(a[2]-c[2]);
+  const left=Math.min(a[0],b[0],c[0]);
+  sloping++;
+  for(let x=left;x<=left+128;x+=2)for(let z=1152;z<=1280;z+=2){
+    const u=((b[2]-c[2])*(x-c[0])+(c[0]-b[0])*(z-c[2]))/d;
+    const v=((c[2]-a[2])*(x-c[0])+(a[0]-c[0])*(z-c[2]))/d;
+    if(u<0||v<0||u+v>1)continue;
+    assert(u*a[1]+v*b[1]+(1-u-v)*c[1]<world.altitude(x,z)-.05,'hill on the ground at '+[x,z]);
+  }
+}
+assert.equal(sloping,68);
+
+// The wooded 128 m backdrop used to cover the State Street windows and
+// the foot of the Capitol. Check the actual triangles, including when
+// the camera is right by the station and the west tiles have sunk away.
+const seams=new Set(),grades=new Map([[1024,11.05],[1056,12],[1088,12.8],
+  [1120,14],[1152,15.5],[1184,19.6],[1216,22.5]]);
+for(let i=0;i<p.count;i++){
+  if(tile.getX(i)!==1)continue;
+  const z=p.getZ(i);
+  if(p.getX(i)===1024&&z>=128&&z<=384){
+    close(p.getY(i),world.altitude(1024,z),.001);
+    seams.add(z)
+  }
+}
+for(let z=128;z<=384;z+=2)assert(seams.has(z),'missing State Street edge at '+z);
+const ray=new T.Raycaster();
+ray.ray.direction.set(0,-1,0);
+for(const [x,y] of grades){
+  const z=249.9+(x-1024)*.026;
+  ray.ray.origin.set(x,60,z);
+  // Only ground and hills. The shader substitutes the streamed
+  // buildings for the skyline boxes when standing in this district.
+  const hits=ray.intersectObject(horizon,false).filter(hit=>tile.getX(hit.face.a)<1.5);
+  assert(hits.length,'no ground east of State Street at '+x);
+  close(hits[0].point.y,y,.48);
+  assert.equal(tile.getX(hits[0].face.a),1,'hill occludes square at '+x)
+}
+for(const id of [359839962,314912398,655263773,245018511,314912396]){
+  const front=world.buildings.find(b=>b[0]===id);
+  assert(front[3]>8.8,'buried shopfront '+id)
+}
+assert.equal(world.east.east,874);
 
 // The moving, concentric lake mesh is continuous and faces upward.
 const surface=water.geometry,pos=surface.attributes.position,indices=surface.index.array;

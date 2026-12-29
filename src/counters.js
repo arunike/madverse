@@ -25,8 +25,8 @@ function labelFor(item){
 }
 
 export class Counters{
-  constructor({game,state,bag,persist,popup,dismiss,travel,atlas,target,toast}){
-    Object.assign(this,{game,state,bag,persist,popup,dismiss,travel,atlas,target,toast});
+  constructor({game,state,bag,catchUp,persist,popup,dismiss,travel,atlas,target,toast}){
+    Object.assign(this,{game,state,bag,catchUp,persist,popup,dismiss,travel,atlas,target,toast});
     this.hud=document.querySelector('#hud');
     this.trigger=document.createElement('button');
     this.trigger.className='market-visit glass';
@@ -66,6 +66,7 @@ export class Counters{
     }
   }
   show(place=this.here,bagOnly=false){
+    this.catchUp();
     this.place=place||null;
     this.tab=bagOnly?'bag':place?'menu':'browse';
     this.pending=null;this.receipt=null;this.message='';
@@ -76,6 +77,8 @@ export class Counters{
     if(!this.open)return;
     const shell=this.panel.querySelector('#market'),place=this.place;
     const {bag,tab}=this;
+    // The beer waiting for a 21+ answer may be gone.
+    if(!bag.left(this.pending))this.pending=null;
     const current=shell.querySelector('.market-scroll')?.scrollTop||0;
     const buttons=`<div class="market-tabs">
       ${button('browse','Nearby','MapPin',15,`aria-pressed="${tab==='browse'}"`)}
@@ -161,7 +164,9 @@ export class Counters{
     const visit=button('dismiss','Keep exploring','ArrowRight');
     const topUp=button('allowance','Refill to $65 for free','Wallet',16);
     const notice=`<div class="market-status" role="status">${this.message||''}</div>`;
-    const confirm=`<label class="market-confirm"><input type="checkbox" data-adult> My character is 21 or older</label>`;
+    // Another tab can redraw this page. A ticked box stays ticked.
+    const ticked=this.panel.querySelector('[data-adult]:checked')?'checked':'';
+    const confirm=`<label class="market-confirm"><input type="checkbox" data-adult ${ticked}> My character is 21 or older</label>`;
     let line='',actions='';
     const big=(op,title,i='')=>button(op,title,i,17,'class="market-primary"');
     if(tab==='browse'){
@@ -209,6 +214,7 @@ export class Counters{
     order.clear();this.persist();this.tab='receipt';this.draw(true)
   }
   act(b){
+    this.catchUp();
     const op=b.dataset.buy;
     this.message='';
     const key=b.closest('[data-product]')?.dataset.product;
@@ -220,12 +226,9 @@ export class Counters{
         const order=this.order,was=order.get(key)||0,n=was+(op==='more'?1:-1);
         if(n<0||n>9||n>1&&product.item.type==='goods')return;
         if(!n)order.delete(key);else order.set(key,n);
-        const had=this.panel.querySelector('[data-adult]')?.checked;
         this.draw();
         const node=this.panel.querySelector(`[data-product="${key}"]`);
         (node?.querySelector(`[data-buy="${op}"]`)||node?.querySelector('button'))?.focus({preventScroll:true});
-        const box=this.panel.querySelector('[data-adult]');
-        if(box&&had)box.checked=true;
         return
       }
       case 'pay':this.purchase();return;

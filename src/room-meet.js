@@ -1,7 +1,7 @@
 import {bridgeFloor,bridgeBlocked} from './park-bridge.js';
 import {sailingWater} from './sailing-chart.js';
 import {contains,inPolygon} from './geo.js';
-import {berthRadius,swimWater} from './water-access.js';
+import {berthRadius,swimWater,boatWater} from './water-access.js';
 import {PLACES} from './places.js';
 import {CODE,cleanCode,MODES} from './room-wire.js';
 
@@ -95,7 +95,7 @@ export function meetingPoint(world,state,friend,others=[]){
     const a=(yaw+step)*Math.PI/180,dx=Math.sin(a),dz=-Math.cos(a);
     const X=x+range*dx,Z=z+range*dz;
     if(!insideMap(world,X,Z,wet))continue;
-    if(wet?water.collideWater(X,Z,r):world.collide(X,Z,r)||bridgeBlocked(X,Z,r,y))continue;
+    if(wet?boatWater(water).collideWater(X,Z,r):world.collide(X,Z,r)||bridgeBlocked(X,Z,r,y))continue;
     if(others.some(p=>p&&!p.interior&&Math.hypot(p.x-X,p.z-Z)<(wet?4:1.3)))continue;
     const ground=wet?0:bridgeFloor(X,Z,world.floor(X,Z),y);
     if(!Number.isFinite(ground)||Math.abs(ground-y)>1.46)continue;

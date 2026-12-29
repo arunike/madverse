@@ -15,12 +15,26 @@ const counters=[
 // Library glazing keeps its plain GLASS id for collision and the
 // ray pass. Select the eight panes by position in the near shader.
 const library=[37749300,'library',-104.405,39.47];
-const nearby=[...counters,library];
+// The Gilman corner is over two loading radii from both bars and
+// the nearest galley. Give each side of the shared party wall its
+// own image using the two existing sampler slots.
+const displays=[
+  [102291497,'cream',568.03,229.92,7.54,1.64,6.74,.28],
+  [102291497,'cookies',579.72,229.97,7.53,1.34,3.94,.28],
+  [102376949,'outfitter',261.80,243.62,3.59,1.97,13.14,.32]
+];
+const nearby=[...counters,library,...displays];
 const byId=new Map();
 for(const [i,item] of counters.entries()){
   const [id]=item;
   if(!byId.has(id))byId.set(id,[]);
   byId.get(id).push({item,tag:(i+1)/16})
+}
+// Negative fractions keep the service-counter indices stable.
+for(const [i,item] of displays.entries()){
+  const [id]=item;
+  if(!byId.has(id))byId.set(id,[]);
+  byId.get(id).push({item,tag:-(i+1)/16})
 }
 
 // Like the masonry profiles the variant occupies a fraction of the
@@ -47,16 +61,16 @@ export function markWindows(m,id,start){
   }
 }
 
-// Nearby shops can share a street with a tavern. The kitchen, galley
-// and library are each more than two loading radii apart. Keep their
-// images lazy and cached, but bind only the current one for drawing.
+// Keep one slot for bars or cookies and the other for the nearest
+// other display. Two blocks overlap while prefetching. The outfitter
+// and the galley are 100 m apart, so fade them out before the midpoint.
 // WebGL 2 guarantees just 16 fragment texture units for the entire facade.
-const plates={kitchen:1,galley:2,library:3};
+const plates={kitchen:1,galley:2,library:3,cream:4,outfitter:5};
 const radius=86;
 export function counterMaps(light){
   if(light.counterMaps)return light.counterMaps;
   const maps={};
-  for(const name of ['kitchen','tavern','galley','library']){
+  for(const name of ['tavern','cookies',...Object.keys(plates)]){
     const t=new T.Texture();
     t.name='Street window · '+name;
     t.wrapS=T.MirroredRepeatWrapping;
@@ -64,8 +78,10 @@ export function counterMaps(light){
     maps[name+'Map']={value:t};
     maps[name+'Ready']={value:0}
   }
+  maps.sideMap={value:maps.tavernMap.value};
   maps.bayMap={value:maps.kitchenMap.value};
   maps.bayPlate={value:0};
+  maps.bakery={value:0};
   return light.counterMaps=maps
 }
 function loadWindow(maps,name){
@@ -90,23 +106,33 @@ function loadWindow(maps,name){
 export function visitWindows(light,x,z){
   if(typeof Image==='undefined')return;
   const maps=counterMaps(light);
+  maps.sideMap.value=maps.tavernMap.value;
+  maps.bakery.value=maps.bayPlate.value=0;
+  let best=Infinity;
   for(const [,name,cx,cz] of nearby){
-    if((cx-x)**2+(cz-z)**2>radius**2)continue;
+    const d=(cx-x)**2+(cz-z)**2;
+    if(d>radius**2)continue;
     // Bind at visit time, never on decode. A late image from an earlier
     // visit updates its own texture without replacing the current plate.
-    if(name!=='tavern'){
+    if(name==='cookies'){
+      maps.sideMap.value=maps.cookiesMap.value;
+      maps.bakery.value=1
+    }else if(name!=='tavern'&&d<best){
+      best=d;
       maps.bayMap.value=maps[name+'Map'].value;
       maps.bayPlate.value=plates[name]
     }
     if(maps[name+'Ready'].value===0)loadWindow(maps,name)
   }
 }
+const shopOrigin=([,,x,z,y])=>'vec3('+[x,y,z].map(a=>a.toFixed(3)).join(',')+')';
 const lookup=counters.map(([,name,x,z,y,d],i)=>
   '  '+(i?'else ':'')+'if(k<'+(i+1.5)+') {center=vec3('+[x,y,z].map(a=>a.toFixed(3)).join(',')+');depth='+d.toFixed(3)+';bar='+(name==='tavern')+';galley='+(name==='galley')+';}'
 ).join('\n');
 
 export const counterShader=`
-uniform sampler2D tavernMap,bayMap;
+uniform sampler2D sideMap,bayMap;
+uniform float cookiesReady,creamReady,outfitterReady,bakery;
 uniform float bayPlate;
 uniform float tavernReady,kitchenReady,galleyReady,libraryReady;
 // View through the two door banks using an unoccupied render of the
@@ -128,6 +154,34 @@ vec3 vestibuleGlass(vec3 room,vec3 n,vec3 V){
   float blend=1.-smoothstep(29.,49.,distance(cameraPosition,vP));
   return mix(room,wall*.78,blend);
 }
+// Project each level 8.5 m by 3.4 m elevation on a straight plane.
+// Warping the depth by height bends the columns when seen obliquely.
+vec3 displayWindow(vec3 ordinary,vec3 n,vec3 V,float k){
+  bool shirts=k< -2.5,cookies=k< -1.5&&!shirts;
+  if(shirts?(outfitterReady<.5||bayPlate!=${plates.outfitter}.):
+    cookies?(cookiesReady<.5||bakery<.5):(creamReady<.5||bayPlate!=${plates.cream}.))return ordinary;
+  vec3 center=shirts?${shopOrigin(displays[2])}:cookies?${shopOrigin(displays[1])}:${shopOrigin(displays[0])};
+  vec2 axis=vec2(n.z,-n.x);
+  vec2 pos=vec2(dot(vP.xz-center.xz,axis),vP.y-center.y);
+  vec2 slope=-vec2(dot(V.xz,axis),V.y)/max(.153,abs(dot(V,n)));
+  float depth=shirts?${displays[2][5]}:cookies?${displays[1][5]}:${displays[0][5]};
+  vec2 hit=pos+slope*depth;
+  // Three bays facing State. The brick piers hide the transitions
+  // between sections. Offset the hangers behind each set of plinths.
+  if(shirts){
+    float bay=floor((pos.x+4.30)/8.60);
+    hit.x=(hit.x-bay*8.60)*(.84+.09*bay)+bay*1.18;
+    if(bay>.5)hit.x=-hit.x;
+  }else hit.x*=cookies?.988:.782;
+  vec2 st=hit/vec2(8.5,3.4)+vec2(.5,0.);
+  vec3 picture=cookies?texture2D(sideMap,st).rgb:texture2D(bayMap,st).rgb;
+  float ceiling=smoothstep(3.33,3.42,hit.y);
+  float floorMix=1.-smoothstep(.0,.12,hit.y);
+  picture=mix(picture,vec3(.31,.274,.247),ceiling);
+  picture=mix(picture,vec3(.15,.133,.121),floorMix);
+  float fade=(1.-smoothstep(24.,shirts?36.:48.,distance(cameraPosition,vP)))*smoothstep(.08,.32,abs(dot(n,V)));
+  return mix(ordinary,picture*(shirts?.92:cookies?.906:.849),fade);
+}
 // Project the view through the window onto a back wall and a closer
 // ledge. Cut the view off on the floor and ceiling before hitting that
 // wall. The reflection and refraction pass uses the regular bent pane.
@@ -135,13 +189,13 @@ vec3 serviceBay(vec3 ordinary,vec3 n,vec3 V,float k){
   vec3 center=vec3(0.);float depth=4.;bool bar=false,galley=false;
 ${lookup}
   float strength=bar?tavernReady:galley?galleyReady:kitchenReady;
-  if(strength<.5||(!bar&&bayPlate!=(galley?${plates.galley}.:${plates.kitchen}.)))return ordinary;
+  if(strength<.5||(bar?bakery>.5:bayPlate!=(galley?${plates.galley}.:${plates.kitchen}.)))return ordinary;
   vec2 axis=vec2(n.z,-n.x);
   vec2 pos=vec2(dot(vP.xz-center.xz,axis),vP.y-center.y);
   vec2 slope=-vec2(dot(V.xz,axis),V.y)/max(.142,abs(dot(V,n)));
   vec2 hit=pos+slope*depth;
   vec2 st=hit/vec2(8.5,3.4)+vec2(.5,0.);
-  vec3 wall=bar?texture2D(tavernMap,st).rgb:texture2D(bayMap,st).rgb;
+  vec3 wall=bar?texture2D(sideMap,st).rgb:texture2D(bayMap,st).rgb;
   float ceiling=smoothstep(3.36,3.465,hit.y),floorMask=1.-smoothstep(-.05,.046,hit.y);
   vec3 paint=bar?vec3(.209,.129,.076):vec3(.328,.297,.256);
   float distanceToCeiling=(3.4-pos.y)/max(.002,slope.y);

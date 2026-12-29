@@ -1,17 +1,67 @@
 // N Henry, State and W Johnson. Keep the original raster extents intact
 // for the lake, sky probes and baked shoreline. Only land travel gets a spur.
 import patch from './henry.json' with {type:'json'};
+import {closest,dist} from './geo.js';
 
 export const district={north:128,south:384,east:874};
 export const terrain={west:768,east:1024,north:0,south:512};
+
+// OpenStreetMap has nine trunks, a lamp and a bus stop of W Johnson on or
+// inside its curbs. The city's tree survey has the trunks right behind them.
+function clearCurbs({roads,trees,props}){
+  const streets=roads.filter(r=>r[0]===1);
+  const setBack=(o,i,r)=>{
+    for(const [,width,,,p] of streets){
+      const {x,z,dist}=closest(p,o[i],o[i+1]),d=width*.5+.3+r;
+      if(dist>=d)continue;
+      o[i]=x+(o[i]-x)*d/dist;o[i+1]=z+(o[i+1]-z)*d/dist
+    }
+  };
+  for(const t of trees)setBack(t,0,.08+t[2]*.012);
+  // Signals and stops are points on the center line. Street finds their curb.
+  for(const p of props)if(p[0]!=='traffic_signals'&&p[0]!=='stop')setBack(p,1,.1)
+}
+
+// Two crosswalks at N Carroll end inside the wider street. Move both ends of
+// each alike, because crossings.js finds its paint by the midpoint.
+function reachCurbs({roads}){
+  const streets=roads.filter(r=>r[0]===1&&r[1]>7);
+  for(const [kind,,,,p] of roads)if(kind===5){
+    const n=p.length-2,length=dist(p[0],p[1],p[n],p[n+1]);
+    let short=0;
+    for(const [,width,,,q] of streets)for(const i of [0,n])
+      short=Math.max(short,width*.5+.3-closest(q,p[i],p[i+1]).dist);
+    const x=(p[n]-p[0])*short/length,z=(p[n+1]-p[1])*short/length;
+    p[0]-=x;p[1]-=z;p[n]+=x;p[n+1]+=z
+  }
+}
+
+// The walks and shop paths of W Johnson end a stride behind its curb. None
+// of them reaches the street, so none of them opens the curb.
+function behindCurb({roads}){
+  const streets=roads.filter(r=>r[3]==='West Johnson Street'&&r[1]>7);
+  return new Set(roads.filter(([kind,,,,p])=>{
+    if(kind!==0)return false;
+    let gap=Infinity;
+    for(let i=2;i<p.length;i+=2)for(let f=0;f<=1;f+=.05){
+      const x=p[i-2]+(p[i]-p[i-2])*f,z=p[i-1]+(p[i+1]-p[i-1])*f;
+      for(const r of streets)gap=Math.min(gap,closest(r[4],x,z).dist-r[1]*.5)
+    }
+    return gap>.6&&gap<1.4
+  }).map(r=>r[4]))
+}
 
 export function addHenry(w){
   if(w.bounds[2]!==terrain.west||!w.buildings.some(b=>b[0]===880849781))return;
   w.east=district;
   // A canopy return falls inside the roof of the State Street bus shelter.
   w.trees=w.trees.filter(([x,z,h])=>x!==719||z!==238||h!==6.4);
+  const block=structuredClone(patch);
+  clearCurbs(block);
+  reachCurbs(block);
+  w.behindCurb=behindCurb(block);
   for(const key of ['roads','areas','trees','props'])
-    w[key]=w[key].concat(structuredClone(patch[key]));
+    w[key]=w[key].concat(block[key]);
   // Fill both sidewalk strips between the centerline pavement and
   // the building fronts, including the triangular corner on Henry.
   for(const p of [
@@ -38,6 +88,7 @@ export function buildHenryHeight(w){
       field[j*cols+i]=y(c)*(1-f)+y(c+1)*f+.45+(delta-.45)*Math.max(0,1-i/16);
     }
   }
+  gradeFronts(w.buildings,field);
   return field
 }
 
@@ -46,6 +97,53 @@ export function henryHeight(h,x,z){
   const f=u-i,g=v-j,n=j*129+i;
   return f+g<=1?h[n]*(1-f-g)+h[n+1]*f+h[n+129]*g:
     h[n+130]*(f+g-1)+h[n+1]*(1-g)+h[n+129]*(1-f)
+}
+
+// The 2 m walking grid ends at x=1024. Beyond that point a clamped
+// elevation was burying shop windows by a full storey. Use a separate
+// visual grade for State Street, without extending the playable area.
+// USGS 3DEP transects [z, y1056, y1088, ..., y1280] relative to Mendota.
+// The first column, x=1024, comes from the actual Henry tile edge.
+const transects=[
+  [180,13.1,14.2,14.9,15.7,16.5,17.4,19.8,21.6],
+  [218,12.4,13.5,14.5,15.1,17.2,20.7,22.4,22.7],
+  [250,12,12.8,14,15.5,19.6,22.5,22.6,22.7],
+  [262,11.6,12.6,14,15.8,20,22.6,22.6,22.7],
+  [288,11.3,12.5,14.3,15.4,18.7,21.9,22.5,22.7],
+  [330,10.9,12.4,13.2,16.7,17.7,19.5,21.5,22.6]
+];
+export function squareGrade(field,x,z){
+  if(x<=1024)return henryHeight(field,x,z);
+  const col=(x-1024)/32,i=Math.min(7,Math.floor(col)),u=col-i;
+  let j=1;
+  while(j<transects.length-1&&z>transects[j][0])j++;
+  const a=transects[j-1],b=transects[j],v=Math.max(0,Math.min(1,(z-a[0])/(b[0]-a[0])));
+  const height=k=>k===0?henryHeight(field,1024,z):a[k]*(1-v)+b[k]*v;
+  return height(i)*(1-u)+height(i+1)*u
+}
+
+// Only the ungraded parcels fronting State beyond the station. Keep
+// Overture and the other authored landmarks on their own foundations.
+const raisedFronts=new Set([
+  359839966,102371335,359839960,359839961,359839962,314912398,
+  655265219,655263773,655265218,655263775,655263774,245018511,655263772,
+  655263771,245018513,314912397,245018514,314912396,245018512,305446413
+]);
+// The trim and door thresholds sample each bay separately. Their
+// world-floor query clamps to campus terrain beyond the last tile.
+export function frontageGrade(w,id,x,z){
+  return x>terrain.east&&w.east&&raisedFronts.has(id)?squareGrade(w.henryField,x,z):w.floor(x,z)
+}
+function gradeFronts(buildings,field){
+  for(const b of buildings)if(raisedFronts.has(b[0])){
+    const ring=b[6][0];
+    let nearest=Infinity,base;
+    for(let i=0;i<ring.length;i+=2){
+      const x=ring[i],z=ring[i+1],distance=Math.abs(z-249.9-(x-1024)*.026);
+      if(distance<nearest){nearest=distance;base=squareGrade(field,x,z)}
+    }
+    b[3]=base-.16;
+  }
 }
 
 export function henryFixtures(w){

@@ -12,7 +12,8 @@ const out=process.env.OUT||'../scratch',screens=!!process.env.CAPTURE;
 if(screens)mkdirSync(out,{recursive:true});
 const sizes=[[1366,768],[1440,900],[1101,760],[991,661],[872,621],[751,571],[812,1120],
   [390,844],[375,667],[320,568],[360,740],[430,932],[844,390],[740,360],[667,375],[568,320],
-  [786,768],[466,548],[412,915],[540,720],[915,412],[1024,600],[340,667],[365,710],[370,812],[420,870],[480,370],[512,330],[665,330],[666,330],[755,335]];
+  [786,768],[466,548],[412,915],[540,720],[915,412],[1024,600],[340,667],[365,710],[370,812],[420,870],[480,370],[512,330],[665,330],[666,330],[755,335],
+  [751,500],[812,375],[900,500],[932,430],[950,480],[990,500]];
 const bad=[],errors=[],race=process.env.RACE==='1';
 try{
   for(const touch of [false,true]){
@@ -96,9 +97,18 @@ try{
             if(b.width+1<button.scrollWidth||r.left<b.left||r.right>b.right||
               document.elementFromPoint(r.x+r.width*.5,r.y+r.height*.5)?.closest('button')!==button)
               issues.push(kind+' status clips '+[b.width,button.scrollWidth].join('/'));
-            for(const sel of ['#map-thumb','#tools','#stick','#sail-panel','.location','#compass'])
+            for(const sel of ['#map-thumb','#tools','#stick','#sail-panel','.location','#compass','#drone-button'])
               if(overlaps(b,box(sel)))issues.push(kind+' status overlaps '+sel)
           }
+        }
+        // The bar of a plain route, also where a race status was just shown.
+        // On an upright phone a long name still reaches the drone button.
+        if(height<=500&&width>height){
+          const racing=get('#nav').classList.replace('racing','route'),status=get('#race-status');
+          if(racing)status.hidden=true;
+          for(const sel of ['#drone-button','#sail-panel','#map-thumb','#tools'])
+            if(!box(sel).width||overlaps(box('#nav'),box(sel)))issues.push('route bar meets '+sel);
+          if(racing){get('#nav').classList.replace('route','racing');status.hidden=false}
         }
         const frame=box('#sail-panel');
         for(const el of document.querySelectorAll('#sail-panel button,#sail-panel input,#sail-point,#sail-depth,#wind-reading')){

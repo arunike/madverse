@@ -2,6 +2,9 @@
 import {strict as assert} from 'node:assert';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
+import * as T from 'three';
+import {Batch} from '../src/mesh.js';
+import {building} from '../src/architecture.js';
 import {Campus} from '../src/geo.js';
 import {Drone,CEILING} from '../src/drone.js';
 
@@ -122,3 +125,68 @@ console.log('Drone return: clears roofs, reaches the visitor, can be taken over'
   assert.equal(notices.length,2,'a new flight warns again')
 }
 console.log('Drone edge: warns at the edge of the map');
+
+// Descend onto real ridges and fly from low wings towards the tower.
+// Use the meshes themselves as the reference, not the packed heights.
+{
+  const {player,drone}=pilot(...terrace);
+  const ray=new T.Raycaster(),material=new T.MeshBasicMaterial({side:T.DoubleSide});
+  for(const [id,x,z,low] of [
+    [153060483,-165.43,435.2,[-180.5,452.7,90]], // Grainger's Brooks wing
+    [153640727,-296.2,504.54,[-281,485,180]],    // Grand Central
+    [101606150,174,304,[186,315,270]],          // Extension
+    [37516017,-1260.26,241.35],                 // Stock Pavilion
+    [153630414,262,598],                        // Witte
+    [153640720,-245,566]                        // Educational Sciences
+  ]){
+    const b=world.buildings.find(o=>o[0]===id);
+    let high=-Infinity,wing=-Infinity;
+    for(let lod=0;lod<3;lod++){
+      const batch=new Batch();
+      building(batch,b,world,lod);
+      const mesh=batch.mesh(material),p=batch.pos;
+      for(let i=0;i<p.length;i+=3){
+        assert(drone.roof(p[i],p[i+2])>=p[i+1]-.001,'roof vertex '+[id,lod,p[i],p[i+2]])
+      }
+      const surface=(u,v)=>{
+        ray.set(new T.Vector3(u,150,v),new T.Vector3(0,-1,0));
+        return ray.intersectObject(mesh,false)[0]?.point.y??-Infinity
+      };
+      high=Math.max(high,surface(x,z));
+      if(low)wing=Math.max(wing,surface(low[0],low[1]));
+      mesh.geometry.dispose()
+    }
+    assert(high>b[3]+b[4]+2.4,'check an actual raised roof '+id);
+    drone.rest();Object.assign(drone,{x,z,y:high+9,flying:true});
+    player.keys.add('KeyQ');fly(drone,2);player.keys.clear();
+    assert(drone.y>=high+2.399&&drone.y<high+3.6,'descending '+id);
+    if(!low)continue;
+    const [u,v,yaw]=low;
+    assert(Number.isFinite(wing)&&wing<b[3]+b[4]-8);
+    assert(drone.roof(u,v)>=wing-.001&&drone.roof(u,v)<wing+.4,'low wing '+id);
+    drone.rest();Object.assign(drone,{x:u,z:v,yaw,y:wing+3});
+    player.keys.add('KeyW').add('ShiftLeft');
+    fly(drone,1,()=>assert(drone.y>=drone.roof(drone.x,drone.z)+2.399));
+    player.keys.clear();
+    const moved=Math.hypot(drone.x-u,drone.z-v);
+    assert(moved>1.5&&moved<6,'fly over the wing and stop at the high wall '+id)
+  }
+  material.dispose()
+}
+
+// Return over the lantern spire, Luther's pinnacles and Grand Central.
+// The last pilot is right beside the wall, less than a metre away.
+for(const [x,z,a,b,yaw,peak] of [
+  [-209,445.85,-32,445.85,270,39.76],[-293.5,404,-293.5,480,0,47.54],
+  [-296.2,477,-296.2,541,0,53.51],[-312,479.02,-312,480,0,18.99]
+]){
+  const {drone}=pilot(a,b,yaw);
+  Object.assign(drone,{x,z,y:drone.lowest(x,z),flying:true});
+  drone.returnHome();
+  assert(drone.homing.cruise>=peak+2.399);
+  while(!drone.homing.done){
+    drone.tick(.021);
+    assert(drone.y>=drone.roof(drone.x,drone.z)+2.399,'return '+[drone.x,drone.y,drone.z])
+  }
+}
+console.log('Drone roofs: three mesh levels, low wings and return flights pass');

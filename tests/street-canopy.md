@@ -1,0 +1,17 @@
+# Street-tree clearance
+
+[State Street, October 10, 2025](https://api.panoramax.xyz/#focus=pic&pic=bc9e5a44-92ca-4971-a431-531497214279) and [a second angle](https://api.panoramax.xyz/#focus=pic&pic=a6c36289-7fe5-44b0-b157-648298b3343a) show the slender curb tree outside Insomnia Cookies. From across the street, its foliage overlaps the purple awning and the lower glazing is visible past the trunk. The City of Madison's [Small Tree Pruning guidance](https://www.cityofmadison.com/streets/urban-forestry/pruning-work-map) describes how crews manage young trees' temporary lower branches beside streets and sidewalks.
+
+On [Langdon, October 20, 2025](https://api.panoramax.xyz/#focus=pic&pic=4b49156c-27f8-496d-bf7b-99125b400f97), young curb trees leave the walking route open beside the library. On [North Park, October 26, 2025](https://api.panoramax.xyz/#focus=pic&pic=678d799d-0386-4ed1-a1d3-5c04d0efb9b2), the sidewalk runs between a narrow planting strip and the retaining wall. At [Observatory Drive, November 7, 2025](https://api.panoramax.xyz/#focus=pic&pic=787af63b-c9fb-496b-b181-c4eff49d1279), low autumn leaves hang over the grass beside a clear concrete walk.
+
+For a headroom reference, the U.S. Access Board's [pedestrian clearance guideline R402.4](https://www.access-board.gov/prowag/supplemental.html#r4024-vertical-clearance) gives 80 inches (2.03 m). The regression test checks that height at selected walking positions. The game aims for a lower leaf edge around 2.2 m to leave room for sway and changes in slope. Low forks and buds are staggered around 2.5–2.75 m so leaves can dip below their attachments. These branch heights are visual estimates. We have no survey of individual branches.
+
+For young broadleaves 4–6 m tall, use the higher of the planting pit and nearby sidewalk grades. A sidewalk here means a mapped walk at least 1.25 m wide with its edge within 1.8 m of the trunk and a named street edge within 6 m. The [State Street pedestrian mall](roadside-references.md#state-street-east-of-north-lake-street) has broad paved sidewalks and taller overhanging trees, so include the full mall and trees 4–11 m tall there. These distances and height bands are modeling estimates. The Howard Temin Lakeshore Path retains its separate treatment.
+
+Run `node tests/street-canopy.mjs` to check folded sprays and individual blades over 13 standing positions, including the [seven trees along Babcock Drive](deluca.md). On State, try (579.59, 235.88) facing north from the curb or (737.5, 251.69) looking west along the sidewalk. On Langdon, walk west through (140.07, 138.46). The walking eye is 1.71 m over the pavement.
+
+## Middleton Building
+
+The [west wall](https://www.openstreetmap.org/way/38855412) is 5.8 m east of a mature tree. The [2017 USGS Dane County lidar](https://usgs-lidar-public.s3.amazonaws.com/WI_DaneCo_2017/ept.json) puts the high vegetation return within 0.4 m of the in-game trunk, about 16 m above local ground. Keep the trunk and height. The eastward branches and their clearance are estimates. The model shortens three boughs, allowing space for finer twigs and leaves to grow toward the brick.
+
+From the [south walk](https://www.openstreetmap.org/way/1289164184), look north along the wall. From above, check the southwest quarter of the flat roof. The same test checks the entire near and middle meshes, including compact geometry and live leaf positions at both ends of a fade, leaving 0.10 m for wind.

@@ -4,7 +4,13 @@ import {ROOM_SIZE} from './room-wire.js';
 // On a direct room link the outdoor shadow maps have never been drawn.
 // Omit their samplers at compilation, including on the first frame.
 export function indoorVisitor(actor){
-  if(actor.visitor)actor.visitor.shader.defines.INDOOR_VISITOR=1;
+  if(actor.visitor){
+    const {defines,uniforms}=actor.visitor.shader;
+    defines.INDOOR_VISITOR=1;
+    // The backpack is hidden, and so are the strap's shadow and the hand on it.
+    uniforms.gear.value.y=0
+  }
+  if(actor.walk)actor.walk.grip=0;
   if(actor.props)actor.props.visible=false
 }
 

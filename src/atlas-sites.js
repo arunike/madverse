@@ -187,6 +187,7 @@ export class SiteLayer {
     const spot=p&&anchor(p,'#b51f31');
     if (spot) {
       const b=this.button(p.id,p,true);
+      b.classList.remove('compact');
       const width=ctx.measureText(b.lastChild.textContent).width+5;
       this.position(b,spot.x,spot.y,width,mobile?28:34,available,occupied);
     }

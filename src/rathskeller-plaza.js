@@ -12,7 +12,7 @@ import {table} from './terrace-seats.js';
 import {identity} from './foliage.js';
 import {treetop} from './treeline.js';
 import {grow} from './arbor.js';
-import {sailing} from './rathskeller-horizon.js';
+import {docks,sailing} from './rathskeller-horizon.js';
 import {park,balcony} from './rathskeller-park.js';
 
 function buildings(b,w){
@@ -179,6 +179,14 @@ export function promenade(group,world,solids,compact){
   };
   const b=new Batch(),shell=new Batch(),green=new Batch();
   const sets=world?.terraceSeats||substituteTables(w);
+  // The shared shore lies between the summer and autumn docks, as at College
+  // Library. A change in Settings only shifts the draw range.
+  const seasons=world?.otherPiers&&world.mooredPier&&world.octoberPier&&world.swimPier;
+  if(seasons){
+    docks(b,[world.mooredPier,world.swimPier]);
+    w.piers=world.otherPiers
+  }
+  const start=b.idx.length;
   courtyard(b,w);pavilion(b,w);sailing(b,w);
   if(world)park(b,world,compact);
   buildings(shell,w);
@@ -199,9 +207,20 @@ export function promenade(group,world,solids,compact){
   }
   pots(b);
   const trees=grove(green,b,w,compact);
+  const end=b.idx.length;
+  if(seasons)docks(b,[world.octoberPier]);
   const terrace=b.mesh(solids,false),buildingsMesh=shell.mesh(solids,false);
   terrace.name='Promenade and U-shaped seating stairs';
   buildingsMesh.name='Union and Armory exterior elevations';
   group.add(terrace,buildingsMesh);
-  return {green,sets,trees}
+  let summer;
+  function syncPiers(){
+    if(!seasons||summer===!!world.summerPiers)return;
+    summer=!!world.summerPiers;
+    const {geometry}=terrace;
+    if(summer)geometry.setDrawRange(0,end);
+    else geometry.setDrawRange(start,geometry.index.count-start)
+  }
+  syncPiers();
+  return {green,sets,trees,syncPiers}
 }

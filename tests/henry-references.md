@@ -35,9 +35,26 @@ curl -fsSL 'https://s3.amazonaws.com/elevation-tiles-prod/geotiff/14/4123/6015.t
 python3 scripts/henry.py "$work/block.json" "$work/tile.tif"
 ```
 
-The script clips the new data to x = 768–1024 and z = 0–512. It snaps endpoints within 35 cm of the campus street ends and writes `src/henry.json` and the identical compressed download `public/world/henry.gz`. This revision has 300 road and path segments, 94 surface areas, 187 tree positions and 82 fixtures. Of the 31 crossings, 16 have the parallel line treatment. Road widths, tree heights and the concrete aprons at the corner are estimates.
+The script clips the new data to x = 768–1024 and z = 0–512. It snaps endpoints within 35 cm of the campus street ends and writes `src/henry.json` and the identical compressed download `public/world/henry.gz`. This revision has 300 road and path segments, 94 surface areas, 187 tree positions and 82 fixtures. Of the 31 crossings, 16 have the parallel line treatment. Tree heights and the concrete aprons at the corner are estimates.
 
 The 33 × 65 elevation samples are decimetres above lake level, spaced 8 m apart. The runtime interpolates to 2 m triangles, matches each survey edge vertex at x = 768 and blends over 32 m toward a 0.45 m local datum correction. The worker uses the same height field. Lighting beyond the original grid uses the existing edge samples. The player boundary extends from x = 618 to 874 only between z = 128 and 384, leaving a buffer on all three sides. Water travel retains its previous bounds.
+
+## Street widths
+
+Main streets follow the lane rule of `scripts/compile.py`, so a street that crosses x = 768 has the same width on both sides. `lanes` comes from OpenStreetMap. The city's [pavement records](https://maps.cityofmadison.com/arcgis/rest/services/Public/OPEN_DATA_ENGR/MapServer/1) and [curb lines](https://maps.cityofmadison.com/arcgis/rest/services/Public/OPEN_DATA_ENGR/MapServer/9) were read on 2026-12-28 as a second source.
+
+| Street in the block | Lanes | Width here | City pavement |
+| --- | --- | --- | --- |
+| [W Johnson, east of N Henry](https://www.openstreetmap.org/way/62376814) | 4 | 12.3 m | 40 ft (12.2 m), 12.26 m between the curb lines |
+| [W Dayton, N Carroll to State](https://www.openstreetmap.org/way/1314867080) | 3 | 9.9 m | 44 ft (13.4 m) |
+| [N Broom, from W Dayton](https://www.openstreetmap.org/way/451481598) | 3 | 9.9 m | 36 ft (11 m) |
+| [W Washington, last 3 m](https://www.openstreetmap.org/way/666561854) | 3 | 9.9 m | not compared |
+
+W Johnson is the one measured width. The rule would give 13.1 m, wider than the street itself. The sidewalk beside the south row of trees would shrink to 0.8 m and one street lamp would have no room. N Fairchild, W Gorham and W Johnson west of N Henry have two lanes in OpenStreetMap and stay 7 m wide.
+
+The mapped lanes are not all for driving. On W Johnson the left lane is a bicycle lane against traffic. The city's [curb rules](https://maps.cityofmadison.com/arcgis/rest/services/Public/OPEN_DATA_TE/MapServer/4) allow parking in the right one along about 100 of its 282 m, except on weekdays from 7 to 9 am and 3 to 6 pm. The rest is a bus stop or has no parking at any time. The city's pavement records list two lanes on W Johnson, two on W Dayton and three on N Broom. OpenStreetMap tags one of the three lanes of N Broom for bicycles. The game draws equal strips and no bicycle signs there.
+
+OpenStreetMap places nine trunks, a street lamp and the bus stop on the south side of W Johnson on or inside its curb. The game sets them right behind it at runtime. It also lengthens the two crosswalks at N Carroll, which end inside the wider street. The [city tree survey](https://maps.cityofmadison.com/arcgis/rest/services/Public/OPEN_DATA/MapServer/0) has the trunks 6.6–7.5 m from the center line. The game has them at 6.6 m.
 
 ## Storefronts and apartments
 
@@ -76,6 +93,16 @@ node tests/guide.mjs --all
 node tests/kayak-guide.mjs --all
 ```
 
-The Henry test checks the full State Street approach, the survey seam, eight terrain tiles, both doorway rays and 18 directed trips between Library Mall and the two doors across all three land modes. It also visits 40 named entrances from the junction in each land mode, checks the pub terrace collision and samples the station aisle.
+The Henry test checks the full State Street approach, the survey seam, eight terrain tiles, both doorway rays and 18 directed trips between Library Mall and the two doors across all three land modes. It also visits 40 named entrances from the junction in each land mode, checks the pub terrace collision and samples the station aisle. It pins the street widths and the rest of the data, compares every width across x = 768 and follows the curbs, trees and sidewalks of the wider streets.
 
 In the browser, start at Library Mall and follow State Street east. Turn left at N Henry for The Globe or right onto W Johnson for Ovation. Use the map to check the stepped boundary. The main menu, multiplayer meeting limits and interiors are separate work.
+
+## Capitol view east of the station
+
+The last streamed ground tile ends at x = 1024. The horizon continues the visible slope beyond the shops toward the west portico. The walking and flight limit stays at x = 874.
+
+- [Dane County 2024 orthophoto](https://dcimapapps.danecounty.gov/arcgisimg/rest/services/ColorOrtho3Inch2024Web/ImageServer/exportImage?bbox=-89.38774558%2C43.07378668%2C-89.38406189%2C43.07558686&bboxSR=4326&size=1050%2C700&imageSR=3857&format=jpg&f=image) shows the wide paved end of State Street, the diagonal cross streets around the lawn and the straight central path.
+- The six profiles in `src/henry.js` use the same [USGS 3DEP](https://www.usgs.gov/3d-elevation-program) one-third arc-second source as `scripts/backdrop.py`. Sample every 32 m from x = 1024 east, subtract 259.04 m and round to 0.1 m. The first column comes directly from the Henry terrain to meet the walking grid.
+- Panoramax views at the [shops](https://api.panoramax.xyz/#focus=pic&pic=b51f99f1-153d-4a8d-9b5f-a93036e0b7a9), [plaza](https://api.panoramax.xyz/#focus=pic&pic=7ee00a66-9380-41ef-8d31-3c915dbbcbe3) and [crossing](https://api.panoramax.xyz/#focus=pic&pic=62c345ea-4c13-4c4e-a1a5-3cb42c39cdb5) from October and November 2025 informed the tree spacing and lamppost silhouettes. The slope between samples, corner radii, paving, window heights, trees and fixtures are approximate. The scene omits temporary construction.
+
+See `node tests/horizon.mjs` for the 129 edge samples and overhead rays. For the street view stand on the roadway north of the eastbound shelter and look east along State Street.

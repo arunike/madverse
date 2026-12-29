@@ -1,5 +1,6 @@
 import {shade} from './mesh.js';
-import {CUT_STONE,ENAMEL,GLASS,IRON_SASH,LOUVRES} from './landmark-surfaces.js';
+import {chemistryUpper,chemistryRoof} from './district-chemistry.js';
+import {CUT_STONE,ENAMEL,IRON_SASH,LOUVRES} from './landmark-surfaces.js';
 import {elevations,blade,plantRoom} from './district-kit.js';
 
 // Research towers have narrow vertical strips of light, in contrast to
@@ -66,50 +67,6 @@ function brogden(m,a,h,n,lod){
   if(!lod)m.box(a/2,h+.081,.246,a+.47,.179,.59,0xc1b8a9,ENAMEL)
 }
 
-// Metal-clad stair shaft and deep cutouts on the new north tower.
-// Preserve the broad opaque corner when moving past the glass ribs.
-function chemistry(m,a,h,n,lod){
-  const north=m.cos<-.97&&m.z<434;
-  const east=m.sin<-.93&&m.x> -354;
-  const shaft=north?Math.min(16.4,a):east?Math.min(14.87,a):0;
-  const P=north?0:a-shaft,Q=P+shaft;
-  const frame=0xe1dfd6;
-  if(lod===2)return m.panel(a/2,h/2,0,a,h,frame,142,Math.max(1,Math.round(a/3.163)),n);
-  if(shaft){
-    m.panel((P+Q)*.5,h*.5,0,shaft,h,0xdadce1,10);
-    if(lod!==2){
-      for(let j=1;j<n;j++)m.panel((P+Q)*.5,h*j/n,.026,shaft,.104,0x858889,ENAMEL);
-      const count=Math.max(1,Math.round(shaft/5));
-      for(let i=0;i<count;i++){
-        const x=P+(i+.5)*shaft/count;
-        m.panel(x,h*.5,.033,.063,h,0x9d9f9e,ENAMEL);
-        for(let j=0;j<n;j++)m.panel(x,(j+.52)*h/n,.052,.319,h/n*.697,0x83969e,GLASS)
-      }
-    }
-  }
-  const l=north?Q:0,r=east?P:a,len=r-l;
-  if(len<=.06)return;
-  if(len<3.02){
-    m.panel((l+r)/2,h/2,.004,len,h,frame,CUT_STONE);
-    return
-  }
-  const cols=Math.max(1,Math.round(len/4.327));
-  for(let j=0;j<n;j++){
-    const step=h/n;
-    m.panel((l+r)/2,step*(j+.5),0,len,step,0xc0ccd2,IRON_SASH,cols*3,1);
-    m.panel((l+r)/2,step*(j+.071),.046,len,step*.151,frame,CUT_STONE)
-  }
-  for(let j=0;j<=cols;j++){
-    const w=j%4===0?.801:.364;
-    const x=l+len*j/cols+(j===0?w*.5:j===cols?-w*.5:0);
-    if(lod)m.panel(x,h/2,.069,w,h,frame,CUT_STONE);
-    else{
-      blade(m,x,0,h,w,.354,frame,CUT_STONE,.067);
-      m.panel(x+w*.5-.049,h/2,.436,.093,h,0xbaa991,ENAMEL)
-    }
-  }
-}
-
 const wallStyle={
   ochre:[8,1,0xffdec7,3.346],sand:[8,0,0xf3e3cf,3.739],
   cream:[9,1,0xffefd6,3.911],warm:[10,2,0xffe9d7,4.07],
@@ -166,6 +123,7 @@ function frame(m,a,h,n,finish,lod){
 
 export function upperFloors(m,b,rise,lod){
   const [id,,,y]=b;
+  let chemistryRows=0;
   for(let i=2;i<rise.length;i++){
     const [low,top,n,kind,...rings]=rise[i];
     const h=top-low;
@@ -176,18 +134,21 @@ export function upperFloors(m,b,rise,lod){
     for(const p of rings)elevations(m,p,y+low,(a,edge)=>{
       // The north curtainwall at Engineering Hall spans both roof plates.
       if(id===56997838&&i===5&&edge===2)return;
-      if(a<2.06||!n)m.panel(a/2,h/2,0,a,h,0xc9c1b3,10);
+      if(kind==='chem')chemistryUpper(m,a,h,n,lod,chemistryRows);
+      else if(a<2.06||!n)m.panel(a/2,h/2,0,a,h,0xc9c1b3,10);
       else if(id===107463295&&top===29.86)m.panel(a/2,h/2,0,a,h,0xb8d1df,IRON_SASH,Math.max(1,Math.round(a/1.7)),n*3);
       else if(kind==='rib'||kind==='redrib')ribs(m,a,h,n,lod,id,kind==='redrib');
       else if(id===153063309&&lod<2)brogden(m,a,h,n,lod);
-      else if(kind==='chem')chemistry(m,a,h,n,lod);
       else if(kind==='plant'){
         m.panel(a/2,h/2,0,a,h,0xd4b291,8);
         if(!lod&&a>7.3)m.panel(a/2,h*.743,.023,a*.787,h*.202,0x665e5b,LOUVRES)
       }else if(wallStyle[kind])bay(m,a,h,n,kind,lod);
       else frame(m,a,h,n,kind,lod)
     });
-    m.flat(rings,y+top,0xc4c1b9,10,4.13)
+    if(kind==='chem'){
+      chemistryRoof(m,rings,y+top,lod,chemistryRows);
+      chemistryRows+=n
+    }else m.flat(rings,y+top,0xc4c1b9,10,4.13)
   }
   m.at()
 }

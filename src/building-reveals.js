@@ -62,33 +62,55 @@ export function streetWindows(m,x,z,angle,length,base,top,co,tile,style,count,le
     if(R-L<.001||t-b<.001)return;
     m.quad([L,b,front],[R,b,front],[R,t,front],[L,t,front],co,tile)
   };
+  // Recesses can continue up through solid masonry, but never across
+  // an omitted pane. Keep each strip within the same 25 m limit as a
+  // soffit. The wall material uses world coordinates on both returns.
+  const stack=Math.max(1,Math.floor(25/h));
+  const omitted=(l,r,j)=>{
+    if(!door)return !j&&entry&&Math.abs(.5*(l+r-length))<dw*width*.5+Math.min(1.88,.265*length);
+    // A rising street can put the entrance on a different course.
+    const b=(j+low)*h;
+    return b<door.y+3.48&&b+dh*h>door.y-.17&&l<door.t+door.pad&&r>door.t-door.pad
+  };
   m.at(x,base,z,angle);
   let old=0;
   for(let j=0;j<rows;j++){
     const b=(j+low)*h,t=b+dh*h;
     socket(0,length,old,b);old=t;
-    let last=0;
+    // One continuous soffit for adjacent openings. The parts between
+    // lights lie inside the solid piers. End at every missing bay so
+    // there is no span across a door or a skipped section. Limit runs
+    // to a facade partition for culling and leave each pane independent.
+    let last=0,start=-1;
+    const close=()=>{
+      if(start<0)return;
+      m.quad([start,t,-depth],[last,t,-depth],[last,t,0],[start,t,0],soffit,trim);
+      start=-1
+    };
     for(let i=0;i<count;i++){
       const l=(i+left)*width,r=l+dw*width;
-      if(door){
-        // Streets climb as much as two floors along a single elevation.
-        // Keep sill ends clear even on an uphill or off-centre entrance.
-        if(b<door.y+3.48&&t>door.y-.17&&l<door.t+door.pad&&r>door.t-door.pad)continue
-      }else if(!j&&entry&&Math.abs(.5*(l+r-length))<dw*width*.5+Math.min(1.88,.265*length))continue;
+      if(omitted(l,r,j))continue;
+      if(start>=0&&(l-last>width||r-start>25))close();
+      if(start<0)start=l;
       socket(last,l,b,t);last=r;
       const far=-depth;
       // This quarter step survives interpolation and is rounded away by
       // the normal tile lookup, including the distance and shadow passes.
       m.quad([l,b,far],[r,b,far],[r,t,far],[l,t,far],co,material+.25,dw,dh,i+left,j+low);
-      m.quad([l,b,0],[l,b,far],[l,t,far],[l,t,0],wallSide,tile);
-      m.quad([r,b,far],[r,b,0],[r,t,0],[r,t,far],wallSide,tile);
-      m.quad([l,t,far],[r,t,far],[r,t,0],[l,t,0],soffit,trim);
+      if(j%stack===0||omitted(l,r,j-1)){
+        let k=j+1;
+        while(k<rows&&k%stack&&!omitted(l,r,k))k++;
+        const head=(k-1+low)*h+dh*h;
+        m.quad([l,b,0],[l,b,far],[l,head,far],[l,head,0],wallSide,tile);
+        m.quad([r,b,far],[r,b,0],[r,head,0],[r,head,far],wallSide,tile)
+      }
       const d=modern?.038:.087,skirt=modern?.064:.119;
       const L=l-(modern?.014:.079),R=r+(modern?.014:.079);
       m.quad([L,b-.018,d],[R,b-.018,d],[R,b+.006,far],[L,b+.006,far],sill,trim);
       m.quad([L,b-skirt,d],[R,b-skirt,d],[R,b-.018,d],[L,b-.018,d],sill,trim);
       if(!modern)m.quad([L,b-skirt,0],[R,b-skirt,0],[R,b-skirt,d],[L,b-skirt,d],0x685c50,trim)
     }
+    close();
     socket(last,length,b,t)
   }
   socket(0,length,old,h*rows);

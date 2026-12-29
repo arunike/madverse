@@ -4,7 +4,7 @@
 import {closest,inPolygon,random} from './geo.js';
 import {shade} from './mesh.js';
 import {ENAMEL,CUT_STONE,PAINTED_SASH,SIDING,PANELS,STREET_BRICK} from './landmark-surfaces.js';
-import {offset,railing,survey} from './street-kit.js';
+import {course,offset,railing,survey} from './street-kit.js';
 
 const white=0xece9e0,stone=0xa9a499;
 // Clapboard colors seen on Dayton, Gorham, Johnson and Bassett streets.
@@ -71,6 +71,41 @@ function pitched(m,q,y,rise,hip,wall,tint){
     }
   }
 }
+// 102332624, Langdon Street. A regular hip would bridge the missing rear
+// corner too. Connect the 13 surveyed corners to a short ridge and a
+// lower rear hip. Ridge positions and dormer dimensions are estimates.
+function langdonHip(m,p,e,y,rise,tint){
+  const low=y-.2,top=y+rise;
+  const front=[472.55,top,118.05],back=[472.6,top,115.1],wing=[469.7,y+rise*.46,109.1];
+  const ridge=[wing,wing,back,back,back,back,back,front,front,front,front,back,wing];
+  const rim=offset(p,.38),point=i=>[rim[2*i],low,rim[2*i+1]];
+  m.at();
+  for(let i=0,j=ridge.length-1;i<ridge.length;j=i++){
+    const a=point(i),b=point(j),c=ridge[j],d=ridge[i];
+    m.tri(a,b,c,tint,13,Math.hypot(a[0]-b[0],a[2]-b[2])/3,2);
+    if(c!==d)m.tri(c,d,a,tint,13,Math.hypot(c[0]-d[0],c[2]-d[2])/3,2)
+  }
+  if(m.buildingLod===2)return;
+  course(m,p,low-.19,low,.38,white,ENAMEL);
+  if(!e)return;
+  // A shallow barrel over three windows, facing the street. The back of
+  // the arch and both cheeks penetrate the slope beneath the ridge.
+  m.at(e.mx,y,e.mz,e.angle);
+  const w=1.85,z=-.65,h=1.96;
+  m.panel(0,h/2,z,w*2,h,white,ENAMEL);
+  m.panel(0,1.27,z+.03,3.24,1.05,0xcfd6da,PAINTED_SASH,3,2);
+  for(const s of [-1,1]){
+    const a=s*w,f=s>0?z:-4.8,b=s>0?-4.8:z;
+    m.quad([a,0,f],[a,0,b],[a,h,b],[a,h,f],white,SIDING)
+  }
+  const n=m.buildingLod?6:10;
+  const arch=(i,d)=>[w*Math.cos(Math.PI*i/n),h+.98*Math.sin(Math.PI*i/n),d];
+  for(let i=0;i<n;i++){
+    m.tri([0,h,z],arch(i,z),arch(i+1,z),white,SIDING);
+    m.quad(arch(i,z),arch(i,-4.8),arch(i+1,-4.8),arch(i+1,z),tint,13,1.4,.2)
+  }
+  m.panel(0,h,z+.05,w*2+.18,.14,white,ENAMEL)
+}
 function dormer(m,q,y,rise,side,wall,tint,small){
   // A shed dormer breaking through one slope, as long as its windows need.
   // Hipped roofs get a small one, low enough to stay below the peak.
@@ -103,13 +138,13 @@ function builtUp(w,x,z,r){
   return false
 }
 /** Front porch, one or two storeys, on the street side. */
-function porch(m,b,w,plan,two,tint,floor){
+function porch(m,b,w,plan,two,tint,floor,open){
   const e=plan.front;
   if(!e||e.len<4.6||e.street>26)return;
   // Leave the sidewalk clear, even where the lot is shallow.
-  const d=Math.min(1.85,e.path-.55);
+  const d=Math.min(open?1.22:1.85,e.path-.55);
   if(d<1.15)return;
-  const W=Math.min(e.len-.3,7.4),x=e.len/2,l=x-W/2,r=x+W/2;
+  const W=Math.min(e.len-.3,open?10.9:7.4),x=e.len/2,l=x-W/2,r=x+W/2;
   m.at(e.x,b[3],e.z,e.angle);
   for(const u of [l,x,r]){
     const [X,,Z]=m.point(u,0,d+.7);
@@ -122,23 +157,26 @@ function porch(m,b,w,plan,two,tint,floor){
     m.quad([l-.25,y,out],[r+.25,y,out],[r+.25,y+.62,0],[l-.25,y+.62,0],tint,13,W/3,.7);
     m.quad([l-.25,y-.24,out],[r+.25,y-.24,out],[r+.25,y,out],[l-.25,y,out],white,ENAMEL)
   };
-  slope(top,d+.28);
-  if(m.buildingLod===2)return;
-  m.quad([l-.25,top-.2,0],[r+.25,top-.2,0],[r+.25,top-.2,d+.28],[l-.25,top-.2,d+.28],0xc5c1b4);
-  for(const s of [-1,1]){
-    const u=s<0?l-.25:r+.25,p=[u,top-.24,0],q=[u,top-.24,d+.28],o=[u,top,d+.28],k=[u,top+.62,0];
-    if(s<0)m.quad(p,q,o,k,white,ENAMEL);else m.quad(q,p,k,o,white,ENAMEL)
+  if(!open){
+    slope(top,d+.28);
+    if(m.buildingLod===2)return;
+    m.quad([l-.25,top-.2,0],[r+.25,top-.2,0],[r+.25,top-.2,d+.28],[l-.25,top-.2,d+.28],0xc5c1b4);
+    for(const s of [-1,1]){
+      const u=s<0?l-.25:r+.25,p=[u,top-.24,0],q=[u,top-.24,d+.28],o=[u,top,d+.28],k=[u,top+.62,0];
+      if(s<0)m.quad(p,q,o,k,white,ENAMEL);else m.quad(q,p,k,o,white,ENAMEL)
+    }
   }
-  const step=W/Math.max(2,Math.round(W/2.3)),gate=x+W/2-step;
+  const step=W/Math.max(2,Math.round(W/2.3)),end=open?x:r,gate=end-step;
   for(let k=0;k<levels;k++){
     const y=deck+k*H;
     m.box(x,k?y-.1:(y+ground)/2-.2,d/2,W,k?.22:y-ground+.4,d,k?white:0xb3aea2,k?ENAMEL:CUT_STONE,3);
-    for(let u=l+.09;u<r+.01;u+=step)m.box(Math.min(u,r-.09),y+H/2,d-.1,.15,H,.15,white,ENAMEL);
-    railing(m,l,k?r:gate,y+.02,d-.08,0,'picket',white)
+    if(!open)for(let u=l+.09;u<r+.01;u+=step)m.box(Math.min(u,r-.09),y+H/2,d-.1,.15,H,.15,white,ENAMEL);
+    railing(m,l,k?r:gate,y+.02,d-.08,0,'picket',white);
+    if(open)railing(m,end,r,y+.02,d-.08,0,'picket',white)
   }
   if(!near)return;
   const n=Math.max(1,Math.round((deck-ground)/.18));
-  for(let i=0;i<n;i++)m.box((gate+r)/2,ground+(i+.5)*(deck-ground)/n-.05,d+.14+(n-1-i)*.27,step-.3,(deck-ground)/n+.1,.29,0xa8a397,CUT_STONE)
+  for(let i=0;i<n;i++)m.box((gate+end)/2,ground+(i+.5)*(deck-ground)/n-.05,d+.14+(n-1-i)*.27,step-.3,(deck-ground)/n+.1,.29,0xa8a397,CUT_STONE)
 }
 
 // At a narrow return an inward mitre can turn an edge backwards or
@@ -171,19 +209,21 @@ export function houseSpec(b,w,o={}){
   if(!q||q.w<2.2||rings.length>1)return null;
   const shed=/garage|shed/.test(kind)||q.size<50||h<3.4;
   const brick=o.brick??(mat==='brick'||!shed&&r()<.13);
-  const tint=o.tint??(brick?choose(r,[0x8a5a45,0x9c5a45,0xb18d66]):choose(r,boards)),skin=[brick?STREET_BRICK:SIDING,tint];
-  const box=q.fill>.7,flat=roof==='flat'||!box&&q.w>15;
+  const tint=o.tint??(brick?choose(r,[0x8a5a45,0x9c5a45,0xb18d66]):choose(r,boards)),skin=[o.tile??(brick?STREET_BRICK:SIDING),tint];
+  // One roof over the whole lot would float above a deep missing corner.
+  const box=q.fill>.7&&!(o.snug&&(1-q.fill)*q.size>60),flat=o.flat??(roof==='flat'||!box&&q.w>15);
   const hip=o.hip??(!shed&&r()<.3),cover=choose(r,roofs);
   let rise=flat?0:Math.min(q.w*(hip?.36:.44),h*.45,4.6);
   if(!box)rise=Math.min(rise,2.1);
   const irregular=!flat&&!box;
   const outer=irregular&&roofRing(rings[0],.35),inner=irregular&&roofRing(rings[0],-Math.min(1.7,q.w*.17));
-  const eave=flat?h:Math.max(h*.68,Math.min(h*.94,h*1.08-rise)),storeys=shed?1:Math.max(1,Math.min(n,3,Math.round((eave-.5)/2.65)));
+  const eave=flat?h:Math.max(h*.68,Math.min(h*.94,h*1.08-rise)),storeys=shed?1:Math.max(1,Math.min(n,o.floors??3,Math.round((eave-.5)/2.65)));
   const floor=(eave-.5)/storeys,frame=brick?0:white,two=storeys>1&&(o.two??r()<.38);
   const pane={sash:PAINTED_SASH,frame,r:2,trim:white},H=Math.min(1.5,floor*.56),Y=floor*.27;
   const single={p:2.9+r()*.7,w:.92,h:H,y:Y,c:1,...pane},pair={p:3.6,w:1.75,h:H,y:Y,c:2,...pane};
   const base={h:.5,wall:[CUT_STONE,stone]},door=choose(r,[0x5b3329,0x2f4a3c,0x7c2f2a,0x38485a,0xd9d4c6]);
   const side=shed?[base,{wall:skin,n:1}]:[base,{wall:skin,n:storeys,bays:r()<.5?[single]:[single,single,pair]}];
+  const langdon=!flat&&hip&&id===102332624&&rings[0].length===26;
   let front;
   if(shed)front=[base,{wall:skin,n:1,margin:.3,bays:[{p:3.1,w:2.5,h:2.15,y:-.35,c:1,sash:PANELS,glass:0xd8d5cb,frame:white}]}];
   else{
@@ -191,7 +231,12 @@ export function houseSpec(b,w,o={}){
     // On a bank the ground would cover half the door. Show a window instead.
     const e=survey(b,w).front,buried=e&&w.floor(e.mx+e.nx*.4,e.mz+e.nz*.4)-y>.8;
     const ground={h:floor,wall:skin,n:1,bays:[pair,buried?single:entry]};
-    front=storeys>1?[base,ground,{wall:skin,n:storeys-1,bays:[pair,single]}]:[base,{...ground,h:0}]
+    front=storeys>1?[base,ground,{wall:skin,n:storeys-1,bays:[pair,single]}]:[base,{...ground,h:0}];
+    // One doorway left of center, aligned with the steps on the open deck.
+    if(langdon&&storeys>1){
+      ground.bays=[single,{...entry,step:false},single,single];
+      front[2].bays=[{...pair,p:5.1,w:2.7,c:3}]
+    }
   }
   const dormers=!shed&&box&&(!hip&&rise>2.6&&q.d>8&&(o.dormer??r()<.5)||hip&&o.dormer),stack=!shed&&r()<.55,at=r()<.5?-1:1;
   return {
@@ -199,7 +244,8 @@ export function houseSpec(b,w,o={}){
     crown:flat?{type:'coping',tint:white}:{type:'none'},roof:0x8f8a83,
     extra(m,b,plan,lod,w){
       const Y=b[3]+eave,wall=[skin[1],skin[0]];
-      if(!flat&&box){
+      if(langdon)langdonHip(m,rings[0],plan.front,Y,rise,0x989ba0);
+      else if(!flat&&box){
         pitched(m,q,Y,rise,hip,wall,cover);
         if(lod<2&&dormers){dormer(m,q,Y,rise,at,wall,cover,hip);if(q.d>11||hip)dormer(m,q,Y,rise,-at,wall,cover,hip)}
       }else if(!flat){
@@ -213,11 +259,11 @@ export function houseSpec(b,w,o={}){
         }
         m.flat([i],t,cover,13,4)
       }
-      if(stack&&lod<2&&!flat&&box){
+      if(stack&&lod<2&&!flat&&box&&!langdon){
         m.at(q.x,0,q.z,q.angle);
         m.box(-at*q.w*.17,Y+rise*.88,q.d*.2,.72,rise*.24+1.7,.72,0x8a5a49,STREET_BRICK)
       }
-      if(!shed)porch(m,b,w,plan,two,cover,floor)
+      if(!shed&&o.porch!==false)porch(m,b,w,plan,two,cover,floor,langdon)
     }
   }
 }

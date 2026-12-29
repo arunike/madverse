@@ -23,7 +23,7 @@ The plan uses the same tilted axes and 2.86 m threshold elevation as `landmark-a
 
 Only the outdoor sash receives the special view of the neighbouring Pyle Center, Memorial Library, Memorial Union and autumn crowns. Interior glass transmits the view into the connected rooms. The visit borrows the outdoor sky and tree textures and uses the same solar bearings and elevations. At the east windows, two layers of individual autumn sprays move against the more distant building as the viewer crosses the room. Six local reflection volumes, direct light at each sun position, sky exposure and two bounces of diffuse light are precomputed. The sky mask has 17 soft levels. The independent direct sun masks are kept lossless to avoid mixing bright and shaded windows across the two times of day.
 
-Long edges at the windows and landings are split at the ends of adjoining masonry and trim. This closes hairline gaps on single-sample displays. The split takes place after packing the light maps, preserving the area and texture coordinates of each face. The complete visit has 23 batches, of which only those in view and reachable by sight through the connected openings are drawn. The software rendering path uses the projected size of grain to filter the surface textures and omits the finest paper and metal flecks.
+Long edges at the windows and landings are split at the ends of adjoining masonry and trim. This closes hairline gaps on single-sample displays. The split takes place after packing the light maps, preserving the area and texture coordinates of each face. A wide print in a tall frame, or the reverse, sits on a plain mat that is cut at the same stage (`src/indoor-mat.js`), so the baked light stays valid. The complete visit has 23 batches, of which only those in view and reachable by sight through the connected openings are drawn. The software rendering path uses the projected size of grain to filter the surface textures and omits the finest paper and metal flecks.
 
 ## Checks
 
@@ -53,7 +53,7 @@ The multiplayer test puts the two players on different floors in the same part o
 
 ## Rebuilding the local artwork and light
 
-The game ships five dedicated `public/inside/redgym-*.webp` files. It reuses the Union's `rath-tiles.webp` for material samples and its chart packer and offline renderer. The illustration generator uses Inkscape and the Liberation Sans and Serif fonts. The texture commands use ImageMagick 7. The ray checker and light baker additionally use a C++17 compiler, OpenMP and Embree 4. Set `CXX`, `EMBREE_INCLUDE` and `EMBREE_LIBRARY` to override the local compiler, include path and library argument.
+The game ships five dedicated `public/inside/redgym-*.webp` files. It reuses the Union's `rath-tiles.webp` for material samples and its chart packer and offline renderer. The illustration generator uses Inkscape and the Liberation Sans and Serif fonts. The texture commands use ImageMagick 7. The ray checker and light baker additionally use a C++17 compiler, OpenMP and Embree 4. Set `CXX`, `EMBREE_INCLUDE` and `EMBREE_LIBRARY` to override the local compiler, include path and library argument. On a Mac, set `CXXFLAGS` too, as in the [Rathskeller notes](rathskeller.md#rebuilding-the-five-local-textures).
 
 ```sh
 node tests/redgym-art.mjs --write

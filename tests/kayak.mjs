@@ -9,6 +9,7 @@ const directory=resolve('../scratch');
 mkdirSync(directory,{recursive:true});
 
 function findBrowser(){
+  if(process.env.CHROME&&existsSync(process.env.CHROME))return process.env.CHROME;
   if(process.env.CHROME_PATH&&existsSync(process.env.CHROME_PATH))return process.env.CHROME_PATH;
   for(const p of [
     '/usr/bin/chromium',
@@ -160,4 +161,50 @@ try{
   if(!liveCheck.onWater)throw Error('Expected kayak to be on Lake Mendota water: '+JSON.stringify(liveCheck));
   if(errors.length)throw Error(errors.join('\n'));
   console.log('Live in-game kayak OK:',liveCheck);
+
+  // 3. Messages. A boat keeps its route as far as the landing. Steering past a
+  // landmark by hand must announce it once and leave later messages alone.
+  // With Follow a new landmark comes first, then the way ashore.
+  // A frame moves the boat 0.38 s at most, so with software drawing the short
+  // trip took 40 s or more. The guide and the messages don't need the picture.
+  await page.evaluate(async()=>{
+    const {PLACES}=await import('/src/places.js'),{state,player,atlas,guide,game}=tour;
+    game.render=()=>{};
+    const box=document.querySelector('#toast');
+    window.said=[];
+    new MutationObserver(list=>{
+      for(const m of list)if([...m.addedNodes].some(n=>n.nodeType===3))said.push(box.textContent)
+    }).observe(box,{childList:true});
+    window.setOff=(mode,unseen,x,z)=>{
+      const goal=PLACES.find(p=>p.id==='mendota');
+      guide.stop();player.stop();state.target=null;state.mode=mode;
+      for(const p of PLACES)state.visited.add(p.id);
+      for(const id of unseen)state.visited.delete(id);
+      player.relocate({x,z,yaw:200,pitch:-5});
+      state.target=goal;atlas.routeTo(goal,state);said.length=0
+    }
+  });
+  const until=(text,count=1)=>page.waitForFunction(([text,count])=>said.filter(t=>t.startsWith(text)).length>=count,[text,count],{timeout:45000});
+  const expect=async list=>{
+    const got=await page.evaluate(()=>said);
+    if(JSON.stringify(got)!==JSON.stringify(list))throw Error('Expected '+JSON.stringify(list)+', got '+JSON.stringify(got))
+  };
+  const ashore='Reached the shore · Switch to Walk or Bike to continue';
+  await page.evaluate(()=>setOff('kayak',['mendota','capitol'],147,-48));
+  await until('Discovered');await page.waitForTimeout(900);
+  await expect(['Discovered · Lake Mendota']);
+  if(!await page.evaluate(()=>tour.state.target))throw Error('The route ended before the landing');
+  for(const [unseen,news] of [[['mendota','capitol'],'Discovered · Lake Mendota'],[['mendota'],'All 17 landmarks explored!']]){
+    await page.evaluate(unseen=>setOff('kayak',unseen,147,-60),unseen);
+    await page.keyboard.press('KeyG');
+    await until('Reached');
+    await expect(['Move or drag to take control',news,ashore]);
+    if(await page.evaluate(()=>tour.guide.reason!=='arrived'||tour.state.target))throw Error('Follow did not end at the landing')
+  }
+  await page.evaluate(()=>setOff('walk',[],147,-20));
+  await page.evaluate(()=>{const {x,z}=tour.state.target;tour.player.relocate({x,z,yaw:0,pitch:0})});
+  await until('Arrived');await page.waitForTimeout(500);
+  await expect(['Arrived · Lake Mendota']);
+  if(errors.length)throw Error(errors.join('\n'));
+  console.log('Messages afloat and on foot OK');
 }finally{await browser.close()}

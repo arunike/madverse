@@ -427,7 +427,7 @@ export class Bicycle{
     this.arms=new CharacterLimbs(light,'arms');
     this.bars.add(this.arms.mesh);
     this.wrist=new T.Vector3();this.elbow=new T.Vector3();this.shoulder=new T.Vector3();
-    this.raising=this.turn=this.grade=this.speed=0;
+    this.raising=this.turn=this.grade=this.speed=this.covered=0;
     this.lastYaw=null
   }
   wear(id){if(this.arms.wear(id))this.bars.material.uniforms.dressed.value=1}
@@ -499,7 +499,10 @@ export class Bicycle{
     u.rider.value.copy(cam.position);
     this.arms.heading(yaw,cam.position);this.reach(steer,u.braking.value);
     u.steering.value=steer;
-    u.rolling.value=reduced?0:distance/.37%TAU;
+    // The odometer counts up in reverse too. Add each frame with its sign.
+    const rolled=(distance-this.covered)*(p.forward<0?-1:1);
+    this.covered=distance;
+    u.rolling.value=reduced?0:(u.rolling.value+rolled/.37)%TAU;
     const clear=renderer.autoClear;renderer.autoClear=false;
     renderer.clearDepth();renderer.render(this.scene,this.cam);renderer.autoClear=clear
   }

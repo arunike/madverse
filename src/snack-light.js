@@ -101,18 +101,22 @@ export class SnackPaint{
   // The small neutral texture keeps an unresolved network request from
   // hiding a purchase. One map serves all the ingredients across orders.
   // A file that got lost is asked for again with the next order, or after
-  // eight seconds while the food is in view.
+  // eight seconds while the food is in view. A photo stands still, so ask
+  // for one frame then.
   load(){
     const {u,game}=this;
     let lost=false;
     const miss=()=>{lost=true;return null};
-    this.due=Infinity;
+    this.due=Infinity;clearTimeout(this.wake);
     const art=this.painted||typeof Image==='undefined'?null:getImage('snack/pantry').catch(miss);
     const contacts=this.contact||typeof document==='undefined'?null:
       unpack('snack/contact','art').then(contactTable).catch(miss);
     this.ready=Promise.all([art,contacts]).then(([image,field])=>{
       if(this.disposed)return false;
-      if(lost)this.due=performance.now()+8000;
+      if(lost){
+        this.due=performance.now()+8000;
+        this.wake=setTimeout(()=>{if(this.current)game.force=true},8050)
+      }
       if(field){
         this.contact=field;
         if(this.current)field(this.current)
@@ -173,7 +177,7 @@ export class SnackPaint{
     this.u.snackMap.value=null;this.u.shadeStep.value=0
   }
   dispose(){
-    this.disposed=true;this.forget();this.contact=null;
+    this.disposed=true;this.forget();this.contact=null;clearTimeout(this.wake);
     this.ownSwatch?.dispose();this.u.pantry.value.dispose();
     this.paint.dispose();this.glass?.dispose();this.depth.dispose()
   }

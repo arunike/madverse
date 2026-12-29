@@ -6,16 +6,23 @@ import {IRON_SASH,ENAMEL,CUT_STONE,LOUVRES} from './landmark-surfaces.js';
 // Build the glazed sides, ends and roof on the same measured frame.
 const aluminum=0xc8cbc4,shadow=0x777671,green=[1.249,1.463,1.083],sky=[1.178,1.322,1.374];
 
-function bay(m,lod,L,R,N,S,sill,eave,top,left,right,arched=false){
+// Adjacent ranges share opaque skirts and horizontal trim. South runs
+// start at the leftmost bay, north runs at the rightmost. Keep every
+// glazed light on its own bay grid and its original reflection seed.
+function bay(m,lod,L,R,N,S,sill,eave,top,{left,right,arched,north=1,south=1}){
   const W=R-L,D=S-N;
   const cols=Math.max(2,Math.round(W/.89)),rows=Math.max(2,Math.round(D/.959));
   const steps=arched?(lod===2?4:lod?6:12):2;
-  const side=(a,b,n,d,x)=>{
+  const side=(a,b,n,d,run=1)=>{
     const p=(u,y,z=0)=>[a[0]+(b[0]-a[0])*u,y,a[1]+(b[1]-a[1])*u]
       .map((t,i)=>t+z*(i===0?(a[1]-b[1])/d:i===2?(b[0]-a[0])/d:0));
-    const layer=(lo,hi,out,c,t,w=1,h=1)=>m.quad(p(0,lo,out),p(1,lo,out),p(1,hi,out),p(0,hi,out),c,t,w,h);
-    layer(-2.49,sill,0,0xd1b6a0,sill>.7?7:CUT_STONE,d/2.8,1);
-    layer(sill,eave,0,green,IRON_SASH,n,Math.max(2,Math.round((eave-sill)/.906)));
+    // Brick and enamel are world mapped. Cut stone also reads V for
+    // damp edges, so only extend these layers along the horizontal axis.
+    const layer=(lo,hi,out,c,t,w=1,h=1,bays=run)=>{
+      if(bays)m.quad(p(0,lo,out),p(bays,lo,out),p(bays,hi,out),p(0,hi,out),c,t,w*bays,h)
+    };
+    layer(-2.49,sill,0,0xd1b6a0,sill>.7?7:CUT_STONE,d/2.8);
+    layer(sill,eave,0,green,IRON_SASH,n,Math.max(2,Math.round((eave-sill)/.906)),1);
     if(lod===2)return;
     layer(eave-.059,eave+.059,.037,aluminum,ENAMEL);
     if(!lod){
@@ -31,10 +38,10 @@ function bay(m,lod,L,R,N,S,sill,eave,top,left,right,arched=false){
       }
     }
   };
-  side([L,S],[R,S],cols,W,W);
-  side([R,N],[L,N],cols,W,W);
-  if(left)side([L,N],[L,S],rows,D,D);
-  if(right)side([R,S],[R,N],rows,D,D);
+  side([L,S],[R,S],cols,W,south);
+  side([R,N],[L,N],cols,W,north);
+  if(left)side([L,N],[L,S],rows,D);
+  if(right)side([R,S],[R,N],rows,D);
   const at=t=>eave+(top-eave)*(arched?1-(2*t-1)**2:1-Math.abs(2*t-1));
   for(let i=0;i<steps;i++){
     const a=L+i*W/steps,b=L+(i+1)*W/steps,h=at(i/steps),H=at((i+1)/steps);
@@ -83,15 +90,19 @@ function botany(m,b,lod){
   m.at(-326.738,y,289.401,.1278);
   for(let i=0;i<6;i++){
     const l=.084+6.354*i,r=l+6.354,s=i===0?28.729:i===4?33.612:i===5?32.96:32.536;
-    bay(m,lod,l,r,8.934,s,.032,1.891,3.571,i===0||i===1||i===4,i===5||i===4)
+    bay(m,lod,l,r,8.934,s,.032,1.891,3.571,{
+      left:i===0||i===1||i===4,right:i===5||i===4,
+      north:i===5?6:0,south:i===1?3:i===2||i===3?0:1
+    })
   }
 }
 
 function walnut(m,b,w,lod){
   m.at(-2014.9,b[3],71.5,.00857);
   for(let i=0;i<8;i++){
-    bay(m,lod,9.972*i,9.972*(i+1),.204,26.195,.47,2.739,5.235,i===0,i===7);
-    bay(m,lod,61.21+5.897*i,61.21+5.897*(i+1),28.356,74.434,-.081,1.936,3.917,i===0,i===7)
+    const ends={left:i===0,right:i===7,north:i===7?8:0,south:i===0?8:0};
+    bay(m,lod,9.972*i,9.972*(i+1),.204,26.195,.47,2.739,5.235,ends);
+    bay(m,lod,61.21+5.897*i,61.21+5.897*(i+1),28.356,74.434,-.081,1.936,3.917,ends)
   }
   m.box(62.641,1.094,27.279,3.244,4.157,2.215,aluminum,10);
   if(lod===2)return;
@@ -105,10 +116,15 @@ function smith(m,b,w,lod){
   // One high 20 m span and five 5.88 m ranges. The west service
   // door faces the street, at the northern end of the main range.
   m.at(-1009,b[3],217.86,Math.PI/2+.01349);
-  bay(m,lod,0,20.088,0,18.546,1.113,4.62,7.914,true,false,true);
-  for(let i=0;i<5;i++){
+  bay(m,lod,0,20.088,0,18.546,1.113,4.62,7.914,{left:true,arched:true});
+  // The close block is culled in 64 m cells. Stop at the bay break
+  // beside z=256 so neither cell expands to include the other end.
+  const runs=lod?[[0,5]]:[[0,3],[3,2]];
+  for(const [start,count] of runs)for(let i=start;i<start+count;i++){
     const l=20.088+i*5.889;
-    bay(m,lod,l,l+5.889,0,18.546,1.11,4.62,6.36,false,i===4,true);
+    bay(m,lod,l,l+5.889,0,18.546,1.11,4.62,6.36,{
+      right:i===4,arched:true,north:i===start+count-1?count:0,south:i===start?count:0
+    });
     if(!lod){
       m.box(l+1.26,2.34,18.666,1.359,1.423,.27,shadow,ENAMEL);
       m.panel(l+1.26,2.34,18.811,1.223,1.229,aluminum,LOUVRES);

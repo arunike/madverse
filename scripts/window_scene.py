@@ -92,14 +92,18 @@ def run():
     from window_stage import setup
     folder, width, samples, prefix, *names = sys.argv[sys.argv.index('--')+1:]
     for name in names:
-        number, budget = dict(kitchen=(49283, 42), tavern=(73154, 30), galley=(48026, 42))[name]
+        number, budget = dict(kitchen=(49283, 42), tavern=(73154, 30), galley=(48026, 42),
+                              cream=(62468, 36), cookies=(58462, 36), outfitter=(52744, 30))[name]
         scene = setup(int(width), int(samples) or budget, number)
         if name in ('kitchen','galley') and scene.cycles.samples > 32:
             scene.cycles.adaptive_min_samples = 22
             scene.cycles.adaptive_threshold = .028
-        plate = __import__('window_' + name)
         print('Staging', name, flush=True)
-        plate.build()
+        if name in ('cream', 'cookies'):
+            import window_sweets
+            getattr(window_sweets, 'build_' + name)()
+        else:
+            __import__('window_' + name).build()
         target = Path(folder) / (prefix+name+'.png')
         scene.render.filepath = str(target)
         print('Rendering', name, len(scene.objects), 'objects', flush=True)

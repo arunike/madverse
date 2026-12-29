@@ -52,8 +52,9 @@ const isTouch=matchMedia('(pointer:coarse)').matches;
 const place=id=>PLACES.find(p=>p.id===id);
 const prefs='mendota.v1';
 const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
-let stored={};
-try{stored=JSON.parse(localStorage.getItem(prefs))||{}}catch{}
+// The save as this tab last read or wrote it, parsed once at the start.
+let seen,stored={};
+try{stored=JSON.parse(seen=localStorage.getItem(prefs))||{}}catch{}
 const link=new URLSearchParams(location.search);
 const requestedLight=link.get('light');
 // Let a visitor sample High from a direct link on one device without
@@ -114,12 +115,38 @@ const state={
   visited:new Set(Array.isArray(stored.visited)?stored.visited.filter(place):[])
 };
 const audio=new Outdoors(null,stored.sound!==false);
+// Every open tab writes this save, so a tab catches up before a change or a save.
+// The saved bag wins as a whole: tabs buy, eat and earn on top of it and save at once.
+function catchUp(){
+  let save;
+  try{
+    const text=localStorage.getItem(prefs);
+    // Nothing new. What this tab could not save stays for the visit.
+    if(text===seen)return;
+    save=JSON.parse(seen=text)||{}
+  }catch{return}
+  const {visited,reduce,pocket,nickname,character}=save;
+  if(Array.isArray(visited))for(const id of visited.filter(place))state.visited.add(id);
+  if(typeof reduce==='boolean'){settings.reduce=reduce;motion()}
+  // The last chosen name and outfit stay saved. A game in play keeps its own.
+  for(const to of view==='title'&&!panelName?[settings,guestDefaults]:[guestDefaults]){
+    if(validName(nickname))to.nickname=nickname;
+    if(isCharacter(character))to.character=character
+  }
+  if(Number.isSafeInteger(pocket?.balance)&&JSON.stringify(pocket)!==JSON.stringify(bag.save())){
+    Object.assign(bag,new Pocket(pocket));counters?.draw()
+  }
+}
+// A page that slept or came back with Back may not have heard of a save.
+for(const type of ['storage','pageshow','visibilitychange'])window.addEventListener(type,catchUp);
 function persist(changed){
+  catchUp();
   if(changed)delete guestDefaults[changed];
   try{
-    localStorage.setItem(prefs,JSON.stringify({...settings,rays:savedRays,quality:savedQuality,
+    const text=JSON.stringify({...settings,rays:savedRays,quality:savedQuality,
       origin:origin.id,mode:state.mode,...guestDefaults,
-      sound:audio.enabled,pocket:bag.save(),visited:[...state.visited]}))
+      sound:audio.enabled,pocket:bag.save(),visited:[...state.visited]});
+    localStorage.setItem(prefs,text);seen=text
   }catch{/* exploration works even with site storage disabled */}
 }
 let view='title',panelName='',previous='',area=origin.name;
@@ -136,6 +163,7 @@ const invitations=gameIds.map(id=>{
   return {id,button:$('#'+id+'-near'),path:[x,z,...(approaches[id]||[x,z])]}
 });
 let lastDraw=0,lastTick=0,lastInfo=0,queued=0,toastTimer,hintTimer,touch=isTouch;
+let discovery=0,landing=null;
 const active=()=>view==='game'||view==='photo';
 const flying=()=>!!game?.drone?.flying;
 const flash=$('#toast'),hint=$('#hint');
@@ -167,6 +195,10 @@ function sound(){
   const b=action('sound');b.setAttribute('aria-pressed',String(audio.enabled));
   b.title=audio.enabled?'Mute sound':'Enable sound';b.innerHTML=icon(audio.enabled?'Volume2':'VolumeX');
   panel.querySelector('[data-do="sound"]')?.setAttribute('aria-checked',String(audio.enabled))
+}
+function motion(){
+  document.body.classList.toggle('still',settings.reduce);
+  panel.querySelector('[data-do="motion"]')?.setAttribute('aria-checked',String(settings.reduce))
 }
 function mode(to){
   if(game?.interior&&to!=='walk'){
@@ -331,7 +363,7 @@ async function prepare(startsInside=!!initialVisit){
           fishing:game.fishing?.pose?.()}),toast,dismiss,popup,view:()=>view,
         travel:destination=>travel(destination,destination.mode)
       });
-      counters=new Counters({game,state,bag,persist,popup,dismiss,atlas,target,toast,
+      counters=new Counters({game,state,bag,catchUp,persist,popup,dismiss,atlas,target,toast,
         travel:place=>travel(place,'walk')
       });
       guide=new Guide(player,atlas);
@@ -783,7 +815,7 @@ function areaName(nearest,distance,{x,z,mode}=state){
   if(distance<Math.max(39,nearest.radius*1.51))return nearest.name;
   if(w.deck(x,z))return 'Lake Mendota';
   let best=24,name='';
-  for(const r of w.roadsGrid.get(x,z)){
+  for(const r of w.roadsGrid.near(x,z,best)){
     if(!r[3]||r[0]===7)continue;
     const d=closest(r[4],x,z).dist-r[1]*.5;
     if(d<best){best=d;name=r[3]}
@@ -816,12 +848,16 @@ function telemetry(start=false){
   if(!game.interior)for(const p of PLACES){
     const d=dist(x,z,p.x,p.z);
     if(d<best){nearest=p;best=d}
+    // A boat keeps its route as far as the landing, which has its own message.
+    if(state.target===p&&isAfloat(state.mode)&&visited.has(p.id))continue;
     if(d<=p.radius&&(!visited.has(p.id)||state.target===p)&&!(guide.active&&state.target===p)){
+      catchUp();
       const first=!visited.has(p.id);
       visited.add(p.id);bag.discover(p.id);persist();
       if(!start){
         if(first&&visited.size===PLACES.length)toast('All '+visited.size+' landmarks explored!',5400,'Trophy');
-        else toast((first?'Discovered · ':'Arrived · ')+p.name,3500,first?p.icon:'Check')
+        else toast((first?'Discovered · ':'Arrived · ')+p.name,3500,first?p.icon:'Check');
+        if(first)discovery=performance.now()+(visited.size===PLACES.length?5400:3500)
       }
       if(state.target===p&&!isAfloat(state.mode))target(null)
     }
@@ -841,13 +877,19 @@ function telemetry(start=false){
   if(state.mode==='sail')helm.update();
   let nav=room?null:atlas.draw(state);
   if(nav?.landfall&&!guide.active){
-    target(null);nav=null;
-    toast(state.mode==='sail'?'Reached the landing · Dock to step ashore':'Reached the shore · Switch to Walk or Bike to continue',3700,'Waves')
+    target(null);nav=null;landing={x,z}
   }else if(nav&&!guide.active&&(nav.arrived||
     (state.target?.bird&&flock.nearby?.id===state.target.bird))){
     const p=state.target;
     target(null);nav=null;
     if(!p.bird)toast('Arrived · '+p.name,3500,'Check')
+  }
+  // A new landmark is announced first. Then say how to go ashore, unless the
+  // boat has left the landing in the meantime.
+  if(landing&&performance.now()>=discovery){
+    if(isAfloat(state.mode)&&!state.target&&dist(x,z,landing.x,landing.z)<5)
+      toast(state.mode==='sail'?'Reached the landing · Dock to step ashore':'Reached the shore · Switch to Walk or Bike to continue',3700,'Waves');
+    landing=null
   }
   if(race.run)race.update();
   else if(flock.hunt&&!nav)flock.update();
@@ -1035,13 +1077,13 @@ function saveName(){
   const name=readName(panel);
   if(name===null)return false;
   if(name!==undefined&&settings.nickname!==name){
-    settings.nickname=name;persist()
+    settings.nickname=name;persist('nickname')
   }
   return true
 }
 function pickCharacter(id){
   if(!isCharacter(id))return;
-  settings.character=id;persist();
+  settings.character=id;persist('character');
   markCharacter(panel,id);
   const list=panel.querySelector('.profile-outfit');
   if(list){list.open=false;list.querySelector('summary').focus()}
@@ -1104,10 +1146,10 @@ function dispatch(what){
         if(state.target)atlas.routeTo(state.target,state)
       }
       persist('summerPiers');break;
-    case 'motion':
-      settings.reduce=!settings.reduce;
-      panel.querySelector('[data-do="motion"]').setAttribute('aria-checked',String(settings.reduce));
-      document.body.classList.toggle('still',settings.reduce);persist();break;
+    case 'motion':{
+      const reduce=!settings.reduce;
+      catchUp();settings.reduce=reduce;motion();persist();break
+    }
     case 'dismiss':case 'resume':dismiss();break;
     case 'close':if(panelName!=='character'||saveName())dismiss(false,true);break;
     case 'sound':audio.toggle();sound();persist();break;
@@ -1199,7 +1241,7 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(view==='map'){
-    if(key==='Escape'||key==='KeyM'){e.preventDefault();atlas.close()}
+    if(key==='Escape'||key==='KeyM'){e.preventDefault();if(!e.repeat)atlas.close()}
     return
   }
   if(e.target instanceof HTMLInputElement&&key!=='Escape'&&key!=='KeyP'&&key!=='Enter')return;

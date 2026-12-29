@@ -4,7 +4,7 @@
  * Lower heights come from floor counts or surveyed roof elevations. */
 import {shade} from './mesh.js';
 import {ENAMEL,CUT_STONE,PAINTED_SASH,IRON_SASH,STREET_BRICK,PANELS,PICKETS,LOUVRES,SIDING} from './landmark-surfaces.js';
-import {offset,course,lettering,part} from './street-kit.js';
+import {offset,course,lettering,address,part} from './street-kit.js';
 
 const B=STREET_BRICK,P=PANELS,S=CUT_STONE,W=PAINTED_SASH,I=IRON_SASH;
 const bay=(p,w,h=1.55,y=.86,o)=>({p,w,h,y,...o});
@@ -349,7 +349,7 @@ const hbWing={
     const e=wallOf(plan,3),x=e.len*.761;
     m.at(e.x,b[3],e.z,e.angle);
     m.box(x,3.7,.22,2.3,6.9,.44,0x2f5f8c,ENAMEL);
-    if(lod<2)lettering(m,'1216',x,1.54,.453,1.034,.421,slip)
+    if(lod<2)address(m,'1216',x,1.54,.453,.421,slip)
   }
 };
 

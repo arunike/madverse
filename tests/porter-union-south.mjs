@@ -81,7 +81,11 @@ for(let lod=0;lod<3;lod++){
       const x=m.pos[i],y=m.pos[i+1],z=m.pos[i+2],h=y-w.floor(x,z);
       if(h<.19||h>1.97||inPolygon(b[6],x,z))continue;
       const d=closest(p,x,z,true).dist;
-      assert(d<.172,'detail intersects a passer-by at '+[x,z,h])
+      // The new outer and inner rails border the west gallery outside
+      // the original footprint. Check every such vertex against a real
+      // collision edge. Keep the facade clearance everywhere else.
+      const guard=x> -704&&x< -669&&z>574&&z<586&&w.collide(x,z,.17)==='railing';
+      assert(d<.172||guard,'detail intersects a passer-by at '+[x,z,h])
     }
   }
   model.geometry.dispose()

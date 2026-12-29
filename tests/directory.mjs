@@ -53,6 +53,9 @@ for (const p of TEACHING) {
   assert.equal(p.category,'academic');
   assert.equal(!!p.code,!!p.rooms.length);
   assert(directory.search(p.address).some(r=>r.place===p),p.address);
+  // Enter picks the first result. An address must not open a numbered room.
+  const [first]=directory.search(p.address);
+  assert(first.place.address===p.address&&!first.place.room,p.address+' opens '+first.place.name);
   assert(directory.search(p.facility).some(r=>r.place===p),p.facility);
   for (const {number,capacity} of p.rooms) {
     const room=roomDestination(p,number);
@@ -78,7 +81,7 @@ for (const [q,id] of [
   ['VanHise 104','uw-481-r104'],['CDIS','uw-729'],['Ebling Library','uw-397'],
   ['Law Library','uw-417'],['nursing','uw-689'],['SOHE','uw-404'],
   ['Discovery Building','uw-648'],['420 Henry Mall','uw-352'],
-  ['433 Babcock Drive','uw-351'],['Helen C. White Hall','uw-490'],
+  ['433 Babcock Drive','uw-351'],['1220 Linden Drive','uw-481'],['MSB 1220','uw-551-r1220'],['Helen C. White Hall','uw-490'],
 ]) assert.equal(directory.search(q)[0]?.place.id,id,q);
 for (const q of ['chem room 9999','Chazen 180','Smith Greenhouse B344','Chem 344','Chem 2344 offline','Chem B344 in service']) {
   assert.deepEqual(directory.search(q),[],q);
@@ -97,7 +100,52 @@ const loader=registerHooks({load(url,context,next) {
   return next(url,context);
 }});
 const {Atlas}=await import('../src/atlas.js');
+const {AtlasDirectory}=await import('../src/atlas-directory.js');
 loader.deregister();
+
+// Two tabs save the switches for the names on the map and in the scene
+// together. A click changes one and keeps what another tab saved for the
+// other. Storage may be damaged, full or switched off.
+{
+  let save=null,full=false,off=false;
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+    getItem(){if(off)throw Error('denied');return save},
+    setItem(key,text){if(off||full)throw Error('denied');save=text}
+  }});
+  const tab=()=>{
+    const shown={},button=key=>({setAttribute:(_,on)=>{shown[key]=on==='true'}});
+    const d=Object.assign(Object.create(AtlasDirectory.prototype),
+      {atlas:{action:button,request(){}},mapLabels:true,sceneLabels:false});
+    d.load();d.switches();
+    const read=()=>[shown['map-labels'],shown['scene-labels']];
+    return {read,map(){d.act('map-labels');return read()},scene(){d.act('scene-labels');return read()}}
+  };
+  const a=tab(),b=tab();
+  assert.deepEqual(a.map(),[false,false]);
+  assert.deepEqual(b.scene(),[false,true],'the other tab put the map names back');
+  assert.deepEqual(tab().read(),[false,true]);
+  // A click always flips what this tab shows, whatever was saved.
+  assert.deepEqual(a.map(),[true,true]);
+  assert.deepEqual(b.map(),[true,true]);
+  assert.deepEqual(b.map(),[false,true]);
+  full=true;
+  assert.deepEqual(b.map(),[true,true]);
+  assert.deepEqual(b.scene(),[true,false],'a click that could not be saved is lost');
+  full=false;
+  for(const text of ['{',']','5','null','[]','{"map":1}']){
+    save=text;
+    assert.deepEqual(tab().read(),[true,false],text);
+    const c=tab();
+    assert.deepEqual(c.map(),[false,false]);
+    save=text;
+    assert.deepEqual(c.scene(),[false,true],text);
+    assert.equal(save,'{"map":false,"scene":true}')
+  }
+  off=true;
+  const c=tab();
+  assert.deepEqual([c.read(),c.map(),c.scene(),c.map()],[[true,false],[false,false],[false,true],[true,true]]);
+  delete globalThis.localStorage
+}
 const asset=name=>gunzipSync(readFileSync(new URL('../public/world/'+name+'.gz',import.meta.url)));
 const h=asset('height');
 const world=new Campus(JSON.parse(asset('campus')),new Int16Array(h.buffer,h.byteOffset,h.byteLength/2));

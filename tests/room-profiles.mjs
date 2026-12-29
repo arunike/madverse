@@ -43,7 +43,7 @@ function direct(room,id){
     send:text=>frames.push(JSON.parse(text))})
 }
 const previous=globalThis.fetch;
-globalThis.document={hidden:false};
+globalThis.document=Object.assign(new EventTarget(),{hidden:false});
 globalThis.removeEventListener=()=>{};
 globalThis.fetch=async(url,init)=>{
   assert.equal(url,endpoint);

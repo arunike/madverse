@@ -124,6 +124,20 @@ function onions(m,y){
   }
 }
 
+// Slim roasted strips over the cheese. Their ends hang past the toast.
+function peppers(m){
+  for(let i=0;i<18;i++){
+    const a=i*tau/18+.11,lean=i%2?.83:-.67,path=[];
+    const reach=1./Math.hypot(cos(a+lean*.5)/63.,sin(a+lean*.5)/59.)+2.4*sin(5*i);
+    for(let j=0;j<=7;j++){
+      const t=j/7,b=a+lean*(t-.5),r=mix(24.,reach,t);
+      const y=14.43+.41*sin(9*t+i)-(8.2+2.3*cos(3*i))*ease(42.,66.,r);
+      path.push([r*cos(b),y,r*sin(b),j===7?1.12:2.61+.31*sin(4*t+i),1.19])
+    }
+    strand(m,path,m.pick(i%2?[0xc3230f,0xd63a18]:[0x3f7a1f,0x5a8f26]),S.fruit,7,[-sin(a),0,cos(a)])
+  }
+}
+
 function pickle(m,x,y,z,a){
   m.place([x,y,z],[.161,a,.06],()=>{
     const ripple=(p,t)=>{p[1]+=.721*sin(.851*p[0]+.313*p[2]);return p};
@@ -190,8 +204,9 @@ export function burger(m,{flavor}){
       (p,x,y,z)=>{p[1]+=2.537*grain(6*x,y,6*z);return p});
     bacon(m,18.18)
   }else{
-    lettuce(m,-24.83);
-    tomato(m,-20.33);
+    // Each chicken sandwich has only the toppings on its menu.
+    if(!toast)lettuce(m,-24.83);
+    if(!chicken)tomato(m,-20.33);
     if(chicken){
       for(let i=0;i<3;i++)
         breaded(m,[0,-4.117+(i%2)*4.237,(i-1)*31.671],i===1?114.:96.,
@@ -206,8 +221,9 @@ export function burger(m,{flavor}){
       const a=i*tau/8;
       breaded(m,[42.611*cos(a),11.941,42.611*sin(a)],19.167,11.34,10.667,[.27,a,.811],'curd')
     }
-    onions(m,12.177);
-    for(let i=0;i<5;i++){
+    if(toast)peppers(m);
+    if(!chicken)onions(m,12.177);
+    if(!chicken||flavor==='hot')for(let i=0;i<5;i++){
       const a=i*tau/5+.32;pickle(m,36.17*cos(a),17.773,37.931*sin(a),a)
     }
   }

@@ -9,6 +9,7 @@ export function updateSailing(game,still){
       game.sailboat.root.visible=false;
       game.sailWake.reset(weather.wake)
     }
+    if(state.mode==='kayak')makeRoom(game.lake,state,game.time,camera);
     return
   }
   if(!game.sailboat){
@@ -16,8 +17,10 @@ export function updateSailing(game,still){
     game.sailWake=new SailingWake()
   }
   if(game.sailboat.id!==visitor)game.sailboat.setVisitor(visitor);
-  const s=player.sail,flying=!!game.drone?.flying;
-  game.sailboat.sync(state,s,s.time,{helm:!s.chase&&!flying,air:s.air,still,
+  const s=player.sail,flying=!!game.drone?.flying,helm=!s.chase&&!flying;
+  // Photo mode also holds s.time. Seen from outside, the boat keeps her pose.
+  if(!helm)still=!!game.settings?.reduce;
+  game.sailboat.sync(state,s,s.time,{helm,air:s.air,still,
     piloting:flying&&{drone:game.drone,time:game.time}});
   // Photo mode holds game.time, preserving the existing wake while the
   // camera orbits. Only a reduced-motion preference suppresses the trail.

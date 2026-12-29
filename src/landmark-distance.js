@@ -1,19 +1,22 @@
+import {letterBlend,letterShader,letterVertex} from './landmark-letters.js';
 import {common,material,objVert} from './light.js';
 import {sashShadow} from './landmark-reflections.js';
 import {wallField} from './building-masonry.js';
 import {windowField,apertureVertex} from './building-glazing.js';
+import {benchShader} from './landmark-bleachers.js';
 import {picketShader} from './landmark-pickets.js';
 
 // Most distant city blocks have no cutouts at all. In that case remove
 // every discard at compile time so buildings hidden by the hill, foliage
 // and nearer wings can use early depth rejection. Keep the same wall and
 // sash atlas coordinates at all three geometry levels.
-const fragment=facade=>sashShadow+(facade?picketShader:'')+`
+const fragment=facade=>sashShadow+(facade?picketShader+benchShader:'')+`
 varying vec3 vP,vN,vColor;
 varying vec2 vUv;
 varying float vTile;
 #ifdef LANDMARK
 uniform sampler2D letterMask;
+${letterShader}
 #endif
 
 ${wallField}
@@ -124,11 +127,14 @@ void main(){
   }
   #ifdef LANDMARK
   else if(id==-12.){
-    float k=texture2D(letterMask,vUv).a;
-    if(k<.29)discard;
-    vec3 eye=normalize(cameraPosition-vP);
-    float glint=sat(.31+dot(normalize(sun+eye),n));
-    gl_FragColor=vec4(fogged(base*(.761+.189*glint)*(.911+.089*k),vP),1.);
+    gl_FragColor=inscription(vUv,base,n,normalize(cameraPosition-vP),vP);
+    return;
+  }else if(id==-56.){
+    // Keep the same dark shallows when using the lighter facade shader.
+    vec3 v=normalize(cameraPosition-vP);
+    vec3 reflected=lateReflection(vec3(.34,.45,.544),reflect(-v,n),n);
+    float f=pow(1.-sat(v.y),3.);
+    gl_FragColor=vec4(fogged(mix(base,reflected,.093+.462*f),vP),1.);
     return;
   }else if(id==-1.||id==-13.||id==-14.||id==-15.||id==-26.){
     // Filter the narrow muntins to retain the architectural rhythm from
@@ -176,6 +182,7 @@ void main(){
   else if(id==-49.)base*=.98;
   else if(id==-50.)base*=cutPickets(vUv);
   else if(id==-54.)base=streetBrick(base);
+  else if(id==-55.)base*=benches(vUv);
   else if(id<=-51.&&id>=-53.){
     if(id==-51.)base=streetBrick(base);
     // Box-filter the opening so the rows fade out instead of shimmering.
@@ -225,7 +232,7 @@ export function distantFacade(light,landmark,mask){
   if(!shaders[index]){
     const flags=landmark?'#define LANDMARK\n':'';
     const uniforms=landmark?{...light.u,letterMask:{value:mask}}:light.u;
-    const shader=material(uniforms,apertureVertex(objVert),flags+common+fragment(landmark));
+    const shader=material(uniforms,apertureVertex(landmark?letterVertex(objVert):objVert),flags+common+fragment(landmark),landmark?letterBlend:undefined);
     shader.defaultAttributeValues.opening=[0,0,0,0];
     shader.name=landmark?'Distant landmarks':'Distant masonry';
     shaders[index]=shader

@@ -28,6 +28,7 @@ try{
     await page.evaluate(async meal=>{
       const [{Indoors},{Counters},{findSite},{TackleUI}]=await Promise.all([
         import('/src/indoors.js'),import('/src/counters.js'),import('/src/indoor-sites.js'),import('/src/fishing-ui.js')]);
+      const {IndoorMap}=await import('/src/indoor-map.js');
       const get=q=>document.querySelector(q),hud=get('#hud');
       hud.hidden=false;get('#title').hidden=true;
       document.body.classList.add('playing');
@@ -39,6 +40,7 @@ try{
       const counters=new Counters({game,state,atlas});
       const indoors=new Indoors({game,hud,state,audio:{},atlas,friends,counters});
       const fish=new TackleUI({}).entry;
+      const plan=new IndoorMap({bounds:[-9,-9,9,9],blocked:()=>false,floor:0,upper:4,exits:[],counters:[]});
       if(meal){
         hud.classList.add('carrying');
         const bar=get('#serving');
@@ -59,7 +61,7 @@ try{
         Object.assign(state,room.entries[0],{foot:room.floor});
         if(pool)Object.assign(state,findSite('union','stiftskeller').arrival);
         game.interior=interior?{...room,entry:0,exits:room.entries,
-          counters:[{...state,id:'rathskeller'}],floorplan:{draw(){}}}:null;
+          counters:[{...state,id:'rathskeller'}],floorplan:type==='counter'?plan:{draw(){}}}:null;
         hud.classList.toggle('inside',interior);
         if(type==='door')Object.assign(state,room.entries[3]);
         fish.hidden=type!=='door'&&type!=='patio';
@@ -94,6 +96,16 @@ try{
               const b=get(name).getBoundingClientRect();
               if(overlaps(a,b))issues.push(id+' overlaps '+name);
             }
+          }
+          if(type==='counter'){
+            // The dark label with the floor number stays clear of the button.
+            const map=get('#map-thumb .indoor-mini'),w=map.width,button=get('#visited').getBoundingClientRect();
+            const px=map.getContext('2d').getImageData(Math.round(w*.42),0,1,w).data;
+            let end=w;
+            while(end>w*.65&&px[end*4-4]>80)end--;
+            const hidden=map.getBoundingClientRect().top+map.clientTop+end/w*map.clientHeight-button.top;
+            if(end<=w*.65)issues.push('no floor number on the map');
+            else if(button.height&&hidden>.5)issues.push('floor number covered by '+hidden.toFixed(1)+' px')
           }
           return issues
         },[type,meal]);

@@ -1,3 +1,4 @@
+import {squareGrade} from './henry.js';
 import * as T from 'three';
 import {clamp,mix,random} from './geo.js';
 import {Batch,shade} from './mesh.js';
@@ -33,10 +34,26 @@ function dem(raw,x,z){
 }
 
 const up=[0,1,0];
+// One row of the relief lies right on the south edge of the map. Near the
+// camera the shader sinks the row before it to -3 m, and the slope between
+// them must run under the last streets. Return the height that this row needs
+// there: just below the lowest ground on either side of the point. The two
+// ends of the row before it are on the west and east edges and do not sink by
+// themselves. They get the lowest ground of their corner.
+function southEdge(world,x,z){
+  const [x0,,x1,z1]=world.bounds,end=z<z1;
+  let h=Infinity;
+  for(let a=Math.max(x0,x-128);a<=Math.min(x1,x+128);a+=4)for(let s=4;s<=128;s+=4){
+    const ground=world.altitude(a,z1-128+s);
+    h=Math.min(h,end?ground:(ground+3)*128/s-3);
+  }
+  return Math.max(.1,h-.3);
+}
 // Inland relief is sampled at 128 m. Preserve part of each neighboring
 // 64 m summit so small ridges survive decimation without exaggerating the
 // vertical scale. The wet cells dip below the separate bank at the shore.
-function hills(b,raw,rng){
+function hills(b,world,rng){
+  const {backdrop:raw,east}=world,[x0,,x1,z1]=world.bounds;
   const width=(cols+1)/2;
   for(let j=0;j<rows;j+=2)for(let i=0;i<cols;i+=2){
     const k=i+j*cols,x=left+step*i,z=top+step*j;
@@ -51,15 +68,107 @@ function hills(b,raw,rng){
       }
       h=coast?Math.min(h,6):mix(h,peak,.47)+3.7+rng()*6.6;
     }
+    // Sink only the six ridge samples under the approach. Keep consuming
+    // the same random numbers for the rest of the coastline and hills.
+    if(east&&z>=128&&z<=384&&x>=1024&&x<=1280)h=x===1280?raw[k]:6;
     const color=shade(rng()>.45?0x636244:0x555f43,.77+rng()*.26);
     const a=b.tile.length;
-    b.v([x,h,z],up,color,x,z,0);
+    const edge=x>=x0&&x<=x1&&(z===z1||z===z1-128&&(x===x0||x===x1))&&raw[k]!==water;
+    b.v([x,h,z],edge?[southEdge(world,x,z),1,0]:up,color,x,z,0);
     if(i&&j){
       const c=a-width-1;
       if(h>0||b.pos[(a-1)*3+1]>0||b.pos[c*3+1]>0||b.pos[(c+1)*3+1]>0)
         b.idx.push(c,a-1,c+1,c+1,a-1,a);
     }
   }
+}
+
+// At the east end of State Street the 128 m wooded ridges used to
+// occlude the Capitol. Stitch the shopfronts to the square in the same
+// horizon batch. Offsets follow Dane County's 2024 3-inch orthophoto.
+// No additional terrain chunks, render passes or collision surfaces.
+function capitolApproach(b,field){
+  const axis=x=>249.9+(x-1024)*.026;
+  const p=(x,d)=>{
+    const z=axis(x)+d;
+    return [x,squareGrade(field,x,z),z]
+  };
+  const road=0x777572,walk=0xbeb8ab,plaza=0xb59e8b,grass=0x67723e,curb=0xc1b9a9;
+  b.at();
+  // Two diagonal streets wrap around the western corner of the park.
+  const line=d=>{
+    const k=Math.hypot(Math.min(Math.abs(d),78),7)-7;
+    return [1024,1030,1040,1056,1078,1086,1092,1102+k*.72,1109+k,1124+k,
+      1130+k,1150+k,1168+k*.8,1184+k*.72,1200+k*.65,1216+k*.57,1248+k*.28,1280]
+  };
+  const bands=[-121.9,-78,-50,-32,-20,-12,-9,-5.35,-4.04,-3.66,0,3.66,4.04,5.35,9,12,20,32,50,78,134.1];
+  const trees=[
+    [1027,5.4,7],[1035,-6,5],[1041,5.2,8],[1048,-5.4,8],
+    [1056,5.5,6],[1063,-5.3,6],[1070,5.4,8],[1082,-9,9],
+    [1121,-18,9],[1131,23,11],[1149,-42,8],[1156,43,9],
+    [1154,-16,14],[1159,22,13],[1175,-30,16],[1178,13,12],
+    [1195,26,17],[1196,-19,16],[1207,47,15],[1215,-57,17]
+  ];
+  function quad(a,c,d,e,tint){
+    const n=b.tile.length;
+    for(const v of [a,c,d,e]){
+      // Dapple the plaza next to the crowns, which are too distant
+      // to participate in the local shadow map.
+      let light=1;
+      for(const [x,d,h] of trees){
+        const r2=(v[0]-x+h*.3)**2+(v[2]-axis(x)-d)**2;
+        light=Math.min(light,.69+r2/(h*h))
+      }
+      b.v(v,up,shade(tint,light),0,1,1)
+    }
+    b.idx.push(n,n+1,n+2,n,n+2,n+3)
+  }
+  for(let i=1;i<bands.length;i++){
+    const a=bands[i-1],c=bands[i],d=Math.abs((a+c)/2);
+    const l=line(a),r=line(c);
+    // Meet every 2 m vertex on the last streamed tile, including the
+    // more steeply sloping blocks on either side of the avenue.
+    const edge=p(1030,a),tint=d<3.66?0xa39988:d<4.04?curb:plaza;
+    let start=p(1024,a);
+    for(let z=Math.floor(start[2]/2)*2+2;z<axis(1024)+c-.001;z+=2){
+      const next=p(1024,z-axis(1024));
+      const n=b.tile.length;
+      for(const v of [start,next,edge])b.v(v,up,shade(tint,1),0,1,1);
+      b.idx.push(n,n+1,n+2);
+      start=next
+    }
+    quad(start,p(1024,c),p(1030,c),edge,tint);
+    for(let j=2;j<l.length;j++){
+      let color;
+      if(j<=4)color=d<3.66?0x928b80:d<4.04?curb:d<9?plaza:0x827b74;
+      else if(j<=8)color=d>20?0x89847f:plaza;
+      else if(j===9)color=road;
+      else if(j===10)color=walk;
+      else color=d<5.35?0xc4b9a3:d<9&&j===13?walk:grass;
+      quad(p(l[j-1],a),p(r[j-1],c),p(r[j],c),p(l[j],a),color)
+    }
+  }
+  // Extend the surveyed tree rows with silhouettes from the same
+  // tree atlas. The centre line stays open to the dome.
+  const rng=random(1985);
+  for(const [x,d,h] of trees){
+    const [,y,z]=p(x,d);
+    tree(b,x,z,y-.12,h,rng)
+  }
+  const lamps=b.tile.length;
+  for(const [x,d] of [[1033,5.4],[1043,-5.5],[1057,-5.4],[1073,5.5],
+    [1096,8.7],[1100,-11],[1134,-10],[1134,10],[1174,-8],[1174,8]]){
+    const [,y,z]=p(x,d);
+    b.at(x,y,z);
+    b.cyl(0,2.52,0,.118,5.44,0x2c2824,5,.066,1,false);
+    b.box(0,4.98,0,.14,.15,1.66,0x242522,1);
+    for(const s of [-1,1]){
+      b.cyl(0,4.72,s*.76,.145,.41,0xc9b89c,5,.235,1,false);
+      b.cyl(0,5,s*.76,.32,.19,0x302d28,5,.074,1,false)
+    }
+  }
+  for(let i=lamps;i<b.tile.length;i++)b.uv[2*i+1]=1;
+  b.at()
 }
 
 function tree(b,x,z,y,h,rng){
@@ -255,7 +364,9 @@ void main(){
   float farSide=1.-smoothstep(-32.,.1,max(outside.x,outside.y));
   // Keep the coarse backdrop below the extended State Street terrain.
   if(position.x>=768.&&position.x<1024.&&position.z>0.&&position.z<512.)farSide=1.;
-  float nearLimit=highQuality<.5?446.:highQuality<1.5?704.:940.;
+  float nearLimit=highQuality<.5?446.:highQuality<1.5?704.:940.,sunk=-3.;
+  // The points on the south edge bring their own height, see southEdge().
+  if(tile<.5&&normal.x>0.){farSide=1.;sunk=normal.x;}
   if(tile>1.5&&tile<2.5){
     nearLimit=highQuality<.5?393.:highQuality<1.5?658.:892.;
     p.xz+=vec2(eye.y,-eye.x)/max(.01,distanceToEye)*(uv.x-.5)*normal.x*2.;
@@ -271,7 +382,7 @@ void main(){
     farSide=1.;
   }
   float reveal=1.-farSide*(1.-smoothstep(nearLimit-107.,nearLimit,distanceToEye));
-  p.y=mix(-3.,p.y,reveal);
+  p.y=mix(sunk,p.y,reveal);
   vP=p;
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
 }`;
@@ -339,7 +450,8 @@ void main(){
 
 export function horizonGeometry(world){
   const b=new Batch(),rng=random(4937);
-  hills(b,world.backdrop,rng);
+  hills(b,world,rng);
+  if(world.east)capitolApproach(b,world.henryField);
   bank(b,world,rng);
   const faces=rooftops(b,world,random(984));
   const geometry=b.geometry();

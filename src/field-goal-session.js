@@ -269,6 +269,8 @@ export class FieldGoalSession{
     if(crossed(p.ground))this.fx.play('bounce');
     if(crossed(p.result.at)){this.call();this.fx.play(p.result.good?'cheer':'miss')}
     if(done){
+      // Another tab may have saved a better drive since this one last looked.
+      this.best=Math.max(this.best,bestScore());
       if(s.finished&&s.players===1&&s.score>this.best){
         this.best=s.score;
         try{localStorage.setItem(saveKey,String(this.best))}catch{}

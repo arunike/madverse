@@ -190,7 +190,7 @@ export class WaterAccess{
     const inReach=X=>basin===null||this.basin(X)===basin;
     if(inReach(x)&&(water?!this.blocked(x,z,r):this.dry(x,z,r)))return {x,z,yaw:null};
     const near=[];
-    for(const {edge:{a,b,u,v,k},bank,landing} of this.seeds){
+    for(const {edge:{a,b,u,v,k},bank,landing,out=1} of this.seeds){
       if(!water&&!bank&&!landing)continue;
       const t=clamp(((x-a)*u+(z-b)*v)*k);
       const X=a+u*t,Z=b+v*t,d=Math.hypot(X-x,Z-z);
@@ -198,7 +198,7 @@ export class WaterAccess{
       // Only transfer to a pier that's actually alongside the boat. An
       // open-water landing should not strand a walker on a floating dock.
       if(!bank&&!water&&d>7.5)continue;
-      near.push({x:X,z:Z,d,yaw:Math.atan2(X-x,z-Z)})
+      near.push({x:X,z:Z,d,yaw:Math.atan2(out*(X-x),out*(z-Z))})
     }
     near.sort((a,b)=>a.d-b.d);
     let best=Infinity,spot=null;
@@ -222,4 +222,48 @@ export class WaterAccess{
     }
     return spot
   }
+}
+
+// The docked fleet is in the shared chart. The sloops at anchor are solid
+// too, but only for a boat under way: the shared chart also tells anglers
+// where they can cast. `room` is the least turning allowance, for a hull
+// that needs its full circle even in a tight slip. The result expires with
+// the pier layout it wraps.
+const charts=new WeakMap();
+export function boatWater(world,room=0){
+  const base=world.waterways,fleet=world.sailFleet;
+  if(!base?.blocked||base.room>=room)return world;
+  let record=charts.get(world);
+  if(record?.base!==base||record.fleet!==fleet)
+    charts.set(world,record={base,fleet,views:new Map()});
+  if(record.views.has(room))return record.views.get(room);
+  const anchored=[],hulls=[];
+  for(const {open,x,z,L,a} of fleet||[]){
+    if(open)continue;
+    const c=cos(a),s=sin(a),half=.37*L;
+    anchored.push({x,z,c,s,half,r:.172*L});
+    // No dock is near. A boat changing there backs away from the hull
+    // instead of returning to the shore.
+    hulls.push({edge:segment(x-half*c,z+half*s,x+half*c,z-half*s),out:-1})
+  }
+  const channel=Object.create(base);
+  channel.room=room;
+  channel.seeds=[...base.seeds||[],...hulls];
+  channel.open=(x,z)=>{
+    for(const vessel of anchored)if(Math.abs(x-vessel.x)<15&&Math.abs(z-vessel.z)<15)return false;
+    return base.open(x,z)
+  };
+  channel.blocked=(x,z,r)=>{
+    r=Math.max(room,r);
+    for(const v of anchored){
+      const dx=x-v.x,dz=z-v.z;
+      if(Math.abs(dx)>v.half+v.r+r||Math.abs(dz)>v.half+v.r+r)continue;
+      const u=Math.max(-v.half,Math.min(v.half,v.c*dx-v.s*dz));
+      if((dx-u*v.c)**2+(dz+u*v.s)**2<(v.r+r)**2)return 'mooring'
+    }
+    return base.blocked(x,z,r)
+  };
+  const w=Object.create(world,{waterways:{value:channel}});
+  record.views.set(room,w);
+  return w
 }

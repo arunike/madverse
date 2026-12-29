@@ -8,6 +8,7 @@ import {blooms} from './redgym-fixtures.js';
 import {roomMaterials} from './redgym-material.js';
 import {sightlines} from './redgym-sight.js';
 import {joinShell} from './redgym-seams.js';
+import {cutMats} from './indoor-mat.js';
 
 const sheets=['light','sun','probes','tiles','prints','yarn'];
 const yieldFrame=()=>new Promise(resolve=>setTimeout(resolve,0));
@@ -23,6 +24,7 @@ async function furnish(){
     }
   }
   const model=room.end();
+  cutMats(model.pages,[2048,2048]);
   joinShell(model.pages);
   return model
 }

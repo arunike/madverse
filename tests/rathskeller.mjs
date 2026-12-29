@@ -205,4 +205,28 @@ for(const [i,[x,y,w,h]] of Object.entries(paintings)){
     assert(x+w<=u||y+h<=v||x>=u+r||y>=v+s,i+' overlaps '+j)
   }
 }
+// The hall is on the viewer's right of the sign in the Lakeview Lounge, and
+// the print has an arrow to the left. Only the name may show.
+let named=0;
+const [left,top,across,tall]=paintings.arrow;
+for(const {tex} of model.pages)for(let k=0;k<tex.length;k+=2){
+  if(tex[k]<left||tex[k]>left+across||tex[k+1]<top||tex[k+1]>top+tall)continue;
+  named++;
+  assert(tex[k]>left+.2*across,'The arrow sign points away from Der Rathskeller')
+}
+assert.equal(named,4);
+// A full rack has one black ball and two of each other color.
+const rack={};
+for(let j=0;j<5;j++)for(let g=0;g<=j;g++){
+  spot.set(-11.875+(g-j*.5)*.062,.819,7.655+j*.053);
+  for(const {xyz,finish} of model.pages){
+    let i=0;
+    while(i<xyz.length&&(Math.abs(xyz[i+1]-spot.y)>.001||closest.fromArray(xyz,i).distanceTo(spot)>.028))i+=3;
+    if(i===xyz.length)continue;
+    const color=finish.slice(i/3*4,i/3*4+3).join();
+    rack[color]=(rack[color]||0)+1
+  }
+}
+assert.equal(rack['28,32,34'],1,'black balls in the rack');
+assert.deepEqual(Object.values(rack).sort(),[1,2,2,2,2,2,2,2]);
 console.log({area,wide,triangles,bytes,charts:model.size,hash:hash>>>0,fixtures:model.lamps.length})

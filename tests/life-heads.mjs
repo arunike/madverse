@@ -6,7 +6,7 @@ import {resolve} from 'node:path';
 const directory=resolve('../scratch');
 mkdirSync(directory,{recursive:true});
 const [suffix='check',styles='3,10,4,9,12,17',angles='0,52,95',quality='2',scale='1',side='1']=process.argv.slice(2);
-const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader','--disable-dev-shm-usage','--ignore-gpu-blocklist']});
+const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader','--disable-dev-shm-usage','--ignore-gpu-blocklist']});
 const page=await browser.newPage({viewport:{width:480,height:320}});
 const errors=[];
 page.on('pageerror',e=>errors.push(e.message));

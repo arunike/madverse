@@ -67,13 +67,32 @@ export const halls=[
     pair(1.178,5,6.224)))
 ];
 
+// The front of Bascom Hall, landmark-bascom.js, and the two flights beside
+// the stone seat, landmark-plaza.js. landmark-floor.js has their solid parts.
+// The ramp goes on for half a tread below the last step, down to the pavement.
+export const summitSteps=[
+  stair(-317.33,184.48,-1.423,31.01,0,[[2.406,.835,13.867,4,3.167,.851]],0,[],pair(6.95,0,4.44)),
+  ...[-1,1].map(s=>stair(-300.52,186.88,-1.423,31.219,s*9.021,[[1.241,-4.271,5.449,7,6.388,1.198]],-4.271,
+    [],pair(2.744,-4.271,2.615)))
+];
+// The Wisconsin Historical Society, landmark-history.js: from the landing to
+// Library Mall, and down from both of its ends.
+export const societySteps=[
+  stair(27.926,177.593,.01547-PI/2,5.71,0,[[-.003,9.353,12.27,10,4.866,1.675]],9.353,[],pair(6.155,14.261,14.504)),
+  ...[[-1,.556],[1,.492]].map(([s,rise])=>{
+    const a=.01547-PI/2,c=cos(a),d=sin(a);
+    return stair(27.926+s*32.42*c-3.078*d,177.593+s*32.42*d+3.078*c,a-s*PI/2,5.71,0,
+      [[0,0,5.819,4,1.922,rise]],0,[],pair(2.93,0,2.204))
+  })
+];
+
 function height({line},v){
   let i=1;while(i<line.length-1&&v>line[i][0])i++;
   const [a,p]=line[i-1],[b,q]=line[i];
   return p+(q-p)*(v-a)/(b-a)
 }
-export function hallFloor(x,z,ground){
-  for(const h of halls){
+export function hallFloor(x,z,ground,list=halls){
+  for(const h of list){
     if(abs(x-h.X)>h.r||abs(z-h.Z)>h.r)continue;
     const X=x-h.x,Z=z-h.z,u=X*h.c+Z*h.s-h.u,v=Z*h.c-X*h.s;
     // A landing is as wide as the flight above it.

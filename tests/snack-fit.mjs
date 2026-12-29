@@ -239,6 +239,24 @@ for(const [key,{item}] of PRODUCTS){
   held++;
   order.dispose()
 }
+// What is in the hand matches the words on the menu.
+function contents(key){
+  const order=serving(snackFor(key)),{tile,tint}=order.opaque.attributes,count={red:0,green:0};
+  for(let i=0;i<tile.count;i++){
+    const id=tile.getX(i)%64,name=id===Surface.fruit?tint.getX(i)>tint.getY(i)?'red':'green':id;
+    count[name]=(count[name]||0)+1
+  }
+  order.dispose();
+  return {count,crisp:count[Surface.crisp],
+    top:['tomato','leaf','onion','pickle','cheese'].filter(n=>count[Surface[n]]).join(' ')}
+}
+for(const [key,want] of [['canes/sandwich','leaf'],['gritty/hot','leaf pickle'],['peets/pesto','cheese'],
+  ['gritty/burger','tomato leaf onion pickle cheese'],['dottys/melting','tomato leaf onion pickle cheese']])
+  assert.equal(contents(key).top,want,key+' toppings');
+const {red,green}=contents('peets/pesto').count;
+assert(red>200&&green>200,'red and green peppers in the panini');
+// Seven fries with the fish and ten in the box, both crinkle-cut.
+assert.equal(contents('lakeview-lounge/cod').crisp/7,contents('canes/box').crisp/10,'straight fries with the fish');
 assert.equal(snackFor({key:'canes/box',type:'goods'}),null);
 for(const key of [null,'','unknown','toString','__proto__',{}])assert.equal(snackFor(key),null);
 assert(held>=60&&tally.goods>=3&&contact>200&&steps>4800&&bites>60&&vessels>=5);

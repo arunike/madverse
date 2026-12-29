@@ -248,7 +248,10 @@ function buildPaddle(){
     rod(m,[s*.203,0,0],[s*.207,0,0],.0163,0xc97526,rubber,16);
     rod(m,[s*.21,0,0],[s*.38,0,0],.0172,black,rubber,14);
     // Flared drip ring prevents water running down onto the rider's hands.
+    // The ZY plane is mirrored. Turn the faces outward, so only backs are culled.
+    const start=m.idx.length;
     m.ring(s*.45,0,0,.025,.0065,black,18,6,'zy');
+    for(let i=start;i<m.idx.length;i+=3)[m.idx[i+1],m.idx[i+2]]=[m.idx[i+2],m.idx[i+1]];
     rod(m,[s*.487,0,0],[s*.509,0,0],.0215,black,rubber,16);
     addBlade(m,s);
 

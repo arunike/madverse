@@ -2,7 +2,7 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 const url=process.env.ATLAS_URL||'http://127.0.0.1:5174';
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',
+const browser=await chromium.launch({executablePath:process.env.CHROME||process.env.CHROMIUM||'/usr/bin/chromium',
   args:['--no-sandbox','--enable-unsafe-swiftshader','--disable-dev-shm-usage','--ignore-gpu-blocklist']});
 try {
   const page=await browser.newPage({viewport:{width:+process.env.WIDTH||760,height:+process.env.HEIGHT||450}});

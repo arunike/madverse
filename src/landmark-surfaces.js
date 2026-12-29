@@ -2,6 +2,7 @@
  * object shader handles the shared palette, distant geometry, sunlight and
  * shadow map. Extra channels are local to the architecture batches. */
 import * as T from 'three';
+import {letterBlend,letterMode,letterShader,letterVertex} from './landmark-letters.js';
 import {material} from './light.js';
 import {reliefMasks} from './landmark-relief.js';
 import {specular,raySurface} from './ray-shader.js';
@@ -10,6 +11,7 @@ import {distantFacade} from './landmark-distance.js';
 import {bondedSurface} from './building-masonry.js';
 import {apertureVertex,registerGlazing,glazingShader} from './building-glazing.js';
 import {counterMaps,counterShader} from './shop-windows.js';
+import {benchShader} from './landmark-bleachers.js';
 import {picketShader} from './landmark-pickets.js';
 
 export const GLASS=-1,ENAMEL=-2,CUT_STONE=-3,OAK=-4,BRONZE=-5,
@@ -25,6 +27,7 @@ export const SIDING=-48,PANELS=-49,PICKETS=-50;
 export const FAR_BRICK=-51,FAR_WALL=-52,FAR_STRIP=-53;
 // Modular brick of any color, for the ordinary buildings on the streets.
 export const STREET_BRICK=-54;
+export const GARDEN_POND=-56;
 
 // Roman capitals for metal lettering, packed into a single mipmapped mask.
 // The geometry only has to carry a quad per glyph, independent of font size.
@@ -34,7 +37,8 @@ function letterMasks(){
   c.width=1024;c.height=640;
   const g=c.getContext('2d');
   g.font='bold 112px Georgia, "Liberation Serif", serif';
-  g.fillStyle='#fff';
+  // Give hairlines enough area to survive at street width.
+  g.save();g.fillStyle=g.strokeStyle='#fff';g.lineWidth=2.4;g.lineJoin='round';
   for(let i=0;i<alphabet.length;i++){
     const glyph=alphabet[i],metrics=g.measureText(glyph);
     const width=metrics.actualBoundingBoxLeft+metrics.actualBoundingBoxRight;
@@ -43,10 +47,12 @@ function letterMasks(){
     g.save();
     g.translate((i%8)*128+64,(i>>3)*128+64);
     g.scale(105*aspect/Math.max(1,width),103/Math.max(1,height));
-    g.fillText(glyph,(metrics.actualBoundingBoxLeft-metrics.actualBoundingBoxRight)*.5,
-      (metrics.actualBoundingBoxAscent-metrics.actualBoundingBoxDescent)*.5);
+    const x=(metrics.actualBoundingBoxLeft-metrics.actualBoundingBoxRight)*.5;
+    const y=(metrics.actualBoundingBoxAscent-metrics.actualBoundingBoxDescent)*.5;
+    g.strokeText(glyph,x,y);g.fillText(glyph,x,y);
     g.restore()
   }
+  g.restore();
   reliefMasks(g);
   const texture=new T.CanvasTexture(c);
   texture.anisotropy=4;
@@ -92,13 +98,14 @@ function reflectionGrid(world){
   return t
 }
 
-const surfaceShader=picketShader+`
+const surfaceShader=picketShader+benchShader+`
 uniform sampler2D letterMask,canopyAtlas,treeGrid;
 vec2 facadePoint(vec3 p,vec3 n){
   vec3 a=abs(n);
   if(a.y>.75)return p.xz;
   return vec2(a.x>a.z?p.z:p.x,p.y);
 }
+${letterShader}
 vec3 reflectedTree(vec3 outdoor,vec3 ray,vec2 horizontal,float depth){
   vec2 pos=vP.xz+horizontal*depth;
   ivec2 cell=ivec2(floor((pos+vec2(1728.,432.))/6.));
@@ -183,7 +190,7 @@ void main(){
   float dist=length(d);
   vec3 V=d/max(.001,dist),n=normalize(vN);
   float detail=highQuality<.5?.52*(1.-smoothstep(12.,36.,dist)):1.-smoothstep(42.,91.,dist);
-  bool glass=id==-1.||(id<=-13.&&id>=-15.)||id==-26.;
+  bool glass=id==-56.||id==-1.||(id<=-13.&&id>=-15.)||id==-26.;
   if(glass||id>=100.||(id>=16.&&id<=19.&&dist<103.)){
     vec3 pane;
     if(windowSurface(id,n,V,detail,pane)){
@@ -227,11 +234,7 @@ void main(){
     return;
   }
   if(id==-12.){
-    float mark=texture2D(letterMask,vUv).a;
-    if(mark<.29)discard;
-    float glint=sat(.31+dot(normalize(sun+V),n));
-    vec3 color=vColor*(.761+.189*glint)*(.911+.089*mark);
-    gl_FragColor=vec4(fogged(color,vP),1.);
+    gl_FragColor=inscription(vUv,vColor,n,V,vP);
     return;
   }
   float rail=id==-50.?cutPickets(vUv):1.;
@@ -313,6 +316,8 @@ void main(){
       base*=.823+.291*tex(37.,p*1.83).r;
       if(id==-9.)base*=.764+tex(46.,p*.551).rgb*vec3(.395,.388,.366);
     }
+  }else if(id==-55.){
+    base*=benches(vUv);
   }else if(id==-32.){
     vec2 pitch=vec2(p.x*.851,p.y*12.2);
     float sharp=1.-smoothstep(.09,.611,fwidth(pitch.y));
@@ -421,7 +426,7 @@ export function facadeMaterial(light,world){
   const shared=base.fragmentShader.replace(/void\s+main\s*\(\s*\)\s*\{/,'void campusSurface(){');
   const uniforms={...base.uniforms,...counterMaps(light),letterMask:{value:atlas(base)},
     canopyAtlas:light.plants.uniforms.trees,treeGrid:{value:reflectionGrid(world)},wallGrid:{value:facadeGrid(world)}};
-  const result=material(uniforms,apertureVertex(base.vertexShader),shared+specular+reflectedFacadeShader+surfaceShader);
+  const result=material(uniforms,apertureVertex(letterVertex(base.vertexShader)),shared+specular+reflectedFacadeShader+surfaceShader,letterBlend);
   result.defaultAttributeValues.opening=[0,0,0,0];
   result.name='Stone, joinery and reflected trees';
   raySurface(light,result,'glass');
@@ -464,6 +469,7 @@ export async function prepareFacades(light,world,camera){
 // current draw's material. Starting with full detail protects the first
 // frame after relocation. Neither the mirror nor shadow pass drives LOD.
 function nextFacade(renderer,scene,camera,geometry,object){
+  if(this.uniforms.letterMask)this.blending=letterMode(geometry);
   const pair=object.userData.facades;
   if(!pair||camera.position.y<=0||scene.overrideMaterial)return;
   if(!geometry.boundingBox)geometry.computeBoundingBox();

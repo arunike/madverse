@@ -32,10 +32,10 @@ function clerestory(m,w,y,lod){
     recess(m,l,l+edge,y+1.72,y+4,.21,steel)
   }
   face(m,edge,w-edge,y,y+3.15,shell,ENAMEL);
+  face(m,edge,w-edge,y+3.15,t-.41,steel,ENAMEL);
   face(m,0,w,t-.41,t,shell,ENAMEL);
   for(let j=0;j<n;j++){
     const l=edge+j*bay,c=l+bay/2;
-    face(m,l,l+bay,y+3.15,t-.41,steel,ENAMEL);
     m.panel(c,t-.806,.025,bay-.159,.607,glass,GLASS);
     const count=j%5===2?3:2,shift=j%2?-.72:.72;
     for(let i=0;i<count;i++){

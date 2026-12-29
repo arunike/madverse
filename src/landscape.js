@@ -61,6 +61,8 @@ function square(w,light,x,z,size,layer,q,turf,fall,parent){
   if(layer===3){
     const species=new Map();
     leafPockets(w,x,z,size,q,trees,(u,v,a,width,col,t)=>{
+      // Small isolated tree wells on paved walks have no deep drifts.
+      if(t?.crownScale)return;
       if(t&&!species.has(t))species.set(t,identity(t).species);
       ground.add(w,u,v,a,width,col,species.get(t),true)
     });
@@ -116,13 +118,17 @@ function square(w,light,x,z,size,layer,q,turf,fall,parent){
     // A light scattering of curled leaves with heavier drifts under crowns.
     for(const t of trees){
       const [a,c,h,pine]=t;if(pine)continue;
-      const k=random(t.id*742+983),radius=Math.min(11,.586*h),species=identity(t).species;
-      const n=q===2?627:q===1?462:306;
+      const k=random(t.id*742+983),species=identity(t).species;
+      // A few leaves caught in each small well. Isolate their seed
+      // so surrounding scatter and mature trees retain their colors.
+      const radius=t.crownScale ? .86 : Math.min(11,.586*h);
+      const n=t.crownScale?4:q===2?627:q===1?462:306;
+      const sample=t.crownScale?random(t.id*742+984):r;
       for(let i=0;i<n;i++){
         const angle=k()*TAU,l=radius*(.034+Math.pow(k(),.692));
         const u=a+Math.sin(angle)*l-h*.079,v=c+Math.cos(angle)*l;
         if(u<x||v<z||u>=x+size||v>=z+size||w.altitude(u,v)<.322)continue;
-        ground.add(w,u,v,r()*TAU,.076+r()*.117,shade(randColor(litter,r),.728+.59*r()),species)
+        ground.add(w,u,v,sample()*TAU,.076+sample()*.117,shade(randColor(litter,sample),.728+.59*sample()),species)
       }
     }
     for(let j=0;j<98;j++){

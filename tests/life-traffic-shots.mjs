@@ -8,7 +8,7 @@ mkdirSync(dst,{recursive:true});
 const tests=process.argv.slice(2);
 if(!tests.length)tests.push('university,-4.36,402.2,123,-2,49',
   'park,-61.91,401.6,80,-1,58,12.47','johnson,-94.3,552.6,304,-4,51,.33');
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',
+const browser=await chromium.launch({executablePath:process.env.CHROME||process.env.CHROMIUM||'/usr/bin/chromium',
   args:['--no-sandbox','--enable-unsafe-swiftshader','--disable-dev-shm-usage','--ignore-gpu-blocklist']});
 try{
   const page=await browser.newPage({viewport:{width:Number(process.env.WIDTH)||864,height:Number(process.env.HEIGHT)||486}});

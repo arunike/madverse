@@ -1,3 +1,4 @@
+import {courtPaths} from './rec-courts.js';
 import {
   Bird, Armchair, Landmark, Trees, Sailboat, Castle, BookOpen, FlaskConical, Bell,
   Telescope, Flower2, Waves, TreePine, Coffee, Trophy, Camera, BusFront, ArrowRight, LocateFixed,
@@ -117,6 +118,13 @@ class Paths {
       if (k===7 || k===0 && p.length===4 && p[0]===-28.5 && p[1]===254.6 && p[2]===-78.6) continue;
       add(k,p);
     }
+    // The Bruce field is open between the four gates. These links are
+    // only for directions. Keep the turf free of painted footpaths.
+    if(world.lakeshoreFields){
+      add(0,[-2020.43,-44.25,-1910,-57,-1846.4,4.93]);
+      add(0,[-1798.57,-81.8,-1910,-57,-1796.9,-38.48])
+    }
+    courtPaths(world,add);
     // Extend the footways onto the permanent deck and optional swim platform.
     add(0,[145.8,5.9,144.6,3,145.1,-18,145.5,-36,147.8,-36.8]);
     if(world.summerPiers)add(0,[49.2,7.2,49.26,4.8,56.82,-33.6,63,-32.4]);
@@ -139,8 +147,17 @@ class Paths {
       Math.max(a.z,b.z)>243 && Math.min(a.z,b.z)<260;
     const nearWall=bridge && bridgeBlocked(a.x,a.z,.331);
     const radius=nearWall && bridgeBlocked(a.x,a.z,.302) ? .219 : .302;
+    // A walker can stand closer to a wall, a tree or a door than a route
+    // keeps. Start with that distance and widen it within the first step.
+    const tight=a.mode==='walk'&&this.world.collide(a.x,a.z,.385);
+    const room=(x,z)=>tight?Math.min(.385,.219+.2*dist(a.x,a.z,x,z)):.385;
     const length=distance(a,b),n=Math.ceil(length/(bridge?.047:.49));
     const dx=(b.x-a.x)/n,dz=(b.z-a.z)/n;
+    // At first there is no room to spare, not even for the end of a rail.
+    if (tight) for (let d=.01;d<Math.min(.5,length);d+=.01) {
+      const x=a.x+(b.x-a.x)*d/length,z=a.z+(b.z-a.z)*d/length;
+      if (this.world.collide(x,z,room(x,z))) return false;
+    }
     // Shortcuts to a nearby road must also respect the embankment and
     // railings. Mapped bridge edges already connect at the correct level.
     const cut=!a.edges&&(nearOverpass(a.x,a.z)||nearOverpass(b.x,b.z));
@@ -152,12 +169,13 @@ class Paths {
       // a 49 cm interval in open space. Near obstacles, sample every
       // 9.8 cm to catch the square ends of walls and stair railings.
       if (bridge||length<=.1) {
-        if (this.world.collide(x,z,.385)) return false;
+        if (this.world.collide(x,z,room(x,z))) return false;
       } else if (this.world.collide(x-dx*.5,z-dz*.5,.58)) {
         for (let j=0;j<5;j++) {
-          if (this.world.collide(x-dx*j*.2,z-dz*j*.2,.385)) return false;
+          const u=x-dx*j*.2,v=z-dz*j*.2;
+          if (this.world.collide(u,v,room(u,v))) return false;
         }
-      } else if (i===n&&this.world.collide(x,z,.385)) return false;
+      } else if (i===n&&this.world.collide(x,z,room(x,z))) return false;
       if(cut){
         const g=this.world.floor(x,z);
         if(Math.abs(g-last)>.233||bridgeBlocked(x,z,.331,last))return false;
@@ -213,7 +231,13 @@ class Paths {
     }
   }
   find(start,end,mode) {
-    if (distance(start,end)<34 && this.clear(start,end)) return [start,end];
+    // A long line across a fenced field can be clear even when the
+    // closest mapped road is on the far side of the perimeter fence.
+    const turf=this.world.lakeshoreFields;
+    const inside=p=>p.x>=-2030&&p.x<=-1789&&p.z>=-195&&p.z<=8;
+    const across=turf&&inside(start)&&inside(end)&&turf.some(([,rings])=>
+      inPolygon(rings,start.x,start.z)&&inPolygon(rings,end.x,end.z));
+    if ((distance(start,end)<34||across) && this.clear(start,end)) return [start,end];
     const last=this.entrances(end);
     const costs=new Map(), via=new Map(), open=new Queue();
     const push=(p,cost,from)=>{
@@ -747,7 +771,7 @@ export class Atlas {
     this.base.k=this.miniBase.k=0
   }
   plan(place,state) {
-    const start={x:state.x,z:state.z};
+    const start={x:state.x,z:state.z,mode:state.mode};
     if(isAfloat(state.mode)){
       const chart=this.world.waterways,sail=state.mode==='sail';
       if(!this.channel||this.channel.chart!==chart||!!this.channel.sailing!==sail)

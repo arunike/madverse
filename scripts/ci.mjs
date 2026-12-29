@@ -5,7 +5,7 @@ import {appendFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 
 const suites={
-  rooms:{node:'rooms friends world-avatars room-profiles player-profile presence room-activities room-snack'},
+  rooms:{node:'rooms friends world-avatars room-profiles player-profile presence room-activities room-snack room-dropout'},
   chat:{browser:'chat-bubbles'},
   gestures:{node:'room-dance room-wave dance-view',browser:'gestures'},
   fieldgoal:{node:'field-goal-sim field-goal-camera',browser:'field-goal-layout'},
@@ -15,25 +15,27 @@ const suites={
   flock:{node:'flamingo-hunt flamingo-flock flamingo-map flamingo-trail',browser:'flamingo-layout'},
   lake:{node:'regatta regatta-log regatta-marks sailing sailing-geometry sailing-traffic fishing-sim fishing-view fishing-water fishing-trip fishing-tactics',
     browser:'regatta-map sailing-layout'},
-  travel:{node:'jump drone third-person cars bus-ride characters riding-speeds guide launch-touch sound-recovery',
+  travel:{node:'jump drone third-person cars bus-ride characters riding-speeds guide kayak-guide launch-touch sound-recovery',
     browser:'launch-pad-dom vehicle-layout'},
-  rides:{node:'recumbent-fit',browser:'recumbent kayak'},
-  layout:{node:'launch-touch',browser:'madverse launch-pad-dom indoor-layout vehicle-layout sailing-layout flamingo-layout'},
+  rides:{node:'recumbent-fit paddler',browser:'recumbent kayak'},
+  layout:{node:'launch-touch',browser:'madverse launch-pad-dom indoor-layout vehicle-layout sailing-layout flamingo-layout two-tabs'},
+  directory:{browser:'directory-ui'},
   entry:{node:'asset-recovery',browser:'release-recovery madverse'},
-  campus:{node:'arrival arrival-worker multipart roof-coverage quay terrace-level terrace-botany terrace-sculpture landmarks armory-exterior armory-shadow armory-ray ray-budget landmark-shadow jump drone',
+  campus:{node:'arrival arrival-worker multipart roof-coverage horizon quay terrace-level terrace-botany terrace-sculpture landmarks stair-walk armory-exterior armory-shadow armory-ray ray-budget landmark-shadow jump drone',
     browser:'ray-shaders facade-fallback auto-quality'},
   point:{node:'progress-point'},
   alumni:{node:'alumni-steps'},
-  roads:{node:'roadside roadside-signals stops life-traffic'},
+  roads:{node:'roadside roadside-signals stops life-traffic henry'},
   shaders:{browser:'ray-shaders'},
   optics:{browser:'optics'},
-  indoors:{node:'dining-doors indoor indoor-stairs running snack-life',browser:'indoor-layout'},
-  foliage:{node:'tree-view',browser:'leaf-lighting ray-shaders'},
-  visitors:{node:'visitor-arrival visitor-wardrobe visitor-cast visitor-attention visitor-accessories visitor-reflections visitor-lens world-avatars characters',
+  indoors:{node:'dining-doors indoor indoor-stairs running snack-life bake-flags redgym rathskeller rathskeller-visit college-access snack-fit',browser:'indoor-layout'},
+  foliage:{node:'tree-view street-canopy',browser:'leaf-lighting ray-shaders'},
+  visitors:{node:'human-gait visitor-arrival visitor-wardrobe visitor-cast visitor-attention visitor-accessories visitor-reflections visitor-lens world-avatars characters',
     browser:'visitor-grip'}
 };
-const client=Object.keys(suites).join(' ');
-const full='world film portable '+client;
+// Only the map's own files select its directory check, not every shared file.
+const client=Object.keys(suites).filter(name=>name!=='directory').join(' ');
+const full='world film portable directory '+client;
 
 // First matching rule per path. Unclassified files (including new CI or
 // configuration) run everything. A mixed PR gets the union, never just one.
@@ -76,10 +78,11 @@ const rules=[
   [/^src\/third-person\./, 'travel'],
   [/^src\/(cars?[.-]|street-parking\.|bus-(ride|riders)\.|solid-traffic\.)/, 'travel roads rooms'],
   [/^src\/guide\./, 'travel flock'],
-  [/^src\/atlas/, 'travel layout flock'],
+  [/^src\/atlas/, 'travel layout flock directory'],
   [/^src\/(drone|wayfinding)/, 'travel layout'],
   [/^src\/pool[.-]/, 'pool indoors'],
   [/^src\/(sailing|regatta|fishing|water-|waterfront|paddle-|mendota-|ripples|shallows|creek|audio\.)/, 'lake travel layout'],
+  [/^src\/indoor-visitors\.js$/, 'indoors layout rooms'],
   [/^src\/(indoor|college-|redgym|rathskeller|snack|servings|counters|directory-)/, 'indoors layout'],
   [/^src\/life-(enamel|traffic-surface)\.js$/, 'roads shaders'],
   [/^(src\/(road|oneway|stops|signals|life-traffic|crossings)|scripts\/(oneway|stops)\.mjs)/, 'roads'],
@@ -89,11 +92,12 @@ const rules=[
   [/^src\/overpasses\.js$/, 'point roads campus travel'],
   [/^src\/campus-surfaces\.js$/, 'alumni roads campus travel'],
   [/^src\/(ground\.|street\.|henry|district-|walk-|park-bridge|hill-paths|ramp|trail)/, 'roads campus travel'],
+  [/^src\/life-shadows\.js$/, 'roads visitors rooms'],
   [/^src\/(life[.-]|visitor-)|^scripts\/visitor-/, 'visitors rooms'],
   [/^src\/(arbor|botany|foliage|leaf-|tree|twig-|grass-|lawn-|meadow|fescue|near-canopy|shoot\.|petiole|scaffolds|woodbine|woodland|landscape|groves|understory)/, 'foliage'],
   [/^src\/(ray-|light-|optics|temporal|irradiance|penumbra|distant-shadow|local-light|aperture|weather|closeup)/, 'campus foliage visitors optics'],
   [/^src\/(ground-view|stamp|wildlife)/, 'foliage'],
-  [/^src\/(architect|armory-|arrival-|building-|landmark|hall-steps|terrace|quay|library-|portico-|horizon|porter-|union-|street-|monuments|shop-windows)/, 'campus'],
+  [/^src\/(architect|armory-|arrival-|building-|landmark|hall-steps|dead-end|terrace|quay|library-|portico-|horizon|porter-|union-|street-|monuments|shop-windows)/, 'campus'],
   [/^src\/(bandstand|temin-bridge|mall-furniture|enamel|frances|scenery-build|ashman|white-site|state-street|partitions)/, 'campus'],
   [/^src\/(highlights|photo-session|pocket|[^/]+\.css$)/, 'layout'],
   [/^(survey\.html|src\/survey\.js)$/, 'travel rides campus']

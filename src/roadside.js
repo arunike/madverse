@@ -2,10 +2,12 @@ import * as T from 'three';
 import {Batch,shade} from './mesh.js';
 import {clamp,dist} from './geo.js';
 import {SurfaceBridges} from './creek.js';
+import {nearOverpass,upperLevel} from './overpasses.js';
 import {crossingTreatment} from './crossings.js';
 import {lanes,approaches} from './road-controls.js';
 import {streetMaterial,finish} from './roadside-material.js';
 import {gutterLitter,inlet} from './roadside-gutter.js';
+import {isStateRoad,stateHalfWidth,stateCrossing} from './state-street.js';
 
 // The pavement mask is a union of strokes with circular end caps. Trace
 // that union locally so a curb can follow bends and turn around corners
@@ -21,7 +23,7 @@ function crossStyle(name,p){
   if(close(-51.1,226.4))return 'library';
   if(close(-48.7,69.2)||close(-48.3,38.9))return 'ladder';
   if(name==='East Campus Mall'&&close(76.9,415.2))return 'mall';
-  return crossingTreatment(p);
+  return stateCrossing(p)||crossingTreatment(p);
 }
 
 function lines(w,x,z){
@@ -29,9 +31,12 @@ function lines(w,x,z){
   for(const road of w.street.near(x+16,z+16,24)){
     const [k,width,material,name,p]=road;
     if(w.overhead.has(p))continue;
-    const main=k===1||k===2;
+    // Include the concrete part of State in the curb union, without
+    // adding ordinary traffic paint or extending into Library Mall.
+    const state=isStateRoad(name,p);
+    const main=k===1||k===2||state;
     const style=k===5?crossStyle(name,p):'';
-    const r=style==='library'?2.24:style==='mall'?5.45:width*.5;
+    const r=state?stateHalfWidth:style==='library'?2.24:style==='mall'?5.45:width*.5;
     const edge=r+(main?7.25:3.5);
     // Exclude unpaved roads and erroneous widths in the source map.
     if(width>24||main&&material===4)continue;
@@ -44,7 +49,7 @@ function lines(w,x,z){
          Math.max(b,d)<z-edge||Math.min(b,d)>z+size+edge)continue;
       const u=(c-a)/length,v=(d-b)/length;
       const item={a,b,c,d,u,v,r,length,k,start,p,index:i,name,style};
-      if(main)item.lanes=lanes(road,(a+c)*.5,(b+d)*.5);
+      if(main&&!state)item.lanes=lanes(road,(a+c)*.5,(b+d)*.5);
       (main?roads:access).push(item);
     }
   }
@@ -118,18 +123,29 @@ function trace(roads,x,z){
   return chains;
 }
 
+// How far along the curb a bridge deck takes over from the ground.
+function deckAhead(x,z,nx,nz,y){
+  if(nearOverpass(x,z))for(let s=0;s<.66;s+=.03)for(const k of [-s,s]){
+    const deck=upperLevel(x-nz*k,z+nx*k);
+    if(deck!==null&&Math.abs(deck-y)<.5)return s;
+  }
+  return 2;
+}
 function grade(w,a,access){
   const {x,z,nx,nz}=a;
   let clearance=2;
   for(const t of access){
+    if(w.behindCurb?.has(t.p))continue;
     // A sidewalk running parallel to the road keeps its curb. Crosswalks,
     // driveways, rail crossings and paths receive a flush apron.
     if(t.k!==3&&t.k!==5&&t.k!==7&&Math.abs(nx*t.u+nz*t.v)<.55)continue;
     clearance=Math.min(clearance,project(t,x,z,t.k===5?.92:.15));
   }
+  a.y=w.altitude(x,z);
+  // Slope down to a bridge deck over the last half meter.
+  clearance=Math.min(clearance,deckAhead(x,z,nx,nz,a.y)*2.3-.2);
   const f=clamp((clearance-.16)/1.15);
   a.rise=f*f*(3-2*f);
-  a.y=w.altitude(x,z);
 }
 function simplify(chain,fine){
   const result=[chain[0]];
@@ -625,7 +641,7 @@ function stripeBand(m,w,t,a,b,offset,width,h,ink){
 const roadTint=[.962,.982,.994];
 function markings(m,w,x,z,roads,cross,bars){
   for(const t of roads){
-    if(t.r<=3||t.k!==1&&!t.lanes.bicycle)continue;
+    if(!t.lanes||t.r<=3||t.k!==1&&!t.lanes.bicycle)continue;
     const {paired,cycle,shared,bus,count,split}=t.lanes;
     const joins=roads.filter(s=>s!==t&&Math.abs(s.u*t.u+s.v*t.v)<.85);
     const white=shade(ivory,1.185+.082*irregular(t.a,t.b));
@@ -698,12 +714,13 @@ function markings(m,w,x,z,roads,cross,bars){
         for(const o of [-3.6,0,3.6])drape(m,w,pavement(t,a,b,o-.01,o+.01),.016,seam);
         return;
       }
-      drape(m,w,band,.008,roadTint,3,3.62);
-      if(ladder||t.style==='lines')for(const j of [-1,1]){
+      if(t.style!=='state-lines'&&t.style!=='state-zebra')drape(m,w,band,.008,roadTint,3,3.62);
+      const lines=t.style==='lines'||t.style==='state-lines';
+      if(ladder||lines)for(const j of [-1,1]){
         const offset=j*(half-.064);
         stripeBand(m,w,t,a,b,offset,.138,.016,shade(0xeeeae1,1.132));
       }
-      if(t.style==='lines')return;
+      if(lines)return;
       for(let i=Math.floor(t.start+a)-t.start;i<b;i++){
         const lo=Math.max(a,i+.016),hi=Math.min(b,i+.453);
         if(hi-lo<.006)continue;
@@ -723,7 +740,7 @@ function paint(m,w,x,z,roads,access){
   const inside=(a,b)=>a>=x&&a<x+size&&b>=z&&b<z+size;
   foundry(m,w,x,z,inside);
   for(const t of roads){
-    if(t.length<6)continue;
+    if(!t.lanes||t.length<6)continue;
     const clear=(a,b,pad)=>!roads.some(s=>s.p!==t.p&&project(s,a,b)<pad)
       &&!access.some(s=>s.k===5&&project(s,a,b)<pad);
     const offset=t.r*.35;

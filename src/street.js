@@ -1,4 +1,10 @@
 import * as T from 'three';
+import {musicSeats,musicSeat} from './hamel-seats.js';
+import {courtArt,courtProps} from './union-court-art.js';
+import {galleryRacks} from './union-plaza.js';
+import {recFixtures,drawNet} from './rec-fixtures.js';
+import {lakeshoreFixtures} from './lakeshore-fields.js';
+import {fieldFixture,fieldWire} from './lakeshore-fixtures.js';
 import {courtFurniture} from './white-site.js';
 import {selleryPosts,selleryHoop,selleryGlass} from './district-sellery.js';
 import {Batch,shade} from './mesh.js';
@@ -7,11 +13,12 @@ import {lamp as mallLamp,planter as mallPlanter,furnishMall,shelter} from './mal
 import {car} from './life-motor.js';
 import {blockBody} from './car-shape.js';
 import {parkAlongStreets} from './street-parking.js';
-import {finish} from './life-enamel.js';
+import {finish,STOP} from './life-enamel.js';
 import {StreetShadows} from './life-shadows.js';
 import {tourer,parkBicycle} from './commuter.js';
 import {completeSignals,crossing,setSignalClock} from './signals.js';
-import {onStateMall,streetCenter} from './state-street.js';
+import {front as watersFront,watersPoint} from './district-waters-site.js';
+import {isStateRoad,onStateMall,stateHalfWidth,streetCenter} from './state-street.js';
 import {roadAlong,stopApproaches} from './stops.js';
 
 // Local +z is forward. The moving bikes share their geometry with the ones
@@ -158,8 +165,8 @@ function lantern(m,level,side){
   if(side)banner(m,side)
 }
 
-function bench(m,level){
-  const fine=level===0,slat=0xe5c9ab;
+function bench(m,level,slat=0xe5c9ab){
+  const fine=level===0;
   for(const x of [-.704,.704]){
     for(const f of [-1,1])rail(m,[x,-.165,f*.217],[x,.43,f*.191],.034,iron);
     rail(m,[x,.39,-.235],[x,.39,.25],.041);
@@ -238,25 +245,28 @@ function rack(m,o,lod,world){
     for(let i=begin;i<m.pos.length;i+=3)m.pos[i+1]+=grade*((m.pos[i]-X)*dx+(m.pos[i+2]-Z)*dz)
   }
 }
-function stopSign(m,level){
+// West Dayton at North Bassett. The taper and upper straps match
+// the April 2026 curb view. See tests/stops.mjs.
+function daytonPole(m,lod){
+  const wood=0x91745a,band=0x44423e;
+  m.cyl(0,6.295,0,.164,13.07,wood,lod?5:9,.094,12);
+  if(lod===2)return;
+  m.box(0,12.69,0,1.07,.069,.073,band);
+  for(const x of [-.44,0,.44])m.cyl(x,12.814,0,.05,.151,0x52656a,5);
+  if(lod)return;
+  for(const h of [7.01,11.34,12.58])m.cyl(0,h,0,.139-(h-7)*.005,.057,band,8);
+  m.box(.065,11.42,0,.691,.053,.061,band);
+  m.box(0,2.075,.16,.078,.144,.013,0xcbb796)
+}
+
+// R1-1, measured across the flats. All six triangles share an
+// enamel face and continuous UVs. Its rear is bare metal.
+function stopSign(m){
   m.cyl(0,1.27,-.044,.031,2.727,0x899089,5);
-  for(const [r,z,c] of [[.388,0,0xf4ece2],[.359,.008,0xcc1925]]){
-    const pt=i=>[r*Math.cos((i+.5)*PI/4),2.31+r*Math.sin((i+.5)*PI/4),z];
-    for(let i=0;i<8;i++)m.tri([0,2.31,z],pt(i),pt(i+1),c)
-  }
-  if(level===0){
-    const letters=[[[1,1.74],[.8,2],[.19,2],[0,1.8],[0,1.32],[1,.78],[1,.22],[.81,0],[.18,0],[0,.22]],
-      [[0,2],[1,2],[.5,2],[.5,0]],[[.22,0],[.78,0],[1,.26],[1,1.74],[.78,2],[.22,2],[0,1.74],[0,.26],[.22,0]],
-      [[0,0],[0,2],[.76,2],[1,1.75],[1,1.21],[.76,.95],[0,.95]]];
-    letters.forEach((points,j)=>{
-      let prev;
-      for(const [x,y] of points){
-        const pt=[-.229+j*.122+.088*x,2.227+y*.084,.021];
-        if(prev)rail(m,prev,pt,.012,0xfff8e8,5);
-        prev=pt
-      }
-    })
-  }
+  const a=.381,b=a*(Math.SQRT2-1),start=m.tile.length;
+  for(const [x,y] of [[a,b],[b,a],[-b,a],[-a,b],[-a,-b],[-b,-a],[b,-a],[a,-b]])
+    m.v([x,2.31+y,0],[0,0,1],[1,1,1],.5+x/(2*a),.5+y/(2*a),STOP);
+  for(let i=1;i<=6;i++)m.idx.push(start,start+i,start+i+1)
 }
 function bus(m){
   m.cyl(0,1.33,0,.039,2.925,0x69757d,6);
@@ -314,10 +324,20 @@ function lots(w,tiles){
 }
 function renderProps(group,surface,lod,world){
   const m=new Batch();
-  let glass,panes;
+  let glass,panes,wire;
   for(const o of group){
     m.at(o.x,o.y,o.z,o.a);
+    if(o.musicSeat){if(lod<2)musicSeat(m,lod);continue}
     switch(o.kind){
+      case 'union-court': courtArt(m,world,lod); break;
+      case 'sports-field':
+        if(o.model==='net'){
+          drawNet(m,world,o,lod,lod<2?(wire??=new Batch()):null);
+        }else{
+          const bars=o.model==='rail'&&(!lod||lod===1&&o.detail.finish==='iron');
+          fieldFixture(m,world,o,lod,bars?(wire??=new Batch()):null)
+        }
+        break;
       case 'basketball':
         selleryHoop(m,lod);
         if(lod<2)selleryGlass(panes??=new Batch(),o);
@@ -328,11 +348,12 @@ function renderProps(group,surface,lod,world){
       case 'touring': tourer(m,lod); break;
       case 'street_lamp': lantern(m,lod,o.side); break;
       case 'traffic_signals': crossing(m,o,lod); break;
-      case 'stop': stopSign(m,lod); break;
+      case 'utility-pole': daytonPole(m,lod);break;
+      case 'stop': stopSign(m); break;
       case 'bus_stop': bus(m); break;
       case 'flagpole': pole(m); break;
       case 'car': if(lod<2)car(m,o,lod); break;
-      case 'bench': if(lod<2)bench(m,lod);break;
+      case 'bench': if(lod<2)bench(m,lod,o.color);break;
       case 'waste_basket': if(lod<2)basket(m,lod);break;
       case 'bicycle_parking': case 'bicycle_rental':
         if(lod<2)rack(m,o,lod,world);break;
@@ -342,6 +363,7 @@ function renderProps(group,surface,lod,world){
   if(!m.idx.length)return null;
   const obj=m.mesh(surface,lod<2);
   if(glass)attachPane(obj,glass);
+  if(wire)attachPane(obj,fieldWire(wire));
   if(panes){
     const tint=new T.MeshBasicMaterial({color:0x78aec0,transparent:true,opacity:.16,
       depthWrite:false,side:T.DoubleSide,forceSinglePass:true});
@@ -370,10 +392,11 @@ function nearest(world,x,z,traffic){
 }
 
 function clearOfTraffic(w,x,z,r,checkWalks=false){
-  for(const [code,width,,,p] of w.street.get(x,z)){
+  for(const [code,width,,name,p] of w.street.get(x,z)){
     if(code===7)continue;
     const roadway=code===1||code===2||code===3;
-    const space=roadway?.5*width+r:checkWalks?Math.min(.5*width,.76)+r:0;
+    const space=isStateRoad(name,p)?stateHalfWidth+.2+r:
+      roadway?.5*width+r:checkWalks?Math.min(.5*width,.76)+r:0;
     if(space&&closest(p,x,z).dist<space)return false
   }
   return true
@@ -397,8 +420,6 @@ function curb(w,x,z,p){
 // Room for a stop sign: off roads, bike paths and walks, 1.9 m from anything else, with no
 // trunk or building in front of it for a driver at a, b, who may still be inside a garage.
 function roomForSign(w,tiles,x,z,a,b){
-  // The bus lanes of State Street are wider than its mapped width.
-  if(onStateMall(x,z)&&Math.abs(z-streetCenter(x))<4)return false;
   if(w.collide(x,z,.436)||!clearOfTraffic(w,x,z,.29,true))return false;
   if(w.street.get(x,z).some(([code,width,,,p])=>code===4&&closest(p,x,z).dist<.5*width+.29))return false;
   for(let t=.06;t<.5;t+=.06)if(['tree','building'].includes(w.collide(x+(a-x)*t,z+(b-z)*t,.2)))return false;
@@ -431,10 +452,10 @@ const JUMPABLE={bench:.49,picnic_table:.81,waste_basket:1.07,bicycle_parking:1.0
 function gather(w){
   const tiles=new Grid(52),banners=new Grid(38);
   let serial=482;
-  const add=(kind,x,z,a,side=0)=>{
+  const add=(kind,x,z,a,side=0,color)=>{
     const y=w.altitude(x,z),wide=kind==='bench'||kind==='picnic_table',
       rack=kind==='bicycle_parking'||kind==='bicycle_rental';
-    const r=kind==='mall-pot'?.555:kind==='mall-light'?.167:rack?.436:kind==='picnic_table'?.64:wide?.277:kind==='waste_basket'?.287:.099;
+    const r=kind==='utility-pole'?.164:kind==='mall-pot'?.555:kind==='mall-light'?.167:rack?.436:kind==='picnic_table'?.64:wide?.277:kind==='waste_basket'?.287:.099;
     if(y<.35||w.collide(x,z,r+.05)||!clearOfTraffic(w,x,z,r))return;
     const height=JUMPABLE[kind];
     const extent=wide?.695:rack?.86:0;
@@ -449,6 +470,7 @@ function gather(w){
       }
     }
     const obj={kind,x,y,z,a,seed:serial++*977,side,rental:kind==='bicycle_rental'};
+    if(color!==undefined)obj.color=color;
     tiles.insert(obj,x,z);
     if(side)banners.insert(obj,x,z);
     const isDecor=kind==='bus_stop'||kind==='stop'||kind==='flagpole';
@@ -482,9 +504,9 @@ function gather(w){
       if(place)add(kind,...place);
       continue
     }
-    let a=direction<0?(p?.angle??0):PI-direction*RAD;
+    let a=direction<0?(p?.angle??0):PI+direction*RAD;
     if(p&&direction<0&&(-Math.sin(a)*(p.x-x)+Math.cos(a)*(p.z-z)<0))a+=PI;
-    if(kind==='bench'&&z<0&&x<120)a=PI;
+    if(kind==='bench'&&direction<0&&z<0&&x<120)a=PI;
     let side=0;
     if(kind==='street_lamp'){
       const onCampus=x>-2020&&x<201&&z>-198&&z<871;
@@ -495,15 +517,30 @@ function gather(w){
     }
     if(kind==='flagpole')a=-.42;
     if(p&&p.dist<.47)continue;
-    add(kind,x,z,a,side)
+    // Set mapped fixtures back behind State's curb. Parked bikes project
+    // farther into the street than the U-shaped racks holding them.
+    let at=z;
+    if(x>213.5&&onStateMall(x,z)){
+      const offset=z-streetCenter(x),gap=stateHalfWidth+(kind==='bicycle_parking'?1.18:.69);
+      if(Math.abs(offset)<gap)at=streetCenter(x)+Math.sign(offset)*gap
+    }
+    add(kind,x,at,a,side)
   }
   lots(w,tiles);
   completeSignals(tiles,add);
+  if(w.buildings.some(b=>b[0]===37751511))for(const side of [-1,1])
+    add('bench',...watersPoint(side*5.112,3),watersFront.a+side*PI/2);
   parkBicycle(tiles,w);
   furnishMall(w,tiles,add);
   courtFurniture(w,add);
   postStops(w,tiles,add);
   selleryPosts(w,add);
+  galleryRacks(w,tiles);
+  courtProps(w,tiles);
+  lakeshoreFixtures(w,tiles);
+  recFixtures(w,tiles,add);
+  if(w.daytonPole)add('utility-pole',606.49,582.66,-.781);
+  if(w.buildings.some(b=>b[0]===484383229&&b[6]?.[0]?.length===52))musicSeats(tiles,add);
   parkAlongStreets(w,tiles);
   return tiles
 }

@@ -11,6 +11,10 @@ import {join,resolve} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {roomModel} from '../src/rathskeller-room.js';
 
+// CXXFLAGS replaces a command's usual flags. Apple's compiler refuses
+// -fopenmp. Without it the solver runs on one thread.
+export const flags=usual=>(process.env.CXXFLAGS?.trim()||usual).split(/\s+/);
+
 export function serialize(m){
   const faces=m.pages.reduce((a,p)=>a+p.faces.length/5,0);
   const out=new Float32Array(4+m.lamps.length*11+faces*31);
@@ -41,12 +45,12 @@ export const cpp=String.raw`
 #include <embree4/rtcore.h>
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <vector>
-#include <omp.h>
 
 using namespace std;
 constexpr float PI=3.14159265359f,TAU=2*PI;
@@ -151,7 +155,7 @@ V lookup(const Hit &h,const vector<V> &field){
   const int y=min(int(f.height),int(t*f.height+.5f));
   return field[indexAt(f,x,y)];
 }
-V daylight(V dir){
+V skyColor(V dir){
   // A blue sky over a brighter terrace. Direct sun is added at run time.
   float sky=sat((dir.y+.25f)*1.56f);
   return V{3.41f,3.16f,2.71f}*(1-sky)+V{5.62f,7.28f,9.31f}*sky;
@@ -263,7 +267,7 @@ void soften(vector<V> &field,float strength){
   }
 }
 void pass(int bounce){
-  const double start=omp_get_wtime();
+  const auto start=chrono::steady_clock::now();
   const int n=bounce==2?max(6,samples/3):samples;
   auto &out=bounce==0?direct:bounce==1?scatter:total;
   out.assign(width*height,V{0,0,0});
@@ -322,7 +326,7 @@ void pass(int bounce){
         #endif
         if(faces[h.id].window()){
           if(bounce==1){
-            V incoming=daylight(ray)*(p.x<11.f?1.46f:1.f);
+            V incoming=skyColor(ray)*(p.x<11.f?1.46f:1.f);
             gathered+=incoming;
             sky+=incoming.y709();
           }
@@ -349,7 +353,8 @@ void pass(int bounce){
   if(bounce==1)soften(sunlight,.594f);
   if(bounce==1)soften(out,1.167f);
   if(bounce==2)soften(out,1.385f);
-  fprintf(stderr,"Pass %d in %.1fs\n",bounce,omp_get_wtime()-start);
+  const chrono::duration<double> spent=chrono::steady_clock::now()-start;
+  fprintf(stderr,"Pass %d in %.1fs\n",bounce,spent.count());
 }
 `;
 
@@ -364,7 +369,7 @@ void triplet(FILE *fp,V value,float scale){
 V trace(V p,V d){
   Hit h=cast(p,d,3);
   if(h.id<0)return {.032f,.026f,.024f};
-  if(faces[h.id].window())return daylight(d);
+  if(faces[h.id].window())return skyColor(d);
   if(faces[h.id].luminous())return emissive(h.id);
   return lookup(h,total)*tint[h.id];
 }
@@ -459,7 +464,7 @@ export function bake({folder,samples=256,inspect=false,write=false,include}){
   const m=roomModel(true);
   writeFileSync(join(work,'scene.f32'),serialize(m));
   writeFileSync(join(work,'light.cpp'),'#define INN_CONTACT\n'+cpp+preview);
-  cmd(env.CXX||'c++',['-O3','-march=native','-fopenmp','-std=c++17',...(include?['-I'+resolve(include)]:[]),
+  cmd(env.CXX||'c++',[...flags('-O3 -march=native -fopenmp -std=c++17'),...(include?['-I'+resolve(include)]:[]),
     'light.cpp',env.EMBREE_LIBRARY||'-lembree4','-o','bake']);
   cmd(join(work,'bake'),[String(samples),...(inspect?['inspect']:[])]);
   const magick=env.MAGICK||'magick';

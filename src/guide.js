@@ -2,6 +2,7 @@ import { RAD, clamp, dist, mix, wrap } from './geo.js';
 import {travelSpeed,steeringRate} from './travel-speeds.js';
 import {isAfloat,pilotLimit} from './sailing-rules.js';
 import {sailingWater} from './sailing-chart.js';
+import {boatWater} from './water-access.js';
 import { bridgeBlocked } from './park-bridge.js';
 
 const gap=(a,b)=>dist(a.x,a.z,b.x,b.z);
@@ -55,7 +56,7 @@ function bend(world,p,q,r,bike,water) {
 
 function makeCourse(world,path,mode) {
   const bike=isWheeled(mode),water=isAfloat(mode);
-  if(mode==='sail')world=sailingWater(world);
+  if(water)world=mode==='sail'?sailingWater(world):boatWater(world);
   const nodes=[],legs=[];
   for (const [x,z] of path) {
     const p={x,z};
@@ -200,7 +201,9 @@ export class Guide {
     p.pad=this.controls;
     let remaining=Math.min(.5,dt),moved=0;
     try {
-      while (remaining>1e-8 && this.active) {
+      // Player skips moves under .06 mm, and at top speed nothing makes up for
+      // them. Drop the last slice of a frame when it is that short.
+      while (remaining>3e-5 && this.active) {
         const rotation=this.rotation,leg=this.legs[this.index];
         const duration=(rotation||leg).duration;
         // Player.tick also caps collision steps at 15 cm. Ask for one

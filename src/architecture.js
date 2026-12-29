@@ -1,8 +1,17 @@
+import {hamel} from './landmark-hamel.js';
+import {weeksId} from './weeks-site.js';
+import {weeksHall} from './district-weeks.js';
+import {loftsId} from './art-lofts-site.js';
+import {artLofts} from './district-art-lofts.js';
+import {educationId} from './education-site.js';
+import {educationalSciences} from './district-education.js';
 import {Batch,shade} from './mesh.js';
 import {facadeMesh,CUT_STONE,ENAMEL} from './landmark-surfaces.js';
 import {streetFrontages,streetWindows} from './building-reveals.js';
 import {academicDoors} from './directory-doors.js';
 import {districtStyles} from './district-materials.js';
+import {childrensHospital} from './district-childrens.js';
+import {childrensId} from './childrens-site.js';
 import {sideLobby} from './district-kit.js';
 import {rises} from './district-roofs.js';
 import {upperFloors} from './district-rises.js';
@@ -12,7 +21,14 @@ import {reveals} from './landmark-openings.js';
 import {bbox,dist,random} from './geo.js';
 import {hasLandmark,specialBuilding} from './landmarks.js';
 import {hipRoof,leafDoor} from './landmark-kit.js';
+import {heightsId} from './district-heights-site.js';
+import {middletonId} from './district-middleton-site.js';
+import {middleton} from './district-middleton.js';
+import {wendtCommons} from './district-wendt.js';
+import {heightsCenter} from './district-heights.js';
 import {stockPavilion} from './landmark-stock.js';
+import {babcockHall} from './landmark-babcock.js';
+import {veterinaryNorth} from './district-veterinary.js';
 import {grainger} from './landmark-grainger.js';
 import {morgridge} from './district-morgridge.js';
 import {dejopeFront} from './district-lakeshore.js';
@@ -23,14 +39,21 @@ import {agriculture} from './district-agriculture.js';
 import {chazen,elvehjem} from './district-chazen.js';
 import {greenhouse} from './district-greenhouse.js';
 import {athletic} from './district-athletics.js';
+import {fieldHouse} from './district-field-house.js';
+import {nielsenId} from './district-nielsen-site.js';
+import {nielsen} from './district-nielsen.js';
 import {kohl} from './district-kohl.js';
 import {mcardle} from './district-mcardle.js';
 import {lathrop} from './district-lathrop.js';
+import {delucaLobby} from './district-deluca.js';
+import {labId} from './deluca-site.js';
 import {waters} from './district-waters.js';
 import {waterScience} from './district-water-science.js';
 import {hasler} from './district-hasler.js';
 import {bakke} from './district-bakke.js';
 import {levy} from './district-levy.js';
+import {chemistryId,shainDoor} from './chemistry-site.js';
+import {chemistryLobby} from './district-chemistry.js';
 import {engineeringFront,westPortal} from './district-engineering.js';
 import {vilas,mosse} from './landmark-brutalist.js';
 import {chadbourne,sellery} from './landmark-residence.js';
@@ -41,6 +64,7 @@ import {streetBuilding as dressed} from './street-kit.js';
 import {streetSpec} from './street-specs.js';
 import {libraryId} from './library-site.js';
 import {ovation} from './landmark-ovation.js';
+import {overture} from './landmark-overture.js';
 import {markWindows} from './shop-windows.js';
 import {frances,gritty} from './frances.js';
 import {globe} from './landmark-globe.js';
@@ -56,9 +80,11 @@ const streetLandmarks=new Map([
   [eastStop,eastCanopy],[lutherId,luther],
   ...northModels,...gorhamModels,[1059739111,olive],
   [880849781,ovation],[425416196,globe],[102378509,fuguExterior],
-  [102744378,frances],[102737839,gritty],
+  [98799451,overture],[102744378,frances],[102737839,gritty],
   [39201161,lathrop],[39015616,mcardle],[49982700,kohl],[-18849422,elvehjem],
+  [heightsId,heightsCenter],
   [37516017,stockPavilion],
+  [38856035,babcockHall],
   [37749302,hasler],[37749299,waterScience],
   [1391651477,morgridge],[1531310168,levy],[916831421,bakke],
   [153060483,grainger],[153060489,vilas],[-2075103,mosse],
@@ -128,7 +154,7 @@ function doorWidth(len,t){
   return t==null?Math.min(3.39,len*.5):Math.min(3.28,2*Math.min(t,len-t)-1.1)
 }
 
-function frontDoor(m,where,w,home,flat){
+function frontDoor(m,where,w,home,flat,id){
   const [cx,cz,ang,len]=where;
   const y=w.altitude(cx,cz),width=home?1.33:doorWidth(len,where[4]),height=home?2.32:2.82;
   m.at(cx,y-.07,cz,ang);
@@ -138,7 +164,14 @@ function frontDoor(m,where,w,home,flat){
   m.box(0,height+.27,.48,width+.94,.219,1.42,flat?0x74756e:0xddd0b8,jamb);
   m.panel(0,height+.316,1.201,width+.969,.14,flat?0x525854:0x826a55,ENAMEL);
   m.panel(0,height+.204,1.202,width+.934,.044,0x514a3d);
-  m.box(0,.021,.36,width+.94,.187,.81,0xbfb3a0,CUT_STONE);
+  // For Agricultural Engineering, the Dairy Barn and Genetics the
+  // sloping drive reaches the wall. Step up to the high edge, leaving
+  // the existing road grade intact. Extend the footing below the low
+  // edge, including where the next ground LOD meets the wall.
+  const drive=id===38856046||id===38263368,genetics=id===39015620;
+  const lip=.1145+(drive?.081:genetics?.013:0);
+  const depth=drive?.265:genetics?.405:id===37749296?.237:.187;
+  m.box(0,lip-depth*.5,.36,width+.94,depth,.81,0xbfb3a0,CUT_STONE);
   m.at()
 }
 
@@ -173,11 +206,21 @@ export function building(m,b,w,lod){
   if(district==='greenhouse')return greenhouse(m,b,w,lod);
   if(district==='ashlar')return kronshage(m,b,w,lod);
   const streetBuilding=streetLandmarks.get(id);
+  if(id===middletonId&&rings[0].length===8)return middleton(m,b,w,lod);
   if(id===173710620&&rings[0].length===72||id===173710621&&rings[0].length===76)return courts(m,b,w,lod);
+  if(id===37257115&&rings[0].length===16)return wendtCommons(m,b,w,lod);
   if(id===1543013592&&rings[0].length===50)return athletic(m,b,w,lod);
+  if(id===175346220&&rings[0].length===40)return fieldHouse(m,b,w,lod);
+  if(id===nielsenId&&rings[0].length===32)return nielsen(m,b,w,lod);
+  if(id===484383229&&rings[0].length===52)return hamel(m,lod);
+  if(id===weeksId&&rings[0].length===22&&rings[1]?.length===14)return weeksHall(m,b,w,lod);
   if(id===295708135&&rings[0].length===46)return chazen(m,b,w,lod);
+  if(id===loftsId&&rings[0].length===26)return artLofts(m,b,lod);
+  if(id===educationId&&rings[0].length===44)return educationalSciences(m,b,w,lod);
   if(id===38953076&&rings[0].length===68)return agriculture(m,b,w,lod);
   if(id===37751511&&rings[0].length===100)return waters(m,b,w,lod);
+  if(id===-17899257&&rings[0].length===50&&rings[1])return veterinaryNorth(m,b,w,lod);
+  if(id===childrensId&&rings[0].length===38)return childrensHospital(m,b,w,lod);
   if(decks[id])return parking(m,b,w,lod);
   if(streetBuilding){
     streetBuilding(m,b,w,lod);
@@ -192,7 +235,7 @@ export function building(m,b,w,lod){
     specialBuilding(m,b,w,lod);
     m.at();return
   }
-  const spec=district||rises[id]||academicDoors[id]&&id!==101606150&&id!==484383229||hasLandmark(id)||historicIds(id)?null:streetSpec(b,w);
+  const spec=district||rises[id]||academicDoors[id]&&id!==101606150||hasLandmark(id)||historicIds(id)?null:streetSpec(b,w);
   if(spec){
     const from=m.tile.length;
     dressed(m,b,w,lod,spec);
@@ -210,11 +253,15 @@ export function building(m,b,w,lod){
   if(id===37965574)pyleRoof(m,b);
   else m.flat(rings,top,roofColor,home?13:10,4.25);
   const langdon=id===37965574?pyleWall:null;
-  // Engineering Hall has a modelled entrance on the north and a second
-  // door cut into the standard west wall, just as before.
-  const portal=near&&!hasLandmark(id)&&id!==101606150&&id!==484383229&&
-    (id===56997838?westPortal:academicDoors[id]);
-  const frontage=near&&id!==37965212&&(!decorated||portal)&&!small&&!langdon?streetFrontages(rings[0],w,portal):null;
+  // Both sites have a modelled main entrance and a separate west
+  // entrance in the standard wall. Keep the original Shain door.
+  const deluca=id===labId&&rings[0].length===44;
+  if(deluca)delucaLobby(m,b,w,lod,top);
+  const chemistry=id===chemistryId&&rings[0].length===176;
+  if(chemistry)chemistryLobby(m,b,w,lod,top);
+  const portal=near&&!hasLandmark(id)&&id!==101606150&&
+    (id===56997838?westPortal:chemistry?shainDoor:academicDoors[id]);
+  const frontage=near&&!deluca&&id!==37965212&&(!decorated||portal)&&!small&&!langdon?streetFrontages(rings[0],w,portal):null;
   if(id===173709889&&frontage?.entry>=28&&frontage.entry<=32)frontage.front=null;
   const site=frontage?.front;
   const entryCut=site?.[4]==null?null:{
@@ -226,6 +273,8 @@ export function building(m,b,w,lod){
       const x=p[i],z=p[i+1],X=p[j],Z=p[j+1],a=dist(x,z,X,Z);
       if(a<.012)continue;
       const dx=(X-x)/a,dz=(Z-z)/a,nx=-dz,nz=dx,midX=(x+X)*.5,midZ=(z+Z)*.5;
+      if(deluca&&p===rings[0]&&i>=24&&i<=38)continue;
+      if(chemistry&&p===rings[0]&&(i<=6||i>=156))continue;
       if(useCustomFace(id,midX,midZ))continue;
       if(id===56997838&&p===rings[0]&&i===10){engineeringFront(m,b,w,lod);continue}
       if(id===37965212&&p===rings[0]&&i===14){slichter(m,b,w,lod);continue}
@@ -304,7 +353,7 @@ export function building(m,b,w,lod){
     if(X-x>3&&Z-z>3&&Math.abs(footprint)>.69*area*2)
       hipRoof(m,(x+X)/2,top+.08,(z+Z)/2,X-x+.46,Z-z+.46,Math.min(4.4,Math.min(X-x,Z-z)*.32),0xe8dbcf);
   }
-  if(frontage?.front)frontDoor(m,frontage.front,w,home,modern);
+  if(frontage?.front)frontDoor(m,frontage.front,w,home,modern,id);
   if(rise)upperFloors(m,b,rise,lod);
   if(decorated)specialBuilding(m,b,w,lod);
   if(id===37965212)lakeStone(m,start);

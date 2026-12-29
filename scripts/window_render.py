@@ -1,4 +1,4 @@
-"""Render original tavern, pizza kitchen and hot food back plates with Blender Cycles."""
+"""Render original tavern, food and dessert back plates with Blender Cycles."""
 import argparse
 import os
 from pathlib import Path
@@ -7,7 +7,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 WORK = ROOT / 'work'
 WINDOWS = ROOT / 'public' / 'art' / 'windows'
-PRESET = dict(tavern=80, kitchen=80, galley=80)
+PRESET = dict(tavern=80, kitchen=80, galley=80, cream=80, cookies=80, outfitter=80)
 SIZE = (1600, 640)
 
 
@@ -61,7 +61,7 @@ def check(keys):
 
 def run():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('plates', nargs='*', help='tavern, kitchen or galley')
+    p.add_argument('plates', nargs='*', help=', '.join(PRESET))
     p.add_argument('--preview', metavar='WIDTH', type=int, default=0, help='Only write a PNG under work/')
     p.add_argument('--samples', type=int, default=0)
     p.add_argument('--threads', type=int, choices=(1, 2), default=1)
@@ -73,7 +73,7 @@ def run():
     opt = p.parse_args()
     keys = opt.plates or list(PRESET)
     if not set(keys) <= set(PRESET):
-        p.error('Unknown plate. Choose tavern, kitchen or galley.')
+        p.error('Unknown plate. Choose from ' + ', '.join(PRESET))
     if opt.preview < 0 or opt.preview % 5 or opt.samples < 0:
         p.error('Use a positive multiple of 5 for the width and a nonnegative sample count.')
     if opt.preview and (opt.encode_only or opt.check):

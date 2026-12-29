@@ -1,11 +1,18 @@
 // node tests/henry.mjs — Library Mall to both storefronts beyond the old east edge.
 import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
+import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import * as T from 'three';
-import {Campus,RAD} from '../src/geo.js';
+import {Campus,RAD,closest,dist} from '../src/geo.js';
+import {squareGrade} from '../src/henry.js';
+import {Roadside} from '../src/roadside.js';
+import {crossingTreatment} from '../src/crossings.js';
+import {lanes} from '../src/road-controls.js';
+import {isStateRoad,stateHalfWidth} from '../src/state-street.js';
 import {Street} from '../src/street.js';
+import {People,lanePoint} from '../src/people.js';
 import {Terrace} from '../src/terrace.js';
 import {PLACES} from '../src/places.js';
 import {Player} from '../src/player.js';
@@ -21,9 +28,18 @@ const {Atlas}=await import('../src/atlas.js');
 hooks.deregister();
 const read=name=>gunzipSync(readFileSync(new URL('../public/world/'+name+'.gz',import.meta.url)));
 assert.deepEqual(read('henry'),readFileSync(new URL('../src/henry.json',import.meta.url)));
+const block=JSON.parse(read('henry')),city=JSON.parse(read('campus'));
 const h=read('height');
-const world=new Campus(JSON.parse(read('campus')),new Int16Array(h.buffer,h.byteOffset,h.byteLength/2));
-const scene=new T.Scene(),light={solid:new T.ShaderMaterial(),u:{}};
+const world=new Campus(structuredClone(city),new Int16Array(h.buffer,h.byteOffset,h.byteLength/2));
+// The two opposing doors at the first addresses beyond the walking
+// grid previously sat over four metres below the rendered street.
+for(const id of [655263771,245018513]){
+  const m=new Batch();m.doors=[];
+  building(m,world.buildings.find(b=>b[0]===id),world,0);
+  const d=m.doors.find(q=>q.x>1024&&Math.abs(q.z-250)<14);
+  assert(d&&Math.abs(d.y-squareGrade(world.henryField,d.x,d.z))<.12,'doorway grade '+id)
+}
+const scene=new T.Scene(),light={solid:new T.ShaderMaterial(),sun:new T.Vector3(.68,.6,.46),u:{}};
 new Terrace(scene,world,light);
 const street=new Street(scene,world,light);
 const stream=new WorldStream(scene,world,light);
@@ -50,6 +66,105 @@ for(const x of [768,896])for(const z of [0,128,256,384])
   assert(stream.jobs.some(j=>j.kind==='g'&&j.x===x&&j.z===z),'missing ground at '+[x,z]);
 for(const [x,z] of [[800,127],[800,385],[875,245],[896,245]])
   assert.equal(world.collide(x,z,.302),'boundary','escaped onto terrain buffer at '+[x,z]);
+
+// Four streets once kept two lanes here whatever the map said. Everything
+// else in the block is pinned: renew the hash after a deliberate change.
+const widened=[['West Johnson Street',820.3,12.3,4],['North Broom Street',793,9.9,3],
+  ['West Dayton Street',1024,9.9,3],['West Washington Avenue',1022.1,9.9,3]];
+const rest=structuredClone(block);
+for(const [name,x,width,count] of widened){
+  const same=r=>r[3]===name&&r[4][0]===x;
+  const road=block.roads.find(same);
+  assert.equal(road[1],width,'width of '+name);
+  assert.equal(lanes(road,road[4][0],road[4][1]).count,count,'lanes on '+name);
+  rest.roads.find(same)[1]=7
+}
+for(const name of ['North Fairchild Street','West Gorham Street'])
+  for(const r of block.roads)if(r[3]===name)assert.equal(lanes(r,...r[4]).count,2,'lanes on '+name);
+assert.equal(createHash('sha256').update(JSON.stringify(rest)).digest('hex'),
+  'f06e96f75402ca43c3650bbb504195542bb14cef0ddd3fe85846bf4284610f82','other block data');
+// A street that crosses x=768 has one width on both sides.
+const ends=([,,,,p])=>[[p[0],p[1]],[p.at(-2),p.at(-1)]].filter(([x])=>x===768);
+let seams=0;
+for(const r of block.roads)for(const [,z] of ends(r))for(const c of city.roads)
+  if(ends(c).some(([,b])=>Math.abs(b-z)<.06)){
+    assert.deepEqual(r.slice(0,2),c.slice(0,2),'seam of '+(r[3]||'a path')+' at '+z);
+    seams++
+  }
+assert.equal(seams,32);
+
+// Look down on the finished curbs a hand behind both edges. They stand all
+// along except at crossings, drives and side streets, never on the pavement.
+const roadside=new Roadside(scene,world,light),ray=new T.Raycaster(),down=new T.Vector3(0,-1,0);
+const rise=(x,z)=>{
+  const y=world.altitude(x,z);
+  ray.set(new T.Vector3(x,y+2,z),down);
+  return (ray.intersectObjects(roadside.group.children,false)[0]?.point.y??y)-y
+};
+function curbs(name,from,beyond=[]){
+  const road=block.roads.find(r=>r[3]===name&&r[4][0]===from),r=road[1]*.5,gaps=[];
+  const line=[...road[4],...beyond];
+  const others=world.roads.filter(q=>q[3]!==name&&([1,2,3,5].includes(q[0])||isStateRoad(q[3],q[4])));
+  const half=q=>isStateRoad(q[3],q[4])?stateHalfWidth:q[1]*.5;
+  for(let i=2;i<line.length;i+=2){
+    const [a,b,c,d]=line.slice(i-2,i+2),length=dist(a,b,c,d),u=(c-a)/length,v=(d-b)/length;
+    for(let s=.5;s<length;s++){
+      const x=a+u*s,z=b+v*s;
+      do roadside.update(x,z,2);while(roadside.jobs.length);
+      for(const side of [-1,1]){
+        for(const f of [.1,.5,.9])assert(rise(x-v*r*f*side,z+u*r*f*side)<.05,'curb across '+name+' at '+[x,z]);
+        const X=x-v*(r+.17)*side,Z=z+u*(r+.17)*side;
+        if(X<1020&&rise(X,Z)<.08&&!others.some(q=>closest(q[4],X,Z).dist<half(q)+2.2))gaps.push(X)
+      }
+    }
+  }
+  assert(!gaps.length,'curb of '+name+' open at '+gaps)
+}
+curbs('North Broom Street',793,[760,478.1]);
+curbs('West Dayton Street',1024);
+curbs('West Johnson Street',820.3);
+
+// Every crosswalk over a wider street reaches both curbs and keeps its paint.
+let walks=0;
+for(const r of world.roads)if(r[0]===5&&Math.max(r[4][0],r[4].at(-2))>768)for(const [name,x] of widened){
+  const p=r[4],road=block.roads.find(q=>q[3]===name&&q[4][0]===x),from=q=>closest(road[4],...q).dist;
+  if(from(p.slice(2,4))>1)continue;
+  for(const end of [p.slice(0,2),p.slice(-2)])assert(from(end)>road[1]*.5+.2,'crosswalk of '+name+' ends in the street at '+end);
+  walks++
+}
+assert.equal(walks,4);
+const paint=roads=>roads.filter(r=>r[0]===5&&r[4][0]>768).map(r=>crossingTreatment(r[4]));
+assert.deepEqual(paint(world.roads),paint(block.roads),'crosswalk paint');
+
+// Trunks and posts stand behind the curbs, and none of them was lost.
+const johnson=block.roads.find(r=>r[3]==='West Johnson Street'&&r[4][0]===820.3);
+const local=world.trees.filter(([x,z])=>x>768&&x<1024&&z>0&&z<512);
+assert.equal(local.length,block.trees.length);
+for(const [x,z,h] of local)for(const r of block.roads)
+  if(r[0]===1)assert(closest(r[4],x,z).dist>r[1]*.5+.37+h*.012,'tree in the curb at '+[x,z]);
+for(const [kind,x,z] of [['street_lamp',850.65,226.2],['bus_stop',853.93,223.08]])
+  assert(street.tiles.get(x,z).some(o=>o.kind===kind&&dist(o.x,o.z,x,z)<.01),'missing '+kind);
+// A bicycle still fits along both sidewalks from corner to corner.
+for(const x of [893.3,964.7,817.8]){
+  const p=block.roads.find(r=>r[0]===0&&r[4][0]===x)[4];
+  for(let i=2;i<p.length;i+=2)for(let s=0;s<=1;s+=.02){
+    const a=p[i-2]+(p[i]-p[i-2])*s,b=p[i-1]+(p[i+1]-p[i-1])*s;
+    if(a>820&&a<873&&b>128)assert.equal(world.collide(a,b,.33),null,'blocked sidewalk at '+[a,b])
+  }
+}
+
+// Students keep to the sidewalk and never blink out behind a trunk.
+const people=new People(scene,world,light),eye=new T.PerspectiveCamera();
+eye.position.set(858,world.floor(858,222)+1.7,222);
+eye.updateMatrixWorld();
+people.update(eye,0,1/60,1);
+const walk=people.routes.find(({line:[p]})=>p&&dist(p.x,p.z,964.7,118.3)<1);
+for(let s=0;s<walk.length*2;s+=.1){
+  const {x,z,dx,dz}=lanePoint(walk,walk.agents[0],s);
+  if(x>873)continue;
+  assert(!people.clearance.blocked(x,z,dx,dz,walk.agents[0]),'student hidden at '+[x,z]);
+  assert(closest(johnson[4],x,z).dist>johnson[1]*.5+.5,'student in the street at '+[x,z])
+}
 
 for(const shop of shops){
   const {id,x,z,yaw,way,door}=shop;

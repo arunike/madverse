@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 const url=process.env.ATLAS_URL || 'http://127.0.0.1:5174';
 const shots=process.env.ATLAS_SHOTS;
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox']});
+const browser=await chromium.launch({executablePath:process.env.CHROME||process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox']});
 try {
   const page=await browser.newPage({viewport:{width:1365,height:835}});
   // Keep this test stable while the development server reloads other modules.

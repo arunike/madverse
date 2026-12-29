@@ -170,6 +170,15 @@ for(let i=0;i<3;i++){
   assert(alongside.every(p=>Math.hypot(p.x-newcomer.x,p.z-newcomer.z)>=4));
   alongside.push(newcomer)
 }
+// Beside a sloop at anchor the guest gets clear water, not her deck.
+world.sailFleet=[{open:false,x:5,z:-53,L:6.7,a:.49}];
+for(let yaw=0;yaw<360;yaw+=30)for(const [x,z] of [[5,-45],[-3,-53],[13,-54],[5,-61]]){
+  const m=meetingPoint(world,state,{mode:'kayak',x,z,yaw,y:0});
+  assert(m);
+  const u=Math.max(-2.41,Math.min(2.41,Math.cos(.49)*(m.x-5)-Math.sin(.49)*(m.z+53)));
+  assert(Math.hypot(m.x-5-u*Math.cos(.49),m.z+53+u*Math.sin(.49))>1.15+berthRadius)
+}
+delete world.sailFleet;
 // The extra search can cross a low dock, never a narrow bank, boat
 // or swimming enclosure, even if the final berth itself is clear.
 const paddler={x:0,z:0,y:0,yaw:0,mode:'kayak'};
@@ -230,6 +239,25 @@ for(const mode of ['walk','bike','recumbent','kayak']){
     company.end()
   }
 }
+// The blade in the water moves aft to drive ahead and forward to back up.
+// Heading 0 points the bow to -z.
+for(const forward of [4.2,-1.89]){
+  const boat={mode:'kayak',x:35.4,y:0,yaw:0,forward,side:0,paused:false};
+  let sweep=0,last=null;
+  for(let i=0;i<240;i++){
+    boat.z=-160-forward*i/60;
+    company.begin();
+    company.draw(peers[0],boat,Infinity,i/60,1/60,8,1);
+    company.end();
+    const {paddle,root}=company.records.get(peers[0].id).parts;
+    root.updateMatrixWorld(true);
+    const tips=[-1.05,1.05].map(x=>new T.Vector3(x,0,0).applyMatrix4(paddle.matrixWorld));
+    const wet=+(tips[1].y<tips[0].y),aft=tips.map(p=>p.z-boat.z);
+    if(last&&Math.abs(tips[0].y-tips[1].y)>.35)sweep+=aft[wet]-last[wet];
+    last=aft
+  }
+  assert(sweep*forward>1,'friend at '+forward+' m/s paddles the wrong way')
+}
 assert.equal(game.life.people.active.size,0);
 for(const p of peers){
   company.hide(p.id);
@@ -261,4 +289,24 @@ company.dispose();
 assert.equal(scene.children.length,base);
 assert.equal(game.life.people.group.children.length,0);
 assert.equal(company.records.size,0);assert.equal(company.frames.geometries.size,0);
+// Backpacks are hidden indoors, so nobody walks around holding a strap.
+const inside=new Company({...game,interior:{id:1,floor:3,scene:new T.Scene()}});
+let packs=0;
+for(const peer of peers){
+  const swing=[[],[]];
+  for(let i=0;i<80;i++){
+    inside.begin();
+    inside.draw(peer,{mode:'walk',x:0,z:-1.35*i/60,y:3,yaw:0,forward:1.35,side:0,interior:1},Infinity,i/60,1/60,2,1);
+    inside.end();
+    const {actor}=inside.records.get(peer.id);
+    ['lfore','rfore'].forEach((bone,j)=>swing[j].push(new T.Vector3(0,.279,0).applyMatrix4(actor.matrices[bone]).z))
+  }
+  const {actor}=inside.records.get(peer.id),{visitor}=actor;
+  assert(!actor.props?.visible);
+  for(const z of swing)assert(Math.max(...z)-Math.min(...z)>.2,peer.name+' holds a hidden strap');
+  assert.equal(visitor.shader.uniforms.gear.value.y,0,'shadow of a hidden strap');
+  packs+=visitor.pack
+}
+assert(packs>0,'no friend with a backpack to check');
+inside.dispose();
 console.log({met,water:lake.mode,poses,avatars:4});

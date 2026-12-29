@@ -199,6 +199,13 @@ try{
   packed.dispose();stable();
   // The network is out at the first order. The food in view gets its files
   // eight seconds later without a new order. A new order does not wait.
+  // A photo draws nothing by itself, so the wait ends with one new frame.
+  const later=globalThis.setTimeout,stop=globalThis.clearTimeout,alarms=new Map();
+  globalThis.setTimeout=(run,ms,...rest)=>{
+    if(!(ms>=8000&&ms<9000))return later(run,ms,...rest);
+    const id={};alarms.set(id,run);return id
+  };
+  globalThis.clearTimeout=id=>{alarms.delete(id)||stop(id)};
   const clock=performance,contact=MENDOTA_FILES['art/snack/contact.gz'];
   let ahead=0;
   globalThis.performance={now:()=>clock.now()+ahead};
@@ -210,28 +217,39 @@ try{
   requests[4].reject(Error('offline'));
   assert.equal(await lost.ready,false);
   assert(lost.render(renderer,camera,0));
+  assert.equal(alarms.size,1,'a photo would never ask again');
   ahead=8000;
   MENDOTA_FILES['art/snack/contact.gz']=contact;
   assert(!lost.render(renderer,camera,0,hidden));
   await new Promise(resolve=>setTimeout(resolve,20));
   assert.equal(requests.length,5,'asked too early or out of view');
   game.force=false;
-  assert(lost.render(renderer,camera,0));assert(lost.render(renderer,camera,0));
+  for(const ring of alarms.values())ring();
+  assert(game.force);game.force=false;
+  const framed={photo:true,seated:true};
+  assert(lost.render(renderer,camera,0,framed));assert(lost.render(renderer,camera,0,framed));
   await waitForArt(6);
   requests[5].reject(Error('offline'));
   assert.equal(await lost.ready,false);
-  assert(shade.version>0&&game.force);
+  assert(shade.version>0&&game.force);assert.equal(alarms.size,1);
   assert(lost.hold('dottys/wings'));
   await waitForArt(7);
   requests[6].resolve();
   assert(await lost.ready);
-  assert.equal(lost.paint.u.pantry.value.image.src,requests[6].url);
+  assert.equal(lost.paint.u.pantry.value.image.src,requests[6].url);assert.equal(alarms.size,0);
   ahead=60000;
   assert(lost.hold('canes/box'));assert(lost.render(renderer,camera,0));
   await new Promise(resolve=>setTimeout(resolve,20));
   assert.equal(requests.length,7);assert.equal(lost.paint.due,Infinity);
   globalThis.performance=clock;
   lost.dispose();stable();
+  // Leaving during the wait takes the alarm along.
+  const left=new Snack(game);
+  left.hold('globe/chicken');await waitForArt(8);
+  requests[7].reject(Error('offline'));
+  assert.equal(await left.ready,false);assert.equal(alarms.size,1);
+  left.dispose();assert.equal(alarms.size,0);stable();
+  globalThis.setTimeout=later;globalThis.clearTimeout=stop;
   console.log(JSON.stringify({draws,shadows,depths,loads:requests.length,lateDecode:true,recovered:true}))
 }finally{
   delete globalThis.document;

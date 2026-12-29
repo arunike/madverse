@@ -4,7 +4,7 @@ import {FriendRoom,identities,roomEndpoint} from './friend-room.js';
 import {Gestures} from './gestures.js';
 import {WorldChat} from './world-chat.js';
 import {World,worldEndpoint,worldIdentity,WORLD_NEARBY} from './world.js';
-import {roomCode,humanCode,ROOM_SIZE} from './room-wire.js';
+import {roomCode,humanCode,ROOM_SIZE,TIMEOUT} from './room-wire.js';
 import {invitation,inviteURL,meetingPoint,closestPlace,pierMismatch} from './room-meet.js';
 import {grounded,together} from './indoor-level.js';
 import {occupiedChair} from './indoor-chair.js';
@@ -322,18 +322,31 @@ export class Friends{
     }
     this.lastStatus=room.status;
     this.chat?.sync();
+    const live=room.status==='live',now=performance.now();
+    if(live){
+      // The room forgets anyone silent for 30 s. After a long outage friends
+      // return one by one, so wait before saying that someone left.
+      if(now-this.liveAt>TIMEOUT/2)this.patience=now+10000;
+      this.liveAt=now;this.told=false
+    }
+    // Our own dropout hides friends. They have not left the room.
+    const certain=room.public||live&&!(now<this.patience);
     for(const [id,entry] of this.records)if(!room.peers.has(id)){
       if(this.gestures.source===entry)this.gestures.clearReply();
-      entry.label.remove();this.records.delete(id);
       this.company?.remove(id);
+      if(!certain){entry.label.hidden=true;entry.missed||=now;continue}
+      entry.label.remove();this.records.delete(id);
+      // A friend who reloaded meanwhile is back under a new id. Someone who
+      // was here before with the same nickname is another friend.
+      if(entry.missed&&[...room.peers].some(([id,p])=>p.name===entry.name&&!(this.records.get(id)?.since<entry.missed)))continue;
       if(!room.public&&this.view()==='game')this.toast(entry.name+' left',2100,'UsersRound')
     }
+    this.lost();
     for(const [id,p] of room.peers)if(!this.records.has(id)){
       const label=document.createElement('span');
       label.className='friend-label';label.hidden=true;
-      label.style.setProperty('--friend',p.color);
       label.dir='auto';label.textContent=p.name;this.hud.append(label);
-      this.records.set(id,{label,name:p.name,greeting:p.motion.samples.at(-1)?.greeting??0,wave:Infinity,lastPose:-Infinity});
+      this.records.set(id,{label,since:now,name:p.name,greeting:p.motion.samples.at(-1)?.greeting??0,wave:Infinity,lastPose:-Infinity});
       if(!room.public&&this.view()==='game')this.toast(p.name+' joined',2300,'UsersRound')
     }
     // The transport can receive the greeting while the GPU is still
@@ -343,7 +356,12 @@ export class Friends{
       if(record.name!==p.name){
         record.name=p.name;record.label.textContent=p.name
       }
+      // After a long outage a friend can have another seat.
+      if(record.color!==p.color)record.label.style.setProperty('--friend',record.color=p.color);
       const event=p.motion.samples.at(-1);
+      // A wave missed in a long outage is old news.
+      if(event&&record.missed&&now<this.patience)record.greeting=event.greeting;
+      record.missed=0;
       const {state,interior}=this.game;
       record.near=event&&distance(event,state)<20&&(event.interior||0)===(interior?.id||0)&&
         (!interior||grounded(interior,event)&&together(interior,state,event));
@@ -356,14 +374,22 @@ export class Friends{
     if(this.open)this.refresh();
     if(this.waiting){
       const {id,until}=this.waiting,p=room.peers.get(id);
-      if(!this.open||performance.now()>until||!p){
+      if(!this.open||now>until||!p&&certain){
         this.waiting=null;
-        if(this.open)this.note(!p?'Your friend has left the room.':'Still waiting for a location. Try Meet again.')
-      }else if(room.status==='live'&&p.age<=10500){
+        if(this.open)this.note(!p&&certain?'Your friend has left the room.':'Still waiting for a location. Try Meet again.')
+      }else if(live&&p?.age<=10500){
         this.meet(id,true).catch(()=>this.note('Could not reach this spot.'))
       }
     }
-    this.updateMap(performance.now())
+    this.updateMap(now)
+  }
+  // Friends vanish after three failed requests. Say so once. A menu, the map,
+  // photo mode or another tab can be open then, so frame() asks again.
+  lost(){
+    const r=this.room;
+    if(r.public||!(r.attempts>2)||this.told||!this.records.size||this.view()!=='game'||document.hidden)return;
+    this.told=true;
+    this.toast('Connection lost · Reconnecting…',2600,'UsersRound')
   }
   greet(entry,greeting,now){
     if(!entry||entry.greeting===greeting)return;
@@ -404,7 +430,7 @@ export class Friends{
   frame(camera,dt,time,q,photo){
     const r=this.room;
     if(!r||r.closed)return;
-    if(!r.peers.size){if(this.chat)this.projectChat([],camera,photo);return}
+    if(!r.peers.size){this.lost();if(this.chat)this.projectChat([],camera,photo);return}
     const now=performance.now();
     const {state,interior}=this.read(),room=this.game.interior;
     this.company??=new Company(this.game,r.public?WORLD_NEARBY:ROOM_SIZE);
@@ -465,7 +491,7 @@ export class Friends{
   cleanup(){
     this.gestures.reset();
     this.chat?.dispose();this.chat=null;
-    this.waiting=null;
+    this.waiting=null;this.told=false;this.liveAt=this.patience=undefined;
     for(const {label} of this.records.values())label.remove();
     this.records.clear();
     this.company?.dispose();this.company=null;

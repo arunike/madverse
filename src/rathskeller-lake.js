@@ -111,7 +111,9 @@ export function lakeview(m){
   m.side((westX(returnZ)+X)*.5,-1.73,pi,()=>{
     const w=X-westX(returnZ);
     cladding(m,-w*.5,w*.5,0);
-    m.face(.284,2.118,.126,2.601,.493,0x473629,art,ink('arrow'));
+    // The hall is to the right, but the print's arrow points left. Show the name only.
+    const [u,v,s,t]=ink('arrow');
+    m.face(.284,2.118,.126,2.601,.493,0x473629,art,[u+.21*s,v+.23*t,.655*s,.655*t]);
     m.box(.284,2.4,.094,2.702,.075,.236,0x774f33,oak,2)
   });
   // A low lintel and bronze frame mark the passage into the older room.

@@ -79,7 +79,7 @@ function release(root,owned){
   owned.length=0
 }
 
-function visit(root,owned,{stage,seats},uniforms,light){
+function visit(root,owned,{stage,seats},uniforms,light,syncPiers){
   const {cull,visibleAt}=sightlines(root.children[0],root.children[1]);
   let active=true;
   let prior=light?.afternoon;
@@ -90,6 +90,7 @@ function visit(root,owned,{stage,seats},uniforms,light){
     blocked:(x,z,r=.34)=>stage.blocked(x,z,r),
     tick(time,dt,camera){
       if(!active)return;
+      syncPiers();
       cull(camera);
       uniforms.seconds.value=time;
       if(light?.afternoon!==prior){
@@ -130,9 +131,10 @@ export async function createRathskeller({scene,renderer,compact=false,afternoon,
     for(const p of room.pages)hall.add(pageMesh(p,materials));
     firelight(hall,room,materials.uniforms);
     await yieldFrame();
-    owned.push(...windowView(root,world,light,materials.uniforms,compact));
+    const view=windowView(root,world,light,materials.uniforms,compact);
+    owned.push(...view.maps);
     scene.add(root);
-    return visit(root,owned,room,materials.uniforms,light)
+    return visit(root,owned,room,materials.uniforms,light,view.syncPiers)
   }catch(error){
     release(root,owned);
     throw error

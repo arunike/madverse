@@ -1,62 +1,52 @@
 import {PI,TAU,random} from './geo.js';
-import {shade} from './mesh.js';
+import {gardenPond} from './garden-pond.js';
+import {clump,englishGarden} from './english-garden.js';
 import {hipRoof,gable,entrance,plaque,steps} from './landmark-kit.js';
 
 const cedar=0x604338,stone=0xcdac86,wall=0xfad2bb,lattice=0xecd6b4;
 
 // Curving beds at the Allen Centennial Garden are low enough to step over.
 // The late-season planting mixes golden seed heads, chrysanthemums and russet foliage.
-function beds(m,w){
+function beds(m,w,lod){
   const rand=random(125845);
-  const plant=(x,z,h,color,petals)=>{
-    const y=w.altitude(x,z)+.05;
-    const leaf=rand()>.5?0x616c37:0x819047;
-    for(let j=0;j<petals;j++){
-      const a=TAU*(j+rand()*.42)/petals;
-      const H=h*(.44+rand()*.57),r=(.23+rand()*.73)*h;
-      const u=Math.sin(a),v=Math.cos(a),W=h*(.06+rand()*.16);
-      const P=[x+u*r,y+H,z+v*r],A=[x+v*W,y,z-u*W],B=[x-v*W,y,z+u*W];
-      const Q=[x+u*r*.36,y+H*.72,z+v*r*.36];
-      m.tri(A,Q,B,leaf);
-      m.tri(A,P,Q,shade(leaf,1.22));
-      m.tri(Q,P,B,shade(leaf,.93));
-      if(j%2!==0)continue;
-      const d=h*(.117+rand()*.078),bx=P[0],by=P[1],bz=P[2];
-      const top=[bx,by+d*.831,bz],co=shade(color,.912+.192*rand());
-      for(let i=0;i<5;i++){
-        const pt=t=>[bx+d*Math.sin(t*TAU/5),by+d*(i%2)*.21,bz+d*Math.cos(t*TAU/5)];
-        m.tri(pt(i),pt(i+1),top,shade(co,.842+i*.063))
-      }
-    }
-  };
-  const planter=(x,z,a,b,angle,co,count,h)=>{
+  function planter(x,z,a,b,angle,co,count,h,corners=15){
     const c=Math.cos(angle),s=Math.sin(angle);
     const pos=(t,r)=>[x+r*(c*a*Math.cos(t)-s*b*Math.sin(t)),z+r*(s*a*Math.cos(t)+c*b*Math.sin(t))];
     const p=(t,r,y)=>{
-      const [X,Z]=pos(t*TAU/24,r);
+      const [X,Z]=pos(t*TAU/corners,r);
       return [X,w.altitude(X,Z)+y,Z]
     };
-    for(let i=0;i<24;i++){
-      const t=i+.995;
-      m.quad(p(i,1,-.078),p(t,1,-.078),p(t,1,.148),p(i,1,.148),0xa68e6b);
-      m.quad(p(i,1,.148),p(i,.932,.149),p(t,.932,.149),p(t,1,.148),i%2?0xc5ae88:0xd4bf99);
-      m.tri(p(i,.958,.092),p(i,0,.196),p(i+1,.958,.092),0x644933)
+    for(let i=0;i<corners;i++){
+      const t=i+1;
+      if(!lod)m.quad(p(i,1,-.078),p(t,1,-.078),p(t,1,.073),p(i,1,.073),0x847463,46,.66,.11);
+      m.quad(p(i,1,.073),p(i,.951,.079),p(t,.951,.079),p(t,1,.073),i%2?0xc5ae88:0xd4bf99,46,.571,.122);
+      m.tri(p(i,.958,.042),p(i,0,.115),p(t,.958,.042),0x765434)
     }
-    for(let i=0;i<count;i++){
-      const r=Math.sqrt((i+.31)/count)*.927;
+    const total=lod?Math.ceil(count*.33):count;
+    for(let i=0;i<total;i++){
+      const r=Math.sqrt((i+.31)/total)*.912;
       const [X,Z]=pos(i*2.3999,r);
-      plant(X,Z,h*(1.421-r*.756+.236*rand()),rand()<.803?co:0xe1a726,9)
+      const y=w.altitude(X,Z)+.029,H=h*(1.362-r*.508+rand()*.336);
+      const tile=i%6===1?75:i%7===0?43:i%5===0?42:72;
+      const tint=tile===72?(rand()<.861?co:0xffd26a):0xeae3bc;
+      clump(m,X,y,Z,H*(lod?1.31:1),tint,tile,rand,lod?1:3)
     }
-  };
-  const fire=0xd76627,burgundy=0xa73e44,gold=0xf7bc38;
-  planter(-1080.25,16.5,4.1,2.35,.354,burgundy,42,.681);
-  planter(-1074.425,13.073,5.761,2.046,-.496,gold,28,.568);
-  planter(-1098.198,17.046,5.129,2.56,.081,fire,31,.633);
-  planter(-1094.946,4.897,5.759,1.563,.082,gold,21,.654);
-  planter(-1080.12,30.066,4.027,2.123,-.302,fire,19,.567)
+  }
+  const fire=0xfe8640,burgundy=0xda536e,gold=0xffcc5c;
+  // Set the sunken octagonal border between the gravel paths.
+  planter(-1109.35,6.853,3.059,3.022,.487,burgundy,44,.726,8);
+  if(lod)return;
+  planter(-1080.25,16.5,3.43,2.35,.354,burgundy,38,.721);
+  planter(-1074.425,13.073,3.547,1.553,-.496,gold,26,.568);
+  planter(-1096.382,17.446,4.329,2.17,.081,fire,31,.728);
+  planter(-1094.136,4.897,3.451,1.424,.082,gold,21,.674);
+  planter(-1080.12,30.066,3.663,2.076,-.302,fire,19,.651)
 }
 
 export function residence(m,b,w,lod){
+  englishGarden(m,w,lod);
+  gardenPond(m,w,lod);
+  if(lod<2)beds(m,w,lod);
   const y=b[3],a=.078;
   const local=t=>m.at(b.x,y,b.z,a+t);
   local(0);
@@ -116,8 +106,6 @@ export function residence(m,b,w,lod){
         m.box(u,H-.148,7.723,.075,.327,.09,lattice)
       }
     }
-    m.at();
-    beds(m,w)
   }
   m.at()
 }

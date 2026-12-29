@@ -128,6 +128,7 @@ body:has(#nav:not([hidden])) #toast{top:auto;bottom:calc(var(--btm) + 79px)}
   #speed{bottom:calc(var(--btm) + 53px)}
   .shortcuts{gap:8px}
   .shortcuts button{height:44px;width:44px}
+  .shortcuts [data-do] :is(kbd,span){display:none}
   #hint{font-size:12px;padding:8px 12px;max-width:56vw}
   #hint span:last-child{display:none}
   #toast{font-size:14px}
@@ -180,7 +181,7 @@ body:has(#nav:not([hidden])) #toast{top:auto;bottom:calc(var(--btm) + 79px)}
   .location img{width:27px}
   .location strong{font-size:16px}
   #map-thumb{top:calc(var(--top) + 50px)}
-  #hud:not(.bike,.flying,.fishing,.sail) #map-thumb{bottom:auto}
+  #hud:not(.fishing) #map-thumb{bottom:auto}
   #stick{width:95px;height:95px}
   #hint{bottom:calc(var(--btm) + 62px)}
   #compass{height:40px}

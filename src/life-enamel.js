@@ -24,11 +24,33 @@ function plates(){
   const map=new T.CanvasTexture(canvas);
   map.anisotropy=4;return map
 }
+// Single filtered face for all the stop signs in the street batch.
+// Keep ink and border in one mip chain to preserve narrow strokes in
+// motion. Leave red bleed outside the octagon for the coarser levels.
+export const STOP=-26;
+function stopFace(){
+  if(typeof document==='undefined')return null;
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=256;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#c6141e';ctx.fillRect(0,0,256,256);
+  ctx.translate(128,128);
+  ctx.strokeStyle=ctx.fillStyle='#fff9ed';
+  const a=121.75,b=a*(Math.SQRT2-1);
+  ctx.lineWidth=8;ctx.lineJoin='round';ctx.beginPath();
+  for(const [x,y] of [[a,b],[b,a],[-b,a],[-a,b],[-a,-b],[-b,-a],[b,-a],[a,-b]])ctx.lineTo(x,y);
+  ctx.closePath();ctx.stroke();
+  ctx.font='bold 88px sans-serif';ctx.textAlign='center';
+  ctx.fillText('STOP',0,31,203);
+  const map=new T.CanvasTexture(canvas);
+  map.anisotropy=4;return map
+}
 const frag=common+`
 varying vec3 vP,vN,vColor;
 varying vec2 vUv;
 varying float vTile;
 uniform sampler2D wisconsin;
+uniform sampler2D stopPlate;
 ${signalPixels}
 vec3 clearcoat(vec3 ref,float sunlit){
   // A moving reflection of the same sky as the rest of the scene.
@@ -50,6 +72,7 @@ void main(){
     gl_FragColor=vec4(fogged(signalFace(id,vUv),vP),1.);return;
   }
   vec3 n=normalize(vN),base=vColor;
+  if(id==${-STOP}.&&!gl_FrontFacing)n=-n;
   vec3 view=normalize(cameraPosition-vP),ref=reflect(-view,n);
   float d=distance(cameraPosition,vP);
   float near=1.-smoothstep(11.,38.,d);
@@ -150,6 +173,9 @@ void main(){
       ambient=.31;
     }
     clear=.131+.17*F;spec=.701;power=94.;
+  }else if(id==${-STOP}.){
+    base=gl_FrontFacing?texture2D(stopPlate,uv).rgb:vec3(.568,.589,.598);
+    spec=.13;power=29.;ambient=gl_FrontFacing?.19:0.;
   }else if(id==7.){
     base*=texture2D(wisconsin,uv).rgb;
     spec=.176;power=29.;
@@ -167,5 +193,5 @@ void main(){
 // centimeters off, and the white of a stop sign shows through its red face.
 const vert=objVert.replace('projectionMatrix*viewMatrix*p','projectionMatrix*(viewMatrix*p)');
 export function finish(light){
-  return material({...light.u,wisconsin:{value:plates()},campusSignals:{value:new T.Vector4()}},vert,frag)
+  return material({...light.u,wisconsin:{value:plates()},stopPlate:{value:stopFace()},campusSignals:{value:new T.Vector4()}},vert,frag)
 }

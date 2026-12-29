@@ -1,47 +1,16 @@
 import {RAD,clamp,wrap} from './geo.js';
-import {berthRadius} from './water-access.js';
+import {berthRadius,boatWater} from './water-access.js';
 import {WaterRoutes} from './water-route.js';
 import {boatClearance,breezeFrom,bearing,deg} from './sailing-rules.js';
 
 const length=(a,b)=>Math.hypot(b.x-a.x,b.z-a.z);
 const heading=(a,b)=>bearing(b.x-a.x,b.z-a.z);
 const point=(a,h,d)=>({x:a.x+Math.sin(h)*d,z:a.z-Math.cos(h)*d});
-const charts=new WeakMap();
 
-// The docked fleet is already in WaterAccess. Also reserve the four
-// permanently anchored sloops out on the lake. Keep this chart local to
-// the sailboat and let it expire with the pier layout it wraps.
-export function sailingWater(world){
-  const base=world.waterways,fleet=world.sailFleet;
-  if(!base?.blocked)return world;
-  const record=charts.get(world);
-  if(record?.base===base&&record.fleet===fleet)return record.w;
-  const anchored=[];
-  for(const {open,x,z,L,a} of fleet||[]){
-    if(open)continue;
-    anchored.push({x,z,c:Math.cos(a),s:Math.sin(a),half:.37*L,r:.172*L})
-  }
-  const channel=Object.create(base);
-  channel.open=(x,z)=>{
-    for(const vessel of anchored)if(Math.abs(x-vessel.x)<15&&Math.abs(z-vessel.z)<15)return false;
-    return base.open(x,z)
-  };
-  channel.blocked=(x,z,r)=>{
-    // WaterRoutes can narrow to a paddle's beam to leave a tight slip.
-    // Keep the dinghy's full turning circle even in that final search.
-    r=Math.max(boatClearance,r);
-    for(const v of anchored){
-      const dx=x-v.x,dz=z-v.z;
-      if(Math.abs(dx)>v.half+v.r+r||Math.abs(dz)>v.half+v.r+r)continue;
-      const u=clamp(v.c*dx-v.s*dz,-v.half,v.half);
-      if((dx-u*v.c)**2+(dz+u*v.s)**2<(v.r+r)**2)return 'mooring'
-    }
-    return base.blocked(x,z,r)
-  };
-  const w=Object.create(world,{waterways:{value:channel}});
-  charts.set(world,{base,fleet,w});
-  return w
-}
+// The same chart as a kayak's, sloops at anchor included. WaterRoutes can
+// narrow to a paddle's beam to leave a tight slip. Keep the dinghy's full
+// turning circle even in that final search.
+export const sailingWater=world=>boatWater(world,boatClearance);
 
 // Reject open water before searching the detailed shoreline for a
 // landing. Reuse the same ground checks as the actual transfer.

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
 
-const origin=process.env.ATLAS_URL||'http://127.0.0.1:5174';
+const origin=process.env.ATLAS_URL||process.env.URL||'http://127.0.0.1:5174';
 const out=process.env.ATLAS_SHOTS;
 if (out) mkdirSync(out,{recursive:true});
 
@@ -49,7 +49,7 @@ const standalone=`
 `;
 
 const browser=await chromium.launch({
-  executablePath:process.env.CHROMIUM||'/usr/bin/chromium',
+  executablePath:process.env.CHROME||process.env.CHROMIUM||'/usr/bin/chromium',
   args:['--no-sandbox','--disable-dev-shm-usage'],
 });
 const errors=[];
@@ -57,7 +57,8 @@ const size=(w,h)=>({width:w,height:h});
 async function run(mobile) {
   const viewport=mobile?size(390,844):size(1365,835);
   const page=await browser.newPage({viewport,isMobile:mobile,hasTouch:mobile});
-  page.setDefaultTimeout(5500);
+  // A busy or slowly drawing computer can need many seconds for one step.
+  page.setDefaultTimeout(30000);
   await page.routeWebSocket(u=>u.protocol==='ws:',()=>{});
   await page.route(u=>u.pathname==='/src/main.js',req=>req.fulfill({
     contentType:'application/javascript',body:standalone,
@@ -154,6 +155,16 @@ async function run(mobile) {
   await act('classrooms');
   if (!mobile) {
     await find('.atlas-map').focus();
+    // Plain keys zoom the map. With Ctrl or Cmd they zoom the page.
+    await page.evaluate(()=>window.addEventListener('keydown',e=>{window.lastKey=e},true));
+    const zoom=()=>page.evaluate(()=>atlas.view.k),start=await zoom();
+    for (const k of ['Control+=','Control+-','Control+0','Meta+=','Meta+-','Meta+0']) {
+      await key(k);
+      assert(!await page.evaluate(()=>lastKey.defaultPrevented),k+' must reach the browser');
+      assert.equal(await zoom(),start,k+' must not zoom the map');
+    }
+    await key('=');
+    assert(await zoom()>start);
     await key('/');
     assert(await input.evaluate(el=>el===document.activeElement));
   }
@@ -197,6 +208,13 @@ async function run(mobile) {
   assert.equal(await page.evaluate(()=>state.target.id),'uw-482-rb115');
   await open();
   assert.equal(await selected(),'uw-482-rb115');
+  // The room picker keeps its letters but not Escape.
+  await find('.atlas-rooms select').focus();
+  await key('m');
+  assert(await find('.atlas-overlay').isVisible(),'M in the room picker must not close the map');
+  await key('Escape');
+  assert(await find('.atlas-overlay').isHidden(),'Escape must close the map after picking a room');
+  await open();
   await act('route');
   await open();
   await list();
@@ -237,6 +255,19 @@ async function run(mobile) {
   const pinId=await pin.getAttribute('data-destination');
   if (mobile) await pin.tap(); else await pin.click();
   assert.equal(await selected(),pinId);
+  await act('dismiss');
+  // Buildings without room for a name are dots until somebody chooses one.
+  await page.evaluate(()=>{
+    atlas.view={k:.9,x:-343,z:207};
+    atlas.request();
+  });
+  await steady();
+  const dot=find('.atlas-site.compact:visible').first();
+  const dotId=await dot.getAttribute('data-destination');
+  if (mobile) await dot.tap(); else await dot.click();
+  await steady();
+  assert.equal(await selected(),dotId);
+  assert(await find('.atlas-site.active:visible').evaluate(b=>!b.classList.contains('compact')),'A chosen building must not stay a dot');
   await act('dismiss');
 
   await page.evaluate(()=>{

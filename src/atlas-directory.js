@@ -124,11 +124,7 @@ export class AtlasDirectory {
     });
     this.mapLabels=true;
     this.sceneLabels=false;
-    try {
-      const prefs=JSON.parse(localStorage.getItem(preference));
-      this.mapLabels=prefs?.map!==false;
-      this.sceneLabels=prefs?.scene===true;
-    } catch { /* Storage may be disabled. */ }
+    this.load();
     this.switches();
     this.setDestinations(extras);
   }
@@ -157,6 +153,20 @@ export class AtlasDirectory {
       if (!selected.code) this.classrooms=false;
     }
     this.show();
+  }
+
+  // Both switches share one save, and another tab may have changed it since.
+  // The one just clicked goes by what this tab shows. Without a new save,
+  // as when this browser cannot save, both stay as they are.
+  load(clicked) {
+    try {
+      const save=localStorage.getItem(preference);
+      if (save===this.save) return;
+      const prefs=JSON.parse(save);
+      if (clicked!=='map-labels'&&typeof prefs?.map==='boolean') this.mapLabels=prefs.map;
+      if (clicked!=='scene-labels'&&typeof prefs?.scene==='boolean') this.sceneLabels=prefs.scene;
+      this.save=save;
+    } catch { /* Storage may be disabled. */ }
   }
 
   switches() {
@@ -364,11 +374,14 @@ export class AtlasDirectory {
     } else if (key==='extra') {
       a.selected?.action?.run(a.selected);
     } else if (key==='map-labels'||key==='scene-labels') {
+      this.load(key);
       if (key==='map-labels') this.mapLabels=!this.mapLabels;
       else this.sceneLabels=!this.sceneLabels;
       this.switches();
       try {
-        localStorage.setItem(preference,JSON.stringify({map:this.mapLabels,scene:this.sceneLabels}));
+        const save=JSON.stringify({map:this.mapLabels,scene:this.sceneLabels});
+        localStorage.setItem(preference,save);
+        this.save=save;
       } catch { /* In-memory preferences still work. */ }
       a.request();
     }
@@ -379,7 +392,7 @@ export class AtlasDirectory {
     if (e.key==='Tab') return false;
     if (e.isComposing||e.ctrlKey||e.altKey||e.metaKey) {
       if (input||e.target===this.select) e.stopPropagation();
-      return false;
+      return true; // Leave browser shortcuts to the browser.
     }
     const results=e.target.closest('.atlas-results');
     const focusSearch=()=>{
@@ -403,7 +416,7 @@ export class AtlasDirectory {
     } else {
       // Let native text editing and select navigation handle letter keys.
       // In particular, "m" must never be interpreted as the map shortcut.
-      if (input||e.target===this.select) e.stopPropagation();
+      if (input||e.target===this.select&&e.key!=='Escape') e.stopPropagation();
       return false;
     }
     e.stopPropagation();

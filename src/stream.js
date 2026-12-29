@@ -61,6 +61,12 @@ export class WorldStream{
   }
   schedule(px,pz,camera=null,arriving=false){
     this.walk.update(this.w,px,pz);
+    // The nearest shop using each texture slot can change halfway
+    // through a block. Check before a full 15 m geometry refresh.
+    if(arriving||this.shopX===undefined||dist(px,pz,this.shopX,this.shopZ)>1.5){
+      visitWindows(this.light,px,pz);
+      this.shopX=px;this.shopZ=pz
+    }
     // A long lens resolves foliage, paths and buildings far outside the
     // walker's normal detail rings. Grow those rings only inside a cone
     // around the lens. Reuse this selection for small changes in aim.
@@ -74,13 +80,14 @@ export class WorldStream{
       new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)):null;
     const center=new T.Vector3();
     this.lastX=px;this.lastZ=pz;
-    visitWindows(this.light,px,pz);
     const w=this.w,q=this.quality;
     const [minX,minZ,maxX,maxZ]=w.bounds;
     const waiting=new Map(this.jobs.map(job=>[job.id,job]));
     this.jobs=[];const needed=new Set();
     const scan=(kind,size,walkingMax,ranges,grid)=>{
-      const normalMax=walkingMax*this.reach;
+      // On Performance, keep the walking radius during drone flight. Loading
+      // the full aerial rings at takeoff can cause a WebGL context loss.
+      const normalMax=q===0?walkingMax:walkingMax*this.reach;
       const max=!level?normalMax:Math.max(normalMax,kind==='b'?730+level*269:kind==='t'?507+level*133:581+level*128);
       const extra=kind==='b'?[156+level*26,425+level*134]:kind==='t'?
         [q===0?26:33+level*7,104+level*(q===0?60:87)]:[97,313+level*42,571+level*68];

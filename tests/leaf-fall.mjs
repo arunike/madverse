@@ -105,3 +105,36 @@ assert.equal(shadow.geometry.attributes.leafOrigin.data.array,data);
 release(g);
 assert.equal(disposed,1);
 console.log('Species tint and LOD preservation',associated,set.count);
+
+// The narrow crowns by DeLuca shed a few leaves into each well.
+// Compare the loose ground scatter and the denser leaf pockets.
+// Keep the old scatter stream intact, including leaves near the curb.
+{
+  const wells=w.trees.filter(([x,z])=>x>=-1003&&x< -974&&z>339&&z<352);
+  assert.equal(wells.length,6);
+  const collect=world=>{
+    const grid=Object.assign(Object.create(Landscape.prototype),{
+      w:world,light,grade,turf:landscape.turf,fall:landscape.fall,
+      scene:new T.Scene(),cells:new Map()
+    });
+    grid.update(-988,344,2,true);
+    const leaves=new Map();
+    for(const m of grid.cells.values()){
+      if(!m)continue;
+      if(m.name==='Fallen leaves'){
+        const a=m.userData.patch.source;
+        for(let i=0;i<a.length;i+=16)leaves.set(a[i]+','+a[i+2],a.slice(i,i+16))
+      }
+      release(m)
+    }
+    return leaves
+  };
+  const before=Object.create(w);
+  before.treesGrid={near:(...p)=>[...w.treesGrid.near(...p)].filter(t=>!wells.includes(t))};
+  const prior=collect(before),after=collect(w);
+  assert(after.size>prior.size&&after.size<=prior.size+36,'too many leaves in street wells');
+  for(const [key,v] of prior){
+    if(wells.some(([x,z])=>Math.hypot(v[0]-x,v[2]-z)<1.9))continue;
+    assert.deepEqual(after.get(key),v,'scatter changed away from the wells')
+  }
+}

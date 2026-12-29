@@ -198,6 +198,35 @@ for(const [idx,e] of guests.cast.filter(g=>g.agent.counter).entries()){
   }
 }
 assert(tableSamples>1100);
+// Stop time for a photo in front of each counter and walk the camera about.
+// The staff hold still. Afterwards they turn back to work without a jerk.
+for(const e of guests.cast.filter(g=>g.agent.counter)){
+  const stand=(ahead,aside,dt)=>{
+    camera.position.set(e.x+ahead*e.dx-aside*e.dz,floor+1.65,e.z+ahead*e.dz+aside*e.dx);
+    camera.lookAt(e.body.center);
+    t+=dt;guests.tick(t,dt,camera,1);
+    assert(e.actor.mesh.visible);
+    return [e.actor.u.focus.value,...Object.values(e.actor.matrices)].flatMap(v=>v.toArray())
+  };
+  const tilt=()=>Math.asin(e.actor.matrices.head.elements[9]);
+  const move=(a,b,dt)=>stand(a,b,dt).forEach((v,i)=>
+    assert(Math.abs(v-held[i])<1e-9,'staff moved while time stood still'));
+  let held;
+  for(let i=0;i<90;i++)held=stand(1.8,.5,1/60);
+  const greeting=tilt();
+  for(const [a,b] of [[1.8,.5],[3.1,-.8],[4.4,0],[5.8,1.4],[6.4,0],[12,0],[17,1],[2.2,-1]])move(a,b,0);
+  let last=greeting,jerk=0;
+  for(let i=0;i<90;i++){
+    stand(5.5,0,1/60);
+    const now=tilt();jerk=Math.max(jerk,Math.abs(now-last));last=now
+  }
+  assert(Math.abs(last-greeting)>.1,'staff keep greeting nobody');
+  assert(jerk<.04,'head dropped by '+jerk+' in one frame');
+  // Someone who was farther away when time stopped does not look up either.
+  for(let i=0;i<20;i++)held=stand(14,0,1/60);
+  for(const a of [14,12,8,5.9,4,2])move(a,0,0);
+  count.photos=(count.photos||0)+1
+}
 count.palms=tableSamples;count.gapMm=+(maxGap*1000).toFixed(2);
 assert(count.maxTris<90000);
 assert.equal(people.group.children.length,0);

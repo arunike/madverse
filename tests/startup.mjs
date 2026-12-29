@@ -18,6 +18,8 @@ async function visit(phone,inside){
   const page=await context.newPage();
   await page.routeWebSocket(u=>u.hostname==='127.0.0.1'||u.hostname==='localhost',()=>{});
   page.on('pageerror',error=>errors.push(error.message));
+  // Phones get the small textures only with 4 GB or less. This computer may have more.
+  if(phone)await page.addInitScript(()=>Object.defineProperty(navigator,'deviceMemory',{value:4}));
   await page.addInitScript(()=>{
     performance.setResourceTimingBufferSize(2000);
     const tasks=window.jobs=[];

@@ -9,7 +9,15 @@ const vector=new T.Vector3(),point=new T.Vector3();
 for(const obj of [craft.hull,craft.paddle]){
   const g=obj.geometry;
   assert(Object.values(g.attributes).every(a=>a.array.every(Number.isFinite)));
-  assert(g.index.array.every(j=>j>=0&&j<g.attributes.position.count))
+  assert(g.index.array.every(j=>j>=0&&j<g.attributes.position.count));
+  // The backs are culled. Every face must wind the way its normals point.
+  const {position,normal}=g.attributes,{array:idx}=g.index;
+  const at=(from,i)=>new T.Vector3().fromBufferAttribute(from,idx[i]);
+  for(let i=0;i<idx.length;i+=3){
+    const p=at(position,i),face=at(position,i+1).sub(p).cross(at(position,i+2).sub(p));
+    const out=at(normal,i).add(at(normal,i+1)).add(at(normal,i+2));
+    assert(face.length()<2e-9||face.dot(out)>0,'inside out at '+p.toArray())
+  }
 }
 const {position:p,normal:n,tile:id}=craft.paddle.geometry.attributes;
 for(const s of [-1,1]){

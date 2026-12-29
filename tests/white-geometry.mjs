@@ -71,7 +71,7 @@ for(const f of [0,1])for(let i=0;i<n;i++){
     const q=hit(u,v,y+.29,down,.36);
     near(q.y,y);
     assert.equal(q.tile,STAIR);
-    near(w.floor(...courtPoint(u,v)),floor+y-h/(2*n),.054)
+    near(w.floor(...courtPoint(u,v)),floor+y)
   }
 }
 const site=findSite('college'),order=VENUE_BY_ID.get('open-book');

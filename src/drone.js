@@ -1,8 +1,8 @@
 import {nearPoint,pointDeck} from './progress-point.js';
-import {lutherId,lutherRoof} from './luther-site.js';
+import {roofHeight} from './drone-roof.js';
 import {Takeoff} from './drone-launch.js';
 import {ReturnFlight} from './drone-return.js';
-import {bbox,clamp,closest,inPolygon,mix,RAD} from './geo.js';
+import {clamp,mix,RAD} from './geo.js';
 
 export const FEET=3.28084;
 // US rules keep small drones within 400 ft of the ground.
@@ -46,22 +46,14 @@ export class Drone{
   get moving(){return !!this.takeoff||!!this.homing||Math.hypot(this.forward,this.side,this.lift)>.02}
   get height(){return this.y-this.ground(this.x,this.z)}
   ground(x,z){return Math.max(0,this.world.floor(x,z))}
-  roof(x,z){
-    const deck=nearPoint(x,z)?pointDeck(x,z,BODY_RADIUS):null;
-    let top=deck===null?-Infinity:deck+1.08;
-    for(const b of this.world.buildingsGrid.get(x,z)){
-      if(b[0]===lutherId){
-        top=Math.max(top,b[3]+lutherRoof(x,z,BODY_RADIUS));continue
-      }
-      const height=b[3]+b[4],rings=b[6];
-      if(height<=top)continue;
-      const [x0,z0,x1,z1]=bbox(rings[0]);
-      if(x<x0-BODY_RADIUS||x>x1+BODY_RADIUS||z<z0-BODY_RADIUS||z>z1+BODY_RADIUS)continue;
-      if(inPolygon(rings,x,z)||rings.some(p=>closest(p,x,z,true).dist<BODY_RADIUS))top=height
-    }
-    return top
+  roof(x,z,margin=0){
+    const r=BODY_RADIUS+margin;
+    const deck=nearPoint(x,z)?pointDeck(x,z,r):null;
+    return roofHeight(this.world,x,z,r,deck===null?-Infinity:deck+1.08)
   }
-  lowest(x,z){return Math.max(this.ground(x,z)+GROUND_CLEARANCE,this.roof(x,z)+ROOF_CLEARANCE)}
+  lowest(x,z,margin=0){
+    return Math.max(this.ground(x,z)+GROUND_CLEARANCE,this.roof(x,z,margin)+ROOF_CLEARANCE)
+  }
   inside(x,z){
     const {bounds:[x0,z0,x1,z1],east}=this.world;
     const limit=east&&z>=east.north&&z<=east.south?Math.max(east.east,x1-SURVEY_MARGIN):x1-SURVEY_MARGIN;

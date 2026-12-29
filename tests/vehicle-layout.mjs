@@ -27,7 +27,12 @@ try{
     await target.setViewportSize({width:w,height:h});
     await target.goto(url);
     await target.waitForSelector('#where svg');
-    await target.evaluate(()=>document.fonts.ready);
+    await target.evaluate(async()=>{
+      await document.fonts.ready;
+      // The game adds the round map after loading.
+      const map=document.createElement('canvas');
+      map.className='atlas-mini';document.querySelector('#map-thumb').prepend(map)
+    });
     for(const mode of ['title','hud']){
       const report=await target.evaluate(({mode,w,h,modes})=>{
         const hud=document.querySelector('#hud'),title=document.querySelector('#title');
@@ -58,6 +63,34 @@ try{
         }
         if(play){
           for(const k of ['#speed','#stick','.shortcuts'])if(overlap(controls,bounds(k)))problems.push('overlap '+k);
+          // The drone has rules of its own for these buttons.
+          for(const flying of [true,false]){
+            hud.classList.toggle('flying',flying);
+            for(const b of document.querySelectorAll('.shortcuts button'))
+              if(b.scrollWidth>b.clientWidth+1)problems.push((b.id||b.dataset.do)+' label spills'+(flying?' in flight':''))
+          }
+          // An empty stretch below the map would catch drags meant for the view.
+          const map=document.querySelector('#map-thumb');
+          const filled=[...map.children].reduce((sum,el)=>sum+el.getBoundingClientRect().height,0);
+          if(map.offsetHeight>filled+2)problems.push('stretched map');
+          const strip=bounds('#compass'),ribbon=document.querySelector('#ribbon');
+          if(strip.width)for(const yaw of [0,359]){
+            ribbon.style.transform='translateX('+(-2.4*yaw)+'px)';
+            const [first,last]=[ribbon.firstElementChild,ribbon.lastElementChild].map(b=>b.getBoundingClientRect());
+            if(first.left>strip.left+18||last.right<strip.right-18)problems.push('blank compass at '+yaw)
+          }
+          // Long names stay clear of the compass and of the route bar.
+          const nav=document.querySelector('#nav'),area=document.querySelector('#area'),text=document.createRange();
+          document.querySelector('#nav-info').textContent='Materials Science and Engineering Building · 1.3 km';
+          nav.hidden=false;
+          for(const name of ['Howard Temin Lakeshore Path','Campus Drive Pedestrian & Bicycle Path']){
+            area.textContent=name;text.selectNodeContents(area);
+            for(const {left,right,top,bottom,width} of text.getClientRects()){
+              if(strip.width&&right>strip.left+12)problems.push('compass under '+name);
+              if(overlap({left,right,top,bottom:bottom-2,width},bounds('#nav')))problems.push('route bar over '+name)
+            }
+          }
+          nav.hidden=true;area.textContent='Memorial Union Terrace';
         }else{
           for(const k of ['#play','#play-online','#where','#title h1']){
             const r=bounds(k);check(r,k);if(overlap(controls,r))problems.push('overlap '+k)

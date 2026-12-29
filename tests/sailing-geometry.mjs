@@ -9,6 +9,7 @@ import {Player} from '../src/player.js';
 import {SailingBoat} from '../src/sailing-boat.js';
 import {boomLength,boomRise,pinY,pinZ} from '../src/sailing-forms.js';
 import {SailingWake} from '../src/sailing-wake.js';
+import {updateSailing} from '../src/sailing-scene.js';
 import {PaddleWake} from '../src/paddle-wake.js';
 import {idealSheet} from '../src/sailing-rules.js';
 import {boardAngle,pivotY,pivotZ} from '../src/sailing-board.js';
@@ -315,6 +316,28 @@ for(let yaw=0;yaw<359;yaw+=35){
 }
 s.inset=s.strip=s.right=s.top=0;
 assert(margin>.02&&skyClear>.02&&waterClear>.02);
+
+// Opening the camera in the chase view holds hull, cloth and skipper where
+// they were. At the helm, and with reduced motion, the boat still levels.
+{
+  const game={state,player,light,scene,camera,weather:{wake},time:40,settings:{reduce:false},
+    lake:{fleet:[]},sailboat:boat,sailWake:detector};
+  assert(player.relocate({x:0,z:0,yaw:131,pitch:-8}));
+  s.go();player.tick(7.3);
+  const pose=still=>{
+    updateSailing(game,still);
+    return [...boat.root.matrixWorld.elements,...boat.fabric.position.array,...boat.crew.visitor.pose[2].elements]
+  };
+  s.chase=true;
+  const live=pose(false);
+  player.stop();
+  assert.deepEqual(pose(true),live,'the boat moved when the camera opened');
+  game.settings.reduce=true;pose(true);
+  assert.equal(boat.root.position.y,0);
+  game.settings.reduce=s.chase=false;pose(false);
+  assert.notEqual(boat.root.position.y,0);
+  pose(true);assert.equal(boat.root.position.y,0)
+}
 
 let commonDisposals=0,ownedDisposals=0,washDisposals=0;
 remote.wash.geometry.addEventListener('dispose',()=>washDisposals++);

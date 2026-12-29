@@ -1,5 +1,6 @@
 import {clamp,dist,Grid} from './geo.js';
 import {oneWay,oneLane} from './oneway.js';
+import {stopApproaches} from './stops.js';
 
 // A coordinated two-phase cycle for the central campus streets. The game
 // clock drives both signal faces and vehicle decisions. Both axes get
@@ -44,6 +45,7 @@ export function approaches(w){
   for(const [kind,x,z] of w.props){
     if(kind==='stop'||kind==='traffic_signals')controls.add(key(x,z));
   }
+  const heading=new Map(stopApproaches(w).map(s=>[key(s.x,s.z),s]));
   for(const [k,width,,,p] of w.roads)if(k===5&&p.length>=4){
     for(let i=0;i<p.length;i+=2){
       const a=Math.max(0,i-2),b=Math.min(p.length-2,i+2);
@@ -90,8 +92,13 @@ export function approaches(w){
           const length=Math.hypot(u,v);
           if(length<.02)break;
           u/=length;v/=length;
+          // A sign may stand on its approach, with the crossing just ahead of it.
+          // The line then goes beside the sign, before any crosswalk.
+          const stop=heading.get(key(p[i],p[i+1]));
+          const early=stop&&run<10&&u*stop.u+v*stop.v<0;
+          if(early){u=-u;v=-v}
           const gap=radius+1.31;
-          const x=a-u*gap,z=b-v*gap;
+          const x=early?p[i]:a-u*gap,z=early?p[i+1]:b-v*gap;
           const {split,bus}=lanes(road,a,b);
           const left=flow?-r+.44:split&&v>0?-2.52:.13;
           const right=r-.44;

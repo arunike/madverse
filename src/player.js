@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {ground,stepHeight} from './indoor-level.js';
 import {standUp} from './indoor-chair.js';
-import {paddleRadius,berthRadius} from './water-access.js';
+import {paddleRadius,berthRadius,boatWater} from './water-access.js';
 import {travelSpeed,steeringRate} from './travel-speeds.js';
 import {Sailing} from './sailing.js';
 import {sailingWater} from './sailing-chart.js';
@@ -9,6 +9,7 @@ import {Driving} from './car-motion.js';
 import {isAfloat,boatClearance} from './sailing-rules.js';
 import {sailingView} from './sailing-view.js';
 import {bridgeBlocked,bridgeDeck,bridgeFloor} from './park-bridge.js';
+import {deadEnd} from './dead-end.js';
 import {clamp,dist,mix,RAD,TAU,wrap} from './geo.js';
 
 // A safe seat can still face a bow stop, finger pier or the water. Keep
@@ -46,7 +47,7 @@ export class Player {
     this.world=world;this.state=state;this.audio=audio;this.notice=notice;
     this.keys=new Set();this.speed=0;this.turn=0;this.tilt=0;this.bob=0;this.distance=0;this.gait=0;
     this.recumbentTravel=0;
-    this.forward=this.side=0;this.pad=[0,0];this.stickBoost=false;
+    this.forward=this.side=this.stuck=0;this.pad=[0,0];this.stickBoost=false;
     this.goal=null;this.warnings={};this.touchDown();
     this.sail=new Sailing(this);this.driving=new Driving(this);
   }
@@ -120,7 +121,7 @@ export class Player {
     this.chair=null;this.inside=null;
     if(this.state.mode==='sail')return this.sail.launch(place);
     this.stop();
-    const s=this.state,w=this.world,kayak=s.mode==='kayak';
+    const s=this.state,kayak=s.mode==='kayak',w=kayak?boatWater(this.world):this.world;
     let {x,z,yaw,pitch}=place;
     if(kayak){
       const spot=w.findWater(x,z);
@@ -172,7 +173,7 @@ export class Player {
     return false
   }
   launchWater(refresh=false){
-    const s=this.state,w=this.world;
+    const s=this.state,w=s.mode==='sail'?this.world:boatWater(this.world);
     this.touchDown();
     if(s.mode==='sail'){
       if(refresh&&!sailingWater(w).collideWater(s.x,s.z,boatClearance))return false;
@@ -234,7 +235,7 @@ export class Player {
       const u=p.x+d.x*r,v=p.z+d.z*r;
       if(water){
         if(p.y+d.y*r<=.05){
-          const sail=this.state.mode==='sail',chart=sail?sailingWater(this.world):this.world;
+          const sail=this.state.mode==='sail',chart=sail?sailingWater(this.world):boatWater(this.world);
           if(sail&&dist(u,v,this.state.x,this.state.z)<=boatClearance)return;
           if(chart.collideWater(u,v,sail?boatClearance:paddleRadius))return;
           this.goal=[u,v];return this.goal
@@ -298,7 +299,7 @@ export class Player {
         const x=s.x,z=s.z;
         const test=(u,v)=>{
           const y=this.inside?stepHeight(this.inside,u,v,.224,s.foot):s.foot;
-          const reason=this.inside?y===null&&'furniture':kayak?w.collideWater(u,v,r):(w.collide(u,v,r,walker?s.foot:undefined)||(bridgeBlocked(u,v,r,this.base)&&'bridge')||this.traffic(u,v,r));
+          const reason=this.inside?y===null&&'furniture':kayak?boatWater(w).collideWater(u,v,r):(w.collide(u,v,r,walker?s.foot:undefined)||(bridgeBlocked(u,v,r,this.base)&&'bridge')||this.traffic(u,v,r));
           if(reason){blocked=reason;return false}
           s.x=u;s.z=v;s.foot=y;return true
         };
@@ -322,6 +323,7 @@ export class Player {
       const target=this.chair?this.chair.at.y+.766:this.inside?s.foot+this.hop+1.65:kayak?.86:s.foot+(recumbent?1.02:bike?1.62:1.71);
       this.eye=mix(this.eye,target,1-Math.exp(-eyeResponse*delta));
     }
+    const noWay=deadEnd(this,blocked==='wall'&&moved<.08*dt,front||side,dt,recumbent?.33:bike?.302:WALK_RADIUS);
     if(blocked&&moved<.08*dt&&performance.now()>this.lastNotice){
       const words={
         lake:'Water’s edge · try a pier, Kayak or Sail',
@@ -331,7 +333,8 @@ export class Player {
         mooring:'Steer around the moored boats',
         boundary:'You’ve reached the edge of the campus tour',
         building:'Follow the wall to a public entrance',
-        table:'Steer around the tables'
+        table:'Steer around the tables',
+        wall:noWay&&'No way through here'
       };
       if(words[blocked]){this.notice(words[blocked]);this.lastNotice=performance.now()+5700}
     }

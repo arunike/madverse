@@ -164,10 +164,9 @@ export class Sailing{
   }
   heading(s,manual,dt){
     const p=this.player,yaw=s.yaw*RAD;
-    if(manual){
-      this.hold=null;this.irons=0;
-      return manual
-    }
+    // Steering by hand or toward a chosen point calls off a tack.
+    if(manual||p.goal){this.hold=null;this.irons=0}
+    if(manual)return manual;
     if(p.goal)return this.aim(s,yaw);
     const stuck=this.engaged&&this.auto&&Math.abs(this.air.trueAngle)<35*RAD&&p.forward<.84;
     this.irons=stuck?this.irons+dt:0;

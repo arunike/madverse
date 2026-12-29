@@ -2,7 +2,7 @@
  * Optional offline solve for the two baked daylight conditions.
  * See docs/college-visit.md for tools. Nothing here ships with the scene.
  */
-import {cpp,preview,serialize} from './rathskeller-bake.mjs';
+import {cpp,preview,serialize,flags} from './rathskeller-bake.mjs';
 import {collegeModel} from '../src/college-model.js';
 import {mat} from '../src/college-frame.js';
 import {fileURLToPath} from 'node:url';
@@ -79,8 +79,8 @@ function transport(){
     .replace('-.016f,b=elevation','-.0187f,b=elevation')
     .replace('if((d.x<0&&p.x>26.f)||(d.x>0&&p.x<48.f))return 0;',
       'if((d.x<0&&p.x> -32.f)||(d.x>0&&p.x<34.f&&p.z<55.f&&!(abs(p.x)<5.f&&p.z>27.f)))return 0;')
-    .replace('daylight(ray)*(p.x<11.f?1.46f:1.f)',
-      'daylight(ray)*(p.z<15.f?1.12f:(p.x<12.f&&p.x>-15.f)?.47f:.81f)')
+    .replace('skyColor(ray)*(p.x<11.f?1.46f:1.f)',
+      'skyColor(ray)*(p.z<15.f?1.12f:(p.x<12.f&&p.x>-15.f)?.47f:.81f)')
     .replace('k==24?2.35f','k==24?6.45f')
     .replace('if(w<3||h<2||f.window()', 'if(w<3||f.window()')
     .replace('ok+=visible(p,aim,.969f);',`if(l.p.y>3.16f){
@@ -95,7 +95,8 @@ function transport(){
       ok+=visible(p,aim,.981f);`)
     .replace('(f.kind==4||f.kind==31)?1.57f:1.012f',
       '(f.kind==4||f.kind==5||f.kind==28)?1.214f:(f.kind==15||f.kind==19)?.512f:.792f');
-  if(!out.includes('p.z<55.f')||!out.includes('-.0187f'))throw Error('Missing White Hall shading');
+  if(!out.includes('p.z<55.f')||!out.includes('-.0187f')||!out.includes('p.z<15.f?1.12f'))
+    throw Error('Missing White Hall shading');
   return out
 }
 
@@ -132,7 +133,7 @@ export function generate({folder,samples=448,inspect=false,write=false}){
   writeFileSync(join(work,'scene.f32'),serialize(panes(room)));
   writeFileSync(join(work,'solve.cpp'),source());
   const i=env.EMBREE_INCLUDE;
-  cmd(env.CXX||'c++',['-O3','-march=native','-std=c++17','-fopenmp',...(i?['-I'+resolve(i)]:[]),
+  cmd(env.CXX||'c++',[...flags('-O3 -march=native -std=c++17 -fopenmp'),...(i?['-I'+resolve(i)]:[]),
     'solve.cpp',env.EMBREE_LIBRARY||'-lembree4','-o','solve']);
   cmd(join(work,'solve'),[String(samples),...(inspect?['inspect']:[])]);
   function webp(src,file,size,q){

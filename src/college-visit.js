@@ -7,6 +7,7 @@ import {printSize} from './college-prints.js';
 import {collegeMaterials} from './college-material.js';
 import {views} from './college-sight.js';
 import {sealGround} from './college-seams.js';
+import {cutMats} from './indoor-mat.js';
 import {contacts} from './college-contact.js';
 import {outlook} from './college-outlook.js';
 
@@ -144,6 +145,7 @@ export async function createCollege({scene,renderer,compact=false,afternoon,ligh
     const materials=collegeMaterials(model,maps,compact,afternoon??light?.afternoon);
     if(materials.strips)owned.push(materials.strips);
     sealGround(model.pages);
+    cutMats(model.pages,printSize);
     contacts(materials.solid,light?.visitors,model.seats,staff,model.cups);
     for(const part of model.pages)hall.add(piece(part,materials));
     await yieldThread();

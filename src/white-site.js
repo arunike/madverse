@@ -6,7 +6,7 @@ export const courtPoint=(u,v)=>[-104.4+C*u-S*v,39.2+S*u+C*v];
 export const courtLocal=(x,z)=>[(x+104.4)*C+(z-39.2)*S,(z-39.2)*C-(x+104.4)*S];
 export const piers=[-4.776,4.764,11.891];
 export const stair={west:-8.034,east:-5.666,w:2.139,h:2.161,start:12.852,run:3.873,n:13};
-const {west,east,w,h,start,run}=stair;
+const {west,east,w,h,start,run,n}=stair;
 const top=start-run;
 const mid=(west+east)*.5;
 
@@ -51,14 +51,15 @@ export function courtBlock(x,z,r){
 export function courtFloor(x,z,y){
   const [u,v]=courtLocal(x,z);
   if(u<west-w*.5||u>east+w*.5||v<top-2.12)return y;
-  if(v<=top)return whiteFloor+h;
+  // The ramp runs through the middle of the treads.
+  const ramp=d=>Math.min(1,Math.max(0,d/run+.5/n));
   if(u<mid){
-    // Blend to the surveyed pavement over one tread below the foot.
-    const t=Math.min(1,Math.max(0,(start-v)/run));
-    return t===0?y:y+(whiteFloor-y)*Math.min(1,t*13)+h*t
+    // Blend to the surveyed pavement over one tread around the foot.
+    const t=ramp(start-v);
+    return y+(whiteFloor-y)*Math.min(1,t*n)+h*t
   }
   if(v>start)return y;
-  return whiteFloor+h*(1+(v-top)/run)
+  return whiteFloor+h*(1+ramp(v-top))
 }
 
 // The top landing crosses directly over the sidewalk and foot of the

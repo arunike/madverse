@@ -98,7 +98,7 @@ async function journey(mobile){
     await tap('#panel [data-do=resume]');
     await hide('#panel');
     console.log(label,'manual movement, pause and settings');
-    if(mobile)await tap('#hud [data-do=photo]');else await key('p');
+    if(mobile)await tap('#hud .shortcuts [data-do=photo]');else await key('p');
     await show('#photo');
     await hide('#hud');
     const aperture='#focus-button',mark='#focus-marker';

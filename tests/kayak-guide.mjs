@@ -13,6 +13,7 @@ import {Street} from '../src/street.js';
 import {Lake} from '../src/lake.js';
 import {Player} from '../src/player.js';
 import {Guide} from '../src/guide.js';
+import {updateSailing} from '../src/sailing-scene.js';
 
 const loader=registerHooks({load(url,context,next){
   if(url.endsWith('.css'))return {format:'module',source:'',shortCircuit:true};
@@ -36,16 +37,23 @@ const at=id=>PLACES.find(p=>p.id===id);
 const gap=(a,b)=>dist(a.x,a.z,b.x,b.z);
 const angle=(a,b)=>Math.abs(wrap((a-b)*RAD)/RAD);
 const frame=[.011,.03,.062,.139,.015,.217,.378,.016,.088,.032];
-let lake,previews=0,trips=0,meters=0,turn=0,probes=0;
+let lake,anchored,previews=0,trips=0,meters=0,turn=0,probes=0;
 function layout(summer){
   lake?.dispose();
   w.setPiers(summer);
   lake=new Lake(scene,w,light);
-  w.moorings=lake.moored;
+  w.moorings=lake.moored;w.sailFleet=lake.fleet;
+  anchored=lake.fleet.filter(v=>!v.open);assert.equal(anchored.length,4);
   atlas.updateDocks();
   assert(w.moorings.length>=24);
   for(const p of w.moorings)assert(w.collideWater(p.x,p.z));
 }
+// Distance to the nearest sloop at anchor, measured from her waterline.
+const hull=(x,z)=>Math.min(...anchored.map(v=>{
+  const c=Math.cos(v.a),s=Math.sin(v.a),dx=x-v.x,dz=z-v.z;
+  const u=Math.max(-.36*v.L,Math.min(.36*v.L,c*dx-s*dz));
+  return Math.hypot(dx-u*c,dz+u*s)-.172*v.L
+}));
 function here(x,z){
   player.stop();
   Object.assign(state,{x,z,mode:'kayak',target:null,foot:0,speed:0,yaw:17,pitch:-5});
@@ -56,6 +64,8 @@ function afloat(x,z,r,label){
   const why=w.collideWater(x,z,r);
   if(why||!w.onWater(x,z)||w.summerPiers&&inPolygon([swimWater],x,z))
     assert.fail(label+' crossed '+(why||'shoreline')+' at '+[x,z]);
+  const off=hull(x,z);
+  if(off<r-.04)assert.fail(label+' came within '+off.toFixed(2)+' m of a sloop at anchor');
   probes++
 }
 function checkRoute(route,goal,label,r){
@@ -66,6 +76,9 @@ function checkRoute(route,goal,label,r){
   assert.deepEqual(route.path[0],[state.x,state.z]);
   const face=Math.atan2(goal.x-route.water.x,route.water.z-goal.z)/RAD;
   assert(angle(route.water.yaw,face)<.001);
+  // The sloops bend a route. They never move the landing.
+  const {x:X,z:Z}=w.waterways.transfer(goal.x,goal.z,true,berthRadius,w.waterways.basin(state.x));
+  assert.deepEqual([route.water.x,route.water.z],[X,Z]);
   let length=0;
   for(let i=1;i<route.path.length;i++){
     const [x,z]=route.path[i-1],[a,b]=route.path[i],d=dist(x,z,a,b);
@@ -140,12 +153,82 @@ function shore(goal,mode){
   assert(player.launchWater());
   afloat(state.x,state.z,berthRadius,goal.id)
 }
+// The sloops at anchor are as solid as the docked boats. A change of boats
+// beside one stays there.
+function alongside(){
+  const said=new Set();
+  player.notice=t=>said.add(t);
+  let most=0;
+  for(const v of anchored)for(let i=0;i<12;i++){
+    const a=i*30*RAD,u=Math.sin(a),t=-Math.cos(a);
+    let d=2;while(hull(v.x+d*u,v.z+d*t)<.66)d+=.01;
+    const X=v.x+d*u,Z=v.z+d*t;
+    here(v.x+13*u,v.z+13*t);
+    state.yaw=(i*30+180)%360;player.keys.add('KeyW');
+    for(let k=0;k<420;k++){
+      player.tick(1/60);
+      assert(hull(state.x,state.z)>paddleRadius-.04,'the kayak went into a sloop')
+    }
+    for(const [x,z] of [[X,Z],[X+u,Z+t]]){
+      here(x,z);
+      for(const mode of ['sail','kayak']){
+        here(x,z);state.mode=mode;
+        player.launchWater();
+        most=Math.max(most,dist(x,z,state.x,state.z));
+        afloat(state.x,state.z,berthRadius-.04,mode+' beside a sloop')
+      }
+    }
+  }
+  assert(said.has('Steer around the moored boats'));
+  assert(most<2.5,'changing boats moved the visitor '+most.toFixed(1)+' m');
+  player.notice=()=>{}
+}
+// Hold W and steer at every sloop under way for a minute. They give way, but
+// a kayak can't push one onto a pier, the shore or another boat.
+function chase(boost){
+  const camera={position:{x:0,y:1,z:0}};
+  const game={state,player,lake,camera,time:100,weather:{},settings:{}};
+  let most=0,passes=0;
+  for(const v of lake.fleet)if(v.open&&Math.hypot(v.x,v.z)<420)for(const side of boost?[0,3.1]:[1.6,4.7]){
+    const q=v.boat.position;
+    const aground=()=>{
+      for(let u=-.36;u<=.361;u+=.12){
+        const x=q.x+u*v.L*Math.cos(v.boat.rotation.y),z=q.z-u*v.L*Math.sin(v.boat.rotation.y);
+        if(w.collideWater(x,z,.172*v.L)||hull(x,z)<.172*v.L)return true
+      }
+    };
+    Object.assign(camera.position,{x:v.x,z:v.z});
+    lake.update(game.time,camera);
+    const x=q.x+38*Math.sin(side),z=q.z-38*Math.cos(side);
+    if(w.collideWater(x,z)||hull(x,z)<1)continue;
+    here(x,z);
+    player.keys.add('KeyW');if(boost)player.keys.add('ShiftLeft');
+    for(let i=0;i<3600;i++){
+      const e=wrap(Math.atan2(q.x-state.x,state.z-q.z)-state.yaw*RAD);
+      player.keys.delete('KeyA');player.keys.delete('KeyD');
+      if(Math.abs(e)>.05)player.keys.add(e>0?'KeyD':'KeyA');
+      player.tick(1/60);game.time+=1/60;
+      Object.assign(camera.position,{x:state.x,z:state.z});
+      lake.update(game.time,camera);
+      const X=q.x,Z=q.z,before=i%20||aground();
+      updateSailing(game,false);
+      most=Math.max(most,dist(X,Z,q.x,q.z));
+      if(!before&&aground())assert.fail('a kayak drove a sloop aground at '+[q.x,q.z])
+    }
+    passes++
+  }
+  player.stop();
+  assert(passes>10&&most>4&&most<12,'a sloop went '+most.toFixed(1)+' m off course');
+  return most
+}
 const open=[[47.4,-4.78],[145,-70],[-100,-115],[-1002,-276],[-430,-1200],
   [-1220,-1400],[-1850,-1280],[-2020,-715],[-2600,-1736],[-3170,-1502]];
 const slips=[[-54.08,-25.49],[-5.24,-9.83],[-147.25,-82.43],[-37.77,-22.08]];
 assert.equal(PLACES.length,17);
 for(const summer of [false,true]){
   layout(summer);
+  alongside();
+  console.log('Chased, most off course (m)',[false,true].map(boost=>+chase(boost).toFixed(1)));
   const timing=[];
   const starts=PLACES.map((p,i)=>{
     state.mode='walk';
@@ -171,6 +254,8 @@ for(const summer of [false,true]){
     shore(at('terrace'),modes[i%3])
   }
   for(const [i,[x,z]] of slips.entries())trip({x,z,id:'slip '+i},at('terrace'),true,timing,paddleRadius);
+  // Follow rounds this corner close around the nearest sloop at anchor.
+  trip({x:14.4,z:-47.8,id:'beside a sloop'},at('union'),true,timing);
   const wall=timing.map(t=>t.wall).sort((a,b)=>a-b);
   const mean=timing.reduce((sum,t)=>sum+t.elapsed,0)/timing.length;
   console.log({summer,boats:w.moorings.length,previews:timing.length,

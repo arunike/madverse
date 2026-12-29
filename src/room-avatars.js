@@ -225,7 +225,8 @@ export class Company{
     const gripAtRest=beat?dancePose(actor,entry,floor,dance.kind,beat,this.game.settings?.reduce):.237;
     if(seated){
       r.effort+=(clamp(speed/2.4)-r.effort)*(1-Math.exp(-8*Math.abs(dt)));
-      r.stroke+=Math.min(.27,Math.abs(dt))*(2.57+r.effort*1.49);
+      // Backing up sweeps the blade from stern to bow.
+      r.stroke+=(reverse?-1:1)*Math.min(.27,Math.abs(dt))*(2.57+r.effort*1.49);
       sit(r,time);
       if(parts.paddle)parts.paddle.visible=!s.fishing&&!s.piloting
     }

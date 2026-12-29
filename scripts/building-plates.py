@@ -71,14 +71,17 @@ plates = {
     56997835: (13.25, 2,
         (25.54, 3, 'chalk', [(14.58, 14.1, 55.66, 87.85)]),
         (17.17, 0, '', [(14.58, 1.16, 55.66, 14.08)])),
-    # The 2017 north wing of Chemistry was replaced in 2022. Its nine
-    # storeys are estimated from the new exterior, not the old roof.
+    # The north tower opened in 2022. The 2017 raster shows its predecessor.
+    # The curved screen stops at the lobby. Five lab levels face University,
+    # with two additional rows on the silver stair tower at Mills. The two
+    # upper rows rise past the setback plant room. See tests/chemistry.md.
     153060482: (10.06, 2,
         (37.77, 6, 'steel', [(0, 54.44, 26.86, 99), (62.71, 29.2, 84.5, 90)]),
         (42.34, 0, '', [(4.46, 60.21, 19.01, 87.33), (66.01, 41.31, 77.82, 80)], 37.77),
         (25.26, 4, 'warm', [(26.87, 62.1, 62.7, 99)]),
-        (38.74, 6, 'chem', [(33.2, 0, 110, 29.16)]),
-        (43.79, 0, '', [(40.21, 3.58, 99.3, 26.54)], 38.74)),
+        (33.96, 5, 'chem', [(33.2, 3.04, 86.23, 3.04, 86.23, 0, 110, 0, 110, 29.16, 33.2, 29.16)]),
+        (38.74, 1, 'chem', [(38.08, 7.38, 86.32, 7.38, 86.32, 0, 110, 0, 110, 29.16, 38.08, 29.16)], 33.96),
+        (43.79, 1, 'chem', [(86.32, 0, 110, 16.45)], 38.74)),
     # Dejope. Lower dining spaces face the lake between two residential arms.
     173709889: (6.63, 1,
         (20.18, 4, 'dorm', [

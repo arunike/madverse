@@ -79,6 +79,14 @@
 @media(max-width:830px){
   body.playing .location{max-width:calc(100vw - 240px - var(--edge)*2)}
 }
+@media(min-width:666px) and (max-width:830px){
+  /* Wrap long names before the compass. Campus chat hides the compass. */
+  body:has(#tools [data-do=chat][hidden]) :where(#hud:not(.fishing)) .location{max-width:calc(50vw - 70px - var(--edge))}
+}
+@media(min-width:666px) and (max-width:900px) and (min-height:541px){
+  /* Leave room for the second line of a name. */
+  :where(#hud:not(.fishing)) #nav{top:calc(var(--top) + 62px)}
+}
 @media(max-width:650px){
   body.playing .location{max-width:calc(100vw - 143px - var(--edge)*2)}
   #friends{font-size:14px}

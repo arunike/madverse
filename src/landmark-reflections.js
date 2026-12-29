@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {hamelGlass} from './hamel-glass.js';
 import {bbox,closest} from './geo.js';
 
 // A two-dimensional index of nearby wall segments. Each texel stores a
@@ -84,9 +85,12 @@ vec3 facingWall(vec3 outdoor,vec3 ray,vec2 horizontal,float detail){
   return outdoor;
 }
 
+${hamelGlass}
 // Project the room behind a sheet of glass in real-world meters. Lighting,
 // ledges and sill shadows move with the eye across door jambs and mullions.
 vec3 behindGlass(vec3 n,vec3 V,vec3 base,float seed,vec2 aperture,float openingHeight){
+  if(n.z>.995&&vP.z>399.78&&vP.z<401.315&&vP.x>147.42&&vP.x<180.72&&vP.y>5.67&&vP.y<14.89)
+    return musicLobby(n,V);
   // The Red Gym fanlight looks into the semicircular entrance vestibule
   // with its warm globe lamps and plaster soffit.
   if(vP.x>118.61&&vP.x<123.72&&vP.z>103.235&&vP.z<104.246&&vP.y>4.977&&vP.y<7.37){

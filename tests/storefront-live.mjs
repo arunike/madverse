@@ -22,6 +22,21 @@ const images={
   west:[378,236,255,6],
   terrace:[40,30,180,12],
   mall:[205,244,95,6],
+  gelato:[565.9,235.65,0,1.7],
+  shoppe:[567.8,242.2,0,1.8],
+  cookies:[579.59,235.88,0,0.85],
+  gilman:[574,242.4,12,2.7],
+  see:[566.65,244.98,182,-0.6],
+  records:[494.73,234.1,0,0.7],
+  grocery:[500,241.8,182,0],
+  gifts:[772.12,242,0,0.08],
+  parthenon:[753.95,242,21,1],
+  raygun:[249.04,227.65,0,0],
+  raygun:[249.04,227.65,0,0],
+  rallyWest:[252.18,236.26,181,0],
+  rally:[262.77,234.81,180,1.4],
+  rallyEast:[269,237.6,181,0],
+  stateMall:[274,231.6,226,1.3],
   higher:[418,182,219,-19,44]
 };
 const out=process.env.OUT||'../scratch',tag=process.env.TAG||'state-';
@@ -40,7 +55,7 @@ try{
       const gl=g.renderer.getContext();
       if(g.rays?.enabled)await g.rays.ready();
       const maps=g.light.counterMaps;
-      await Promise.all([maps?.tavernMap.value.userData.loading,maps?.kitchenMap.value.userData.loading,maps?.galleyMap.value.userData.loading]);
+      await Promise.all(Object.values(maps||{}).map(uniform=>uniform.value?.userData?.loading));
       const data=new Uint8Array(4);
       gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,data);
       const start=performance.now();

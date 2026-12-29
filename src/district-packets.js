@@ -122,7 +122,12 @@ function block(packet,w,light,lod){
 export function standGroups(items,lod){
   if(lod||items.length<=2)return null;
   const chunks=new Grid(16);
-  for(const t of items)chunks.insert(t,t[0],t[1]);
+  // An aligned row of small trees can share a single bin within
+  // this stand. Geometry and culling bounds use the real positions.
+  for(const t of items){
+    const [x,z]=t.standAnchor??t;
+    chunks.insert(t,x,z)
+  }
   return chunks.cells.values()
 }
 export function groupStands(groups){

@@ -27,7 +27,7 @@ let now=100000,lastBody,lastSnapshot,legacy=false;
 const post=body=>roomRequest(new Request(endpoint,{method:'POST',headers:{origin},body:JSON.stringify(body)}),db,now);
 const clock=globalThis.performance,previous=globalThis.fetch;
 globalThis.performance={now:()=>now};
-globalThis.document={hidden:false};
+globalThis.document=Object.assign(new EventTarget(),{hidden:false});
 globalThis.removeEventListener=()=>{};
 globalThis.fetch=async(url,init)=>{
   assert.equal(url,endpoint);

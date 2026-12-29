@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {execFileSync} from 'node:child_process';
-import {serialize} from './rathskeller-bake.mjs';
+import {serialize,flags} from './rathskeller-bake.mjs';
 import {source} from './redgym-bake.mjs';
 import {roomModel} from '../src/redgym-room.js';
 import {roomPoint,inside,floor,upper,redGymFloor} from '../src/redgym-plan.js';
@@ -95,7 +95,7 @@ export function inspect({folder,samples=1200,step=.317,radius=.305}){
   writeFileSync(join(work,'pages.json'),JSON.stringify(labels));
   const code=source().split('  sunlight.assign(width*height')[0]+tracer;
   writeFileSync(join(work,'trace.cpp'),code);
-  execute(env.CXX||'c++',['-O3','-std=c++17','-fopenmp',
+  execute(env.CXX||'c++',[...flags('-O3 -std=c++17 -fopenmp'),
     ...(env.EMBREE_INCLUDE?['-I'+resolve(env.EMBREE_INCLUDE)]:[]),
     'trace.cpp',env.EMBREE_LIBRARY||'-lembree4','-o','trace']);
   execute(join(work,'trace'),[String(samples)])

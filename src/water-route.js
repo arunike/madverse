@@ -1,5 +1,5 @@
 import {dist,RAD} from './geo.js';
-import {paddleRadius,berthRadius} from './water-access.js';
+import {paddleRadius,berthRadius,boatWater} from './water-access.js';
 
 const gap=(a,b)=>dist(a.x,a.z,b.x,b.z);
 const directions=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
@@ -128,8 +128,8 @@ class Channel{
 
 export class WaterRoutes{
   constructor(world,Queue){
-    this.world=world;this.Queue=Queue;
     this.chart=world.waterways;
+    this.world=world=boatWater(world);this.Queue=Queue;
     this.stops=[];
     this.crossing=new Channel(world,48,cruise);
     this.channels=[new Channel(world,8,cruise),new Channel(world,2,cruise),
@@ -140,7 +140,7 @@ export class WaterRoutes{
     const basin=this.chart.basin(start.x);
     const stops=this.stops[basin]??=new WeakMap();
     if(stops.has(place))return stops.get(place);
-    const spot=this.chart.transfer(place.x,place.z,true,berthRadius,basin);
+    const spot=this.world.waterways.transfer(place.x,place.z,true,berthRadius,basin);
     if(!spot)return null;
     const {x,z}=spot;
     // Look inland at the chosen place, not out along the launch heading.

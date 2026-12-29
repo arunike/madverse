@@ -1,5 +1,5 @@
 import {source} from './college-bake.mjs';
-import {serialize} from './rathskeller-bake.mjs';
+import {serialize,flags} from './rathskeller-bake.mjs';
 import {collegeModel} from '../src/college-model.js';
 import {views} from '../src/college-sight.js';
 import {floor,pose,origin,angle,local} from '../src/college-plan.js';
@@ -115,7 +115,7 @@ function check(){
   writeFileSync(out+'/cull.cpp',src+body);
   const cmd=(c,args)=>execFileSync(c,args,{cwd:out,stdio:'inherit'});
   const include=env.EMBREE_INCLUDE;
-  cmd(env.CXX||'c++',['cull.cpp','-std=c++17','-fopenmp','-O3','-march=native',...(include?['-I'+resolve(include)]:[]),
+  cmd(env.CXX||'c++',['cull.cpp',...flags('-std=c++17 -fopenmp -O3 -march=native'),...(include?['-I'+resolve(include)]:[]),
      env.EMBREE_LIBRARY||'-lembree4','-o','cull']);
   cmd('./cull',[String(env.HCW_RAYS||1152)]);
 }

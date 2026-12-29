@@ -18,6 +18,9 @@ city = json.loads(gzip.decompress(Path('public/world/campus.gz').read_bytes()))
 seams = [(p[i], p[i+1]) for *_, p in city['roads'] for i in [0, len(p)-2] if p[i] == 768]
 extent = box(768, 0, 1024, 512)
 roads, areas, trees, props, crossings = [], [], [], [], []
+# W Johnson east of N Henry, between the city's curb lines. The lane rule
+# gives 13.1 m, which leaves too little sidewalk between trees and walls.
+measured = {62376814: 12.3}
 
 def point(p):
     return project(p['lon'], p['lat'])
@@ -70,7 +73,9 @@ for o in block['elements']:
     if t.get('tunnel') or t.get('indoor') == 'yes' or t.get('access') == 'no':
         continue
     if kind in ('secondary', 'tertiary'):
-        code, width = 1, 7
+        # The lane rule of compile.py.
+        lanes = int(t.get('lanes') or (2 if kind == 'tertiary' else 3))
+        code, width = 1, measured.get(o['id']) or round(max(7, lanes*3.13 + .55), 1)
     elif kind == 'residential':
         code, width = 2, 5 if t.get('oneway') == 'yes' else 7.5
     elif kind == 'service':

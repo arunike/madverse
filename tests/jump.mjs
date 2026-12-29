@@ -47,6 +47,17 @@ const x=-190,z=190;
   const p=stand(x,z-12);p.keys.add('KeyW');run(p,1.2);p.jump();run(p,1.6);
   assert(p.state.x>x+3.3,'clears a railing')
 }
+// A jump clears the rails by the lake, so only a bike reads that there is no
+// way through.
+{
+  for(let d=-2.5;d<=2.5;d+=.14)world.circle(x+3,z+24+d,.068,'wall',{height:1});
+  for(const mode of ['walk','bike']){
+    const p=stand(x,z+24,90,mode),said=[];p.notice=text=>said.push(text);
+    p.keys.add('KeyW');run(p,4);
+    assert(p.state.x<x+2.8,'the rail stops '+mode);
+    assert.deepEqual(said,mode==='bike'?['No way through here']:[],mode)
+  }
+}
 {
   world.circle(x+3,z+12,.6,'monument');
   const p=stand(x,z+12);p.keys.add('KeyW');

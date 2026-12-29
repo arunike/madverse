@@ -2,8 +2,9 @@ import {strict as assert} from 'node:assert';
 import {Triangle,Vector3} from 'three';
 import {roomModel} from '../src/redgym-room.js';
 import {joinShell} from '../src/redgym-seams.js';
+import {cutMats} from '../src/indoor-mat.js';
 import {M} from '../src/redgym-kit.js';
-import {floor,upper,half,stair,inside,roomPoint,spawn,exits,approach,redGymArea,redGymFloor} from '../src/redgym-plan.js';
+import {floor,upper,half,stair,lounge,inside,roomPoint,spawn,exits,approach,redGymArea,redGymFloor} from '../src/redgym-plan.js';
 import {cells} from '../src/redgym-print.js';
 
 const m=roomModel(),stage=m.stage;
@@ -59,7 +60,36 @@ function coverage({idx,xyz,finish,light,tex}){
   }
   return out
 }
+// A mat leaves the opening of its frame, and the baked light on it, as it was.
+const framed=m.pages.map(coverage);
+cutMats(m.pages,[2048,2048]);
 const before=m.pages.map(coverage);
+for(const [i,[area,,,x,y]] of before.entries())for(const [a,b] of [[area,framed[i][0]],[x,framed[i][3]],[y,framed[i][4]]])
+  assert(Math.abs(a-b)<1e-5*(1+Math.abs(b)),m.pages[i].label+' light moved under a mat');
+
+// Framed pictures keep roughly the shape they were drawn in, and the
+// lounge's room number hangs at the lounge only.
+const [A,B,D]=[new Vector3(),new Vector3(),new Vector3()],shown={};
+let plates=0;
+for(const {idx,xyz,tex,finish,label} of m.pages)for(let j=0;j<idx.length;j+=3){
+  const i=idx[j],k=2*i,material=finish[4*i+3];
+  if(![M.paper,M.art].includes(material)||idx[j+3]!==i||idx[j+5]!==i+3)continue;
+  const u=tex[k]*2048,v=tex[k+1]*2048;
+  const [name]=Object.entries(cells).find(([,[x,y,w,h]])=>u>=x&&u<=x+w&&v>=y&&v<=y+h);
+  A.fromArray(xyz,3*i);B.fromArray(xyz,3*i+3);D.fromArray(xyz,3*i+6);
+  if(name==='room'){
+    plates++;
+    assert(A.z>lounge.far&&A.z<lounge.near,'Room 249 is signed outside the lounge')
+  }
+  if(material!==M.art)continue;
+  if(label==='MSC')shown[name]=(shown[name]||0)+1;
+  const drawn=Math.abs((tex[k+2]-tex[k])/(tex[k+5]-tex[k+3]));
+  const pull=A.distanceTo(B)/B.distanceTo(D)/drawn;
+  assert(Math.max(pull,1/pull)<1.5,label+' distorts '+name+' by '+pull.toFixed(2))
+}
+assert.equal(plates,1);
+// Two moons: one in the row above the bench, one on the banner.
+assert.deepEqual([shown.current,shown.spring,shown.lake],[2,1,1]);
 joinShell(m.pages);
 let refined=0;
 for(const [i,p] of m.pages.entries()){

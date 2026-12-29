@@ -7,10 +7,12 @@ import {Roadside} from '../src/roadside.js';
 import {buildGround} from '../src/ground.js';
 import {lanes} from '../src/road-controls.js';
 import {oneWay} from '../src/oneway.js';
+import {overpasses,upperLevel} from '../src/overpasses.js';
 import {Campus,closest,dist,RAD,inPolygon} from '../src/geo.js';
 import {Street} from '../src/street.js';
 import {Player} from '../src/player.js';
 import {PLACES} from '../src/places.js';
+import {atStop,back,eastFrame,front,span,westFrame} from '../src/street-station.js';
 
 const data=n=>gunzipSync(readFileSync(new URL('../public/world/'+n+'.gz',import.meta.url)));
 const raw=data('height');
@@ -51,10 +53,12 @@ function inspect(x,z,q){
       if(h<.085)continue;
       high++;
       let nearest=Infinity,cross=Infinity;
-      for(const [k,width,mat,,line] of world.street.get(a,b)){
+      for(const [k,width,mat,name,line] of world.street.get(a,b)){
         if(width>24||mat===4)continue;
-        const gap=closest(line,a,b).dist-width*.5;
-        if(k===1||k===2)nearest=Math.min(nearest,gap);
+        // The State Street cross section is 24 ft curb to curb east of Lake.
+        const state=name==='State Street'&&mat===1&&a>213;
+        const gap=closest(line,a,b).dist-(state?3.66:width*.5);
+        if(k===1||k===2||state)nearest=Math.min(nearest,gap);
         if(k===3||k===5)cross=Math.min(cross,gap);
       }
       if(a>-68&&a< -59.75&&b>218.8&&b<233.3&&nearest>2.7){
@@ -78,7 +82,8 @@ function inspect(x,z,q){
   assert(street.active.size<=43);
 }
 const corners=[[-49,125],[-51,226],[96,129],[-51,412],[-67,544],[-483,102],
-  [-732,405],[-1133,741],[-1029,64],[-859,37],[-1530,57]];
+  [-732,405],[-1133,741],[-1029,64],[-859,37],[-1530,57],
+  [214,232],[344,235],[543,240],[677,242],[820,246],[973,248]];
 for(let q=0;q<3;q++){
   for(const [a,b] of corners)inspect(a,b,q);
   for(const {x,z} of PLACES)inspect(x,z,q);
@@ -109,6 +114,24 @@ function ink(x0,x1,z0,z1,audit=true){
   }
   return {yellow,white,red,green,dashes,stops};
 }
+// Look down onto the actual curb meshes at Gilman, then along the shops.
+inspect(554.5,239.8,2);
+const ray=new T.Raycaster();
+function streetHeight(x,z){
+  const y=world.altitude(x,z);
+  ray.set(new T.Vector3(x,y+1,z),new T.Vector3(0,-1,0));
+  const hit=ray.intersectObjects(street.group.children,false)[0];
+  return hit?hit.point.y-y:0
+}
+for(const [x,z] of [[538.04,238.76],[548.08,236.86],[547.22,242.865],[554.5,236.3],[554.5,243.5]])
+  assert(streetHeight(x,z)<.04,'raised curb across State Street at '+[x,z]);
+assert.equal(streetHeight(554.5,240),0,'keep the concrete visible between the crossing lines');
+for(const x of [553.34,555.66])
+  assert(streetHeight(x,240)>.01,'missing State Street crossing line');
+for(const side of [-1,1])
+  assert(streetHeight(572,240.17+side*3.78)>.09,'missing curb alongside State Street');
+inspect(-40,228,2);
+assert(streetHeight(-39.84,229.54)<.04,'curb on the Library Mall footpath');
 const university=ink(-86,-65,405,418);
 assert(university.white>90&&university.green>20&&university.red>55&&!university.yellow);
 const johnson=ink(-118,-86,538,552);
@@ -140,6 +163,26 @@ for(const [kind,,,,p] of world.roads){
       assert.notEqual(world.collide(x,z,.35),'railing','blocked sidewalk at '+[x,z]);
     }
   }
+}
+// Curbs run out before a bridge deck instead of lying on it. Look along every edge.
+for(const {x,z,l,style} of overpasses){
+  if(style!=='divided'&&style!=='street')continue;
+  do street.update(x,z,2);while(street.jobs.length);
+  const lying=[];
+  let near=0;
+  for(const {geometry:{index:{array:order},attributes:{position:p}}} of street.group.children)
+    for(let k=0;k<order.length;k++){
+      const [a,b]=[order[k],order[k%3===2?k-2:k+1]].map(i=>[p.getX(i),p.getY(i),p.getZ(i)]);
+      if(dist(a[0],a[2],x,z)>l+2)continue;
+      for(let t=0;t<1;t+=.125){
+        const [u,y,v]=a.map((c,i)=>c+(b[i]-c)*t),deck=upperLevel(u,v);
+        if(deck===null||Math.abs(y-deck)>.5)continue;
+        near++;
+        if(y>deck+.005)lying.push([u,v]);
+      }
+    }
+  assert(near>100);
+  assert.equal(lying.length,0,'curb on the bridge at '+lying[0]);
 }
 const bars=[...street.bars.cells.values()].flat();
 const byControl=(x,z,r)=>bars.filter(p=>Math.hypot(p.x-x,p.z-z)<=r);
@@ -253,6 +296,13 @@ assert.deepEqual(problems,[]);
 assert(high>5000);
 
 const furniture=new Street(scene,world,{solid:new T.ShaderMaterial(),u:{}});
+// A bench with a direction on the map faces that way. Its seat is on local +z.
+const benches=world.props.filter(([kind,,,direction])=>kind==='bench'&&direction>=0);
+const facing=benches.flatMap(([kind,x,z,direction])=>[...furniture.tiles.near(x,z,1)]
+  .filter(o=>o.kind===kind&&dist(o.x,o.z,x,z)<1)
+  .map(o=>({at:[x,z],off:Math.sin(o.a)*Math.sin(direction*RAD)+Math.cos(o.a)*Math.cos(direction*RAD)+1})));
+assert.equal(facing.length,11); // There is no room for the twelfth.
+assert.deepEqual(facing.filter(b=>b.off>.001).map(b=>b.at),[],'benches face another way than the map says');
 const state={mode:'walk'},player=new Player(world,state,{step(){}},()=>{});
 // Walk directly and diagonally into the Sellery portico. A misplaced bed
 // could cover the doors without triggering a solid collision.
@@ -282,3 +332,20 @@ for(const {x,z,a} of posts){
 assert(!world.onLawn(37.5,636.6));
 for(const [x,z] of [[19.9,622.5],[19.4,650.5]])for(let i=0;i<35;i+=.4)
   assert(!world.collide(x+i,z+.02*i,.34),'blocked Sellery walk');
+// The shadows on the floor of a bus shelter lie under its posts. Nothing stands in the middle.
+// The front posts are in the gutter. Its concrete must not hide their shadow.
+for(const frame of [westFrame,eastFrame]){
+  const {contact,tiles}=furniture;
+  contact.update(new Map([[0,{lod:0,items:tiles.get(frame.x,frame.z)}]]));
+  contact.mesh.geometry.setAttribute('uv',contact.mesh.geometry.attributes.spot);
+  do street.update(frame.x,frame.z,2);while(street.jobs.length);
+  const dark=(u,v,r)=>{
+    const [x,z]=atStop(frame,u,v),y=world.floor(x,z)+1;
+    ray.set(new T.Vector3(x,y,z),new T.Vector3(0,-1,0));
+    const curb=ray.intersectObjects(street.group.children,false)[0]?.distance??2;
+    return ray.intersectObject(contact.mesh,false).filter(({uv,distance})=>uv.length()<r&&distance<curb).length
+  };
+  assert.equal(dark(0,0,.8),0,'shadow without a post in the shelter at '+[frame.x,frame.z]);
+  for(const u of [-span,span])for(const v of [back,front])
+    assert.equal(dark(u,v+.15,.8),1,'no shadow at the foot of a post in the shelter at '+[frame.x,frame.z]);
+}

@@ -262,7 +262,7 @@ export function windowView(parent,world,light,uniforms,compact){
     name:'Terrace through windows',uniforms:u,side:T.DoubleSide,toneMapped:false,
     vertexShader:groundVertex,fragmentShader:groundFragment,defines:u.garden?.value?{INN_GARDEN:1}:{}
   });
-  const {green,sets,trees}=promenade(group,world,solids,compact);
+  const {green,sets,trees,syncPiers}=promenade(group,world,solids,compact);
   const field=lakeSky(group,world,u);
   const shadows=casts(trees,sets,compact,world?.areas);
   u.shadowSheet.value=shadows;
@@ -277,5 +277,5 @@ export function windowView(parent,world,light,uniforms,compact){
     group.add(mesh)
   }
   parent.add(group);
-  return [field,shadows]
+  return {maps:[field,shadows],syncPiers}
 }

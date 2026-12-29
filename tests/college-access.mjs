@@ -11,6 +11,9 @@ import {Player} from '../src/player.js';
 import {indoorMeeting,validateInterior,clearWalk,approach,entrance,stepOut,gap} from '../src/indoor-sites.js';
 import {freeChairs,occupiedChair,selectChair,sitDown,standUp} from '../src/indoor-chair.js';
 import {collegeModel} from '../src/college-model.js';
+import {mat} from '../src/college-frame.js';
+import {printSize} from '../src/college-prints.js';
+import {cutMats} from '../src/indoor-mat.js';
 import {pose,local,exits,spawn,counters,floor,angle,bounds,staff,areaAt,approach as outside} from '../src/college-plan.js';
 
 export const tables=[
@@ -244,6 +247,25 @@ function lighting({size,pages,charts}){
   assert.equal(samples,2887943,'Rebake the light sheets after a geometry change')
 }
 
+// Posters keep roughly the shape they were drawn in.
+function posters({pages}){
+  const side=(b,i,k)=>Math.hypot(...[0,1,2].map(n=>b.xyz[3*(i+k)+n]-b.xyz[3*(i+k+1)+n]));
+  const mats=pages.reduce((n,p)=>n+(p.mats?.length||0),0);
+  cutMats(pages,printSize);
+  let count=0;
+  for(const b of pages)for(let j=0;j<b.idx.length;j+=3){
+    const i=b.idx[j];
+    if(b.finish[4*i+3]!==mat.ink||b.idx[j+3]!==i||b.idx[j+5]!==i+3)continue;
+    const w=side(b,i,0),h=side(b,i,1);
+    if(Math.min(w,h)<.4||Math.max(w,h)<.7)continue;
+    const drawn=(b.tex[2*i+2]-b.tex[2*i])*printSize[0]/((b.tex[2*i+3]-b.tex[2*i+5])*printSize[1]);
+    const pull=w/h/drawn;
+    count++;
+    assert(Math.max(pull,1/pull)<1.5,b.label+' squeezes a poster by '+pull.toFixed(2))
+  }
+  assert.equal(mats,3);assert(count>30)
+}
+
 function vet(){
   const model=collegeModel(true);
   lighting(model);
@@ -261,6 +283,7 @@ function vet(){
   }
   paths(room,campus());
   checkSolids(model);
+  posters(model);
   guests(model);
   console.log('Entrance, all seats, seven pairs, staff and exits clear')
 }

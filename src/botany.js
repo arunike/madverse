@@ -186,8 +186,10 @@ function spurGrowth(limb,wood,foliage,R,angle,tone,species,seed,heavy,coarse=fal
 export function hardwood(t,ground,lod,trunk,crown,traits,tips,world,layered=false){
   const frame=trunkFrame(t,ground,traits,world);
   const {rng,H,s,species,Y,h,W,clipped,taper,groundPt,fork,head,foot,belly,column,
-    bark,skin,path,trail,nx,nz,form}=frame;
-  const tint=random(s+5149),small=random(s+9866),near=lod===0;
+    bark,skin,path,trail,walk,nx,nz,form}=frame;
+  // Trained saplings have short forks. Use the middle tier's
+  // tapered stems, with a live lower shoot at walking distance.
+  const tint=random(s+5149),small=random(s+9866),near=lod===0&&!t.crownScale;
   // The size of the leaf-bearing tips levels off sooner than the spread
   // of a mature tree. Keep buds fairly close together at the ends of
   // longer, exposed boughs so each fork still reads as a single flush.
@@ -251,14 +253,15 @@ export function hardwood(t,ground,lod,trunk,crown,traits,tips,world,layered=fals
         spurGrowth(limb,trunk,crown,R,a,primary,species,s+i*491+21861,!!trail);
     }else{
       const root=attach<.5?lerp(fork,column,attach*2):lerp(column,head,attach*2-1);
-      branch(trunk,root,elbow,R*1.19,R*.792,4);
-      branch(trunk,elbow,meet,R*.826,.024,3);
+      branch(trunk,root,elbow,R*1.19,R*.792,t.crownScale?3:4);
+      if(t.crownScale)stem(trunk,elbow,meet,R*.826,.024);
+      else branch(trunk,elbow,meet,R*.826,.024,3);
       if(h>9.6&&i<(trail?4:2)&&W>2.78)
         spurGrowth([root,elbow],trunk,crown,R,a,primary,species,s+i*491+21861,!!trail,true)
     }
     const flush=.107*Math.sin(s+a)+.137*sunward;
     for(let j=0;j<count;j++){
-      const {b,part,tip}=terminal(frame,arm,j);
+      const {b,part,tip,height}=terminal(frame,arm,j);
       const from=near?onWood(limb,2.+part*2.,2):lerp(elbow,meet,part);
       const knuckle=shifted(lerp(from,tip,.481),b+1.42,(rng()-.54)*W*.176,(rng()-.5)*h*.123);
       const spur=[from,knuckle,tip];
@@ -277,9 +280,13 @@ export function hardwood(t,ground,lod,trunk,crown,traits,tips,world,layered=fals
       const lateral=onWood(spur,1.89,2);
       for(let k=0;k<3;k++){
         const d=b+k*2.399+.41*rng();
-        const p=shifted(tip,d,(k===0?.031:(.157+rng()*.202)*reach)*W,(rng()-.53)*h*.174);
-        p[1]=clamp(p[1],Y+Math.min(3.,h*.451),Y+.918*h);
+        const p=shifted(tip,d,(k===0?.031:(.157+rng()*.202)*reach)*W,0);
+        p[1]=clamp(height+(rng()-.53)*h*.174,Y+Math.min(3.,h*.451),Y+.918*h);
         if(trail)lift(trail,p,nx,nz);
+        // A lifted bud still carries the same flush. Changing the number
+        // of random draws here would reshuffle the rest of the tree.
+        const growth=p[1];
+        if(walk!==null)p[1]=Math.max(p[1],walk+2.59+.09*Math.sin(d));
         const normal=unit([p[0]-head[0],(p[1]-Y-.643*h)*1.52,p[2]-head[2]]);
         const open=Math.min(1,(Math.abs(p[0]-head[0])+Math.abs(p[2]-head[2]))/(1.18*W));
         const exposure=1.-form*.186*(1.-open)*(1.-.72*f);
@@ -307,19 +314,20 @@ export function hardwood(t,ground,lod,trunk,crown,traits,tips,world,layered=fals
         // bare wood. It leans out towards the tip, covering only the
         // supporting chord, with the leader's angle left intact.
         const bridging=near?0:clamp((Math.abs(p[0]-tip[0])+Math.abs(p[1]-tip[1])+Math.abs(p[2]-tip[2])-.67)*.719);
-        const full=clipped?3:4,sprays=near?full:2;
+        const full=clipped?3:4,sprays=near?full:t.crownScale?1:2;
         const ext=Math.min(W,5.41+1.316*maturity);
         const ageColor=age+form*(flush+.13*normal[1]);
         const vigor=1+form*(.024+.063*sunward+.024*normal[1])+.091*maturity;
         let firstRoll=0;
-        const extra=p[1]-Y>=Math.min(h*.893,14.2)?0:p[1]-Y<h*.647?2:1;
+        const extra=growth-Y>=Math.min(h*.893,14.2)?0:growth-Y<h*.647?2:1;
         for(let u=0;u<sprays;u++){
           const at=u===0?1:u===1?.598+.235*season()-.368*bridging:u===2?.38+.232*season():.123+.21*season();
           const contact=u===0?p:!near?lerp(tip,p,at):at<.5?lerp(base,joint,at*2):lerp(joint,p,at*2-1);
           const ang=d+u*2.3996+small()*.718;
           // At medium range let the inner spray fill in for the sheltered
           // flush. The exposed leader keeps the same shape in silhouette.
-          const scale=vigor*(near?1:u===0?1.041:innerScale);
+          const spread=u===0?1.041:innerScale;
+          const scale=vigor*(near?1:spread);
           const w=Math.min(2.497+.263*maturity,scale*Math.min(1.89+.213*maturity,.37+ext*(.151+small()*.132)));
           const vertical=.412+(small()-.61)*1.87+normal[1]*.395;
           const length=w*(u===0?1.04+.216*season():.828+.295*season());
@@ -331,6 +339,9 @@ export function hardwood(t,ground,lod,trunk,crown,traits,tips,world,layered=fals
           const follow=u===0?.859:u===1?.313+.971*bridging:.19+6.47*sweep;
           const axis=unit(plus(out,tipDir,follow)).map(v=>v*length);
           if(trail)deflect(axis,trail.y+2.962+.369*w-contact[1],length);
+          // Allow for the roll of the wider, middle-distance spray.
+          // Use the same angle for the close shoot and its live leaves.
+          if(walk!==null)deflect(axis,.45*w+(walk+2.29-contact[1])/(near?spread:1),length);
           const col=primary.map((v,index)=>v*shadeScale*(index===1?.903+small()*.217:.918+small()*.139));
           // Ripeness is correlated among neighbours on a single spur.
           // A sheltered underside often stays green into the first frost.
@@ -351,13 +362,14 @@ export function hardwood(t,ground,lod,trunk,crown,traits,tips,world,layered=fals
           }
           const broad=unit(plus(normal,unit(axis),.331));
           let span=w*(.786+small()*.381);
+          if(walk!==null)span=Math.min(span,1.85*(contact[1]-walk-2.1));
           if(trail&&contact[1]-trail.y<4.26){
             const side=(contact[0]-trail.x)*nx+(contact[2]-trail.z)*nz;
             if(Math.abs(side)<3.73)span=Math.min(span,Math.max(.723,1.857*(contact[1]-trail.y-2.731)))
           }
           const fold=.096+small()*.129;
           // Old sheltered spurs drop the inner cluster first.
-          if(u===3&&age>.783&&p[1]<Y+.792*h)continue;
+          if(u===3&&age>.783&&growth<Y+.792*h)continue;
           // Recover individual leaves on the closest sprays. One index
           // references the stored fold, root and span of the two quads.
           // Only enrolled sprays carry the 1/4 marker.
@@ -366,12 +378,12 @@ export function hardwood(t,ground,lod,trunk,crown,traits,tips,world,layered=fals
           shoot(crown,contact,axis,span,theta,col,paired?tile+.25:tile,broad,fold);
           // Real branches spread and bend downwards through the lower
           // hemisphere. Each terminus hosts an additional leaf-bearing twig.
-          if(near&&u<extra&&age<.591){
+          if(lod===0&&u<extra&&age<.591){
             const angle=ang+1.12+small()*.72;
             const length=clamp(w*(.917+.354*small()),.85,1.727);
             const vertical=Math.max(-.59,(small()-.671)*1.22+.39*normal[1]);
             const tipAxis=unit([Math.cos(angle)+normal[0],vertical,Math.sin(angle)+normal[2]]).map(c=>c*length);
-            const clearance=trail?trail.y+3.21:Y+2.09;
+            const clearance=trail?trail.y+3.21:walk!==null?walk+2.3+.4*length:Y+2.09;
             if(contact[1]+tipAxis[1]<clearance)tipAxis[1]=clearance-contact[1];
             const width=length*(.841+.226*small());
             addTip(tips,contact,tipAxis,width,theta+.732,shade(col,1.061),which)

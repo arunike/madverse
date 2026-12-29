@@ -1,4 +1,20 @@
+import {loftsId,loftsGround} from './art-lofts-site.js';
+import {gradeLandings} from './academic-landings.js';
+import {weeksId,weeksGround} from './weeks-site.js';
+import {academicWalks} from './academic-walks.js';
+import {vetNorth,hospitalCourt} from './veterinary-site.js';
+import {educationId,educationGround} from './education-site.js';
+import {chemistryId,chemistryCourt} from './chemistry-site.js';
+import {breeseWalk} from './breese-site.js';
 import {labEdge,underLab} from './district-arcade.js';
+import {childrensId,childrensApproach} from './childrens-site.js';
+import {middletonId,middletonGround} from './district-middleton-site.js';
+import {delucaGround} from './deluca-site.js';
+import {unionCourt} from './union-plaza.js';
+import {wendtId,wendtGround} from './wendt-site.js';
+import {watersGround} from './district-waters-site.js';
+import {heightsGround} from './district-heights-site.js';
+import {nielsenGround} from './district-nielsen-site.js';
 
 // New construction postdating the 2017 terrain. Retain compact public
 // outlines at grade and use separate outlines for the cantilevers.
@@ -85,6 +101,22 @@ export function gradeDistrict(w){
     const i=(z-oz)*w.cols*.5+(x-ox)*.5;
     w.elevation[i]=Math.round(w.elevation[i]*(1-t)+100*h*t)
   };
+  // The 2017 raster captures the former raked seats at the southwest
+  // corner of Camp Randall. Coarser ground cells can cut through the
+  // loading lane wall. Drop only interior samples under the 2022 club.
+  // https://www.camprandallstadium.com/
+  const stadium=ox<=-1080&&ez>=894&&w.buildings.find(b=>b[0]===-21128419);
+  if(stadium){
+    breeseWalk(stadium,apron);
+    for(let x=-1080;x<=-1066;x+=2){
+      const end=x<=-1078?888:x<=-1074?890:892;
+      for(let z=880;z<=end;z+=2)grade(x,z,7.4)
+    }
+  }
+  if(ox<=-2758&&oz<=6&&ex>=-2742&&ez>=68&&w.buildings.some(b=>b[0]===childrensId&&b[6][0].length===38))
+    childrensApproach(w,apron,grade);
+  academicWalks(w,apron);
+  gradeLandings(w,grade);
   if(ox< -1281&&oz< -164)houseWalks(w,apron);
   if(w.buildings.some(b=>b[0]===39015616)){
     apron([-755.63,274.73,-749.74,274.77,-749.83,278.55,-755.76,278.49]);
@@ -112,6 +144,22 @@ export function gradeDistrict(w){
     // edge of the drive, where the old lawn strip crossed the doors.
     apron([-159.853,-3.481,-155.173,-3.271,-155.399,.406,-159.818,.299])
   }
+  if(ox<=-1740&&oz<=60){
+    const vet=w.buildings.find(b=>b[0]===vetNorth);
+    if(vet?.[6][0].length===50)hospitalCourt(w,vet,apron,grade)
+  }
+  const lofts=ex>=352&&ez>=886&&w.buildings.find(b=>b[0]===loftsId);
+  if(lofts?.[6][0].length===26)loftsGround(w,lofts,apron,grade);
+  const education=w.buildings.find(b=>b[0]===educationId);
+  if(education?.[6][0].length===44)educationGround(w,education,apron);
+  if(ox<=-690&&oz<=232){
+    const office=w.buildings.find(b=>b[0]===middletonId);
+    if(office?.[6][0].length===8)middletonGround(w,office,apron,grade)
+  }
+  const weeks=ez>=726&&w.buildings.find(b=>b[0]===weeksId);
+  if(weeks?.[6][0].length===22&&weeks[6][1]?.length===14)weeksGround(w,weeks,apron,grade);
+  const chemistry=w.buildings.find(b=>b[0]===chemistryId);
+  if(chemistry?.[6][0].length===176)chemistryCourt(w,chemistry,apron,grade);
   const lab=w.buildings.find(b=>b[0]===37749302);
   if(lab){
     // Keep the outer concrete slab edge solid for both lake and land
@@ -127,13 +175,10 @@ export function gradeDistrict(w){
     apron([...underLab(30.8,4.66),...underLab(36.24,4.66),
       ...underLab(35.785,20),...underLab(30.8,20)]);
   }
-  if(ox<=-666&&oz<=-48){
-    // Waters Hall. The gridded survey cuts off the two sides of the
-    // central Observatory Drive landing, dropping the outside doors
-    // almost a metre below the stair hall. Retain the lower side paths.
-    apron([-574.7,30,-561.1,30.88,-560.9,37.86,-574.81,37.16]);
-    for(let x=-572;x<=-564;x+=2)for(let z=30;z<=36;z+=2)grade(x,z,26.735);
-  }
+  delucaGround(w,apron,grade);
+  if(ox<=-666&&oz<=-48)watersGround(w,apron,grade);
+  if(ox<=-3006&&oz<=-1292)heightsGround(w,apron);
+  if(ox<=-2528&&oz<=-340&&ex>=-2404&&ez>=-220)nielsenGround(w,apron,grade);
   if(ox<=-1740&&oz<=-154){
     // Observatory Drive. Restore continuous paths to both sides of the
     // Bakke entrance court, where the old Natatorium lawn had remained.
@@ -168,6 +213,12 @@ export function gradeDistrict(w){
       if(t[0]===-181&&t[1]===566){t[1]=554.17;t[2]=4.55}
     }
   }
+
+  const wendt=w.buildings.find(b=>b[0]===wendtId);
+  if(wendt?.[6][0].length===16)wendtGround(w,wendt,apron,grade);
+
+  const south=w.buildings.find(b=>b[0]===153660065);
+  if(south?.[6][0].length===50)unionCourt(w,south,apron,grade);
 
   if(west){
     west[6]=[morgridgeBase];west[4]=31.97;west[5]=7;

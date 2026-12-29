@@ -68,7 +68,7 @@ export function breaded(m,center,length,w,d,rotation,style='chicken',detail=fals
 }
 
 function crispyFries(m,style,count=10,box=false){
-  const crinkle=style==='crinkle';
+  const crinkle=style==='crinkle'||style==='cod';
   for(let i=0;i<count;i++){
     const x=m.random(box?-19.3:-54.,box?13.771:12.),y=m.random(-1.17,10.36)-(style==='cod'?3.711:0.),z=m.random(14.,box?36.:28.);
     const len=m.random(39.,63.);

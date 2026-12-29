@@ -2,7 +2,8 @@
 // branches as the close mesh, including the lean over the Temin Path.
 import {trailGrowth} from './woodbine.js';
 import {through} from './arbor.js';
-import {random,clamp,TAU} from './geo.js';
+import {random,clamp,closest,TAU} from './geo.js';
+import {onStateMall} from './state-street.js';
 
 const lerp=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,p[2]+(q[2]-p[2])*t];
 const shifted=(p,a,r,h)=>[p[0]+Math.sin(a)*r,p[1]+h,p[2]+Math.cos(a)*r];
@@ -14,6 +15,28 @@ export const boughs=7;
 export function lift(trail,p,nx,nz){
   const r=Math.abs((p[0]-trail.x)*nx+(p[2]-trail.z)*nz);
   p[1]=Math.max(p[1],trail.y+3.708-.9*Math.max(0,r-2.27))
+}
+
+// Along named streets, a young tree may sit downhill of the sidewalk.
+// On State, the broad paving extends beyond the mapped paths and some
+// taller trees reach across it. See tests/street-canopy.md for estimates.
+function sidewalkGrade(t,ground,world){
+  const [x,z,h]=t;
+  if(!world.street||h<4||h>11)return null;
+  const mall=onStateMall(x,z);
+  // The larger of two surveyed North Allen trees also overhangs a
+  // walk. The 2024 survey shows open space below it.
+  if(!mall&&h>6&&!t.raisedCrown)return null;
+  let street=mall,grade=mall?ground:null;
+  for(const [kind,width,,name,line] of world.street.near(x,z,4)){
+    if(kind===0&&width>=1.25){
+      const q=closest(line,x,z);
+      if(q.dist<=width*.5+1.8)
+        grade=Math.max(grade??ground,world.altitude(q.x,q.z))
+    }else if(!street&&kind>=1&&kind<=3&&name)
+      street=closest(line,x,z).dist<=width*.5+6
+  }
+  return street?grade:null
 }
 
 export function trunkFrame(t,ground,traits,world){
@@ -31,13 +54,22 @@ export function trunkFrame(t,ground,traits,world){
   const bark=0xd3cbc2,skin=H<5.32?11:species===2||s%5===2?11.2:11.1;
   const path=[[x,Y-.49,z],groundPt,lerp(groundPt,foot,.39),foot,belly,fork,column,head];
   const trail=trailGrowth(t,path,world,s);
+  const walk=trail||clipped?null:sidewalkGrade(t,ground,world);
   const nx=trail?-Math.sin(trail.angle):0,nz=trail?Math.cos(trail.angle):0;
   const highCrown=clamp(7/h)*.138;
   const site=random(s+11943),gap=site()*TAU;
   const form=clipped?0:clamp((h-5.)/7)*(.69+.471*site());
   const habit=traits.type,spread=habit===0,spire=habit===1;
   return {rng,x,z,H,s,species,sway,Y,h,W,clipped,taper,groundPt,fork,head,foot,belly,column,
-    bark,skin,path,trail,nx,nz,highCrown,gap,form,spread,spire}
+    bark,skin,path,trail,walk,nx,nz,highCrown,gap,form,spread,spire}
+}
+
+// The west wall of Middleton Building is 5.8 m from this trunk.
+// Shorten the growth beyond 1.25 m toward the wall, leaving room for
+// the lateral twigs, folded sprays and wind. Keep the other arms intact.
+const middletonLimit=-693.75;
+function shortenBough(p){
+  if(p[0]>middletonLimit)p[0]-=.85*(p[0]-middletonLimit)
 }
 
 export function scaffold(frame,i){
@@ -56,9 +88,11 @@ export function scaffold(frame,i){
   const attach=clamp(f**.82*.95);
   const anchor=through(path,5.+2.*attach);
   const meet=shifted(head,a,outward*W+.012,-(head[1]-Y)+crownH);
+  const prune=frame.x===-695&&frame.z===251&&frame.H===16&&meet[0]>middletonLimit;
+  if(prune)shortenBough(meet);
   const elbow=shifted(lerp(anchor,meet,.46),a+(rng()-.5)*2.26,W*(rng()-.39)*.37,h*(rng()-.324)*.08);
   const R=taper*(.445+.17*rng())*(1.-.53*f);
-  return {f,a,sunward,attach,anchor,meet,elbow,R,count:4+i%2}
+  return {f,a,sunward,attach,anchor,meet,elbow,R,count:4+i%2,prune}
 }
 
 export function terminal(frame,arm,j,out={tip:[0,0,0]}){
@@ -70,6 +104,11 @@ export function terminal(frame,arm,j,out={tip:[0,0,0]}){
   tip[0]=elbow[0]+(meet[0]-elbow[0])*t+Math.sin(b)*off;
   tip[1]=Math.max(Y+Math.min(3.42,h*.48),elbow[1]+(meet[1]-elbow[1])*t+h*(rng()-.416)*.29);
   tip[2]=elbow[2]+(meet[2]-elbow[2])*t+Math.cos(b)*off;
+  if(arm.prune)shortenBough(tip);
   if(trail)lift(trail,tip,nx,nz);
+  // Retain the original height for the seed's branching decisions.
+  // Stagger the lowest forks so the crown keeps an irregular profile.
+  out.height=tip[1];
+  if(frame.walk!==null)tip[1]=Math.max(tip[1],frame.walk+2.66+.09*Math.sin(b));
   return out
 }

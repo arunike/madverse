@@ -6,6 +6,7 @@ import {bend} from './sailing-rules.js';
 // here only and leave the chart, waypoints and moored fleet untouched.
 const passing=new WeakMap();
 export function makeRoom(lake,state,time,camera){
+  const kayak=state.mode==='kayak';
   let changed=false;
   for(const vessel of lake.fleet){
     const {boat,open,L,speed}=vessel;
@@ -18,7 +19,10 @@ export function makeRoom(lake,state,time,camera){
     }
     const a=boat.rotation.y,ax=Math.cos(a),az=-Math.sin(a);
     const dt=r?time-r.t:0;
-    const start=!r||dt<0||dt>.76||Math.hypot(dx-r.x,dz-r.z)>dt*9+.37;
+    // A kayak can still be paddled while photo mode holds the clock. Leave
+    // the sloops where they are until time moves on.
+    const held=kayak&&r&&!dt;
+    const start=!held&&(!r||dt<0||dt>.76||Math.hypot(dx-r.x,dz-r.z)>dt*9+.37);
     if(start){
       const yaw=state.yaw*RAD,s=state.speed||0;
       r={vx:ax*speed-Math.sin(yaw)*s,vz:az*speed+Math.cos(yaw)*s,
@@ -55,10 +59,11 @@ export function makeRoom(lake,state,time,camera){
 
     // A sudden reversal right alongside may defeat prediction. Resolve
     // the remaining clearance against the full swept waterline capsule.
+    // Not for a kayak: held against her side, it would push her for ever.
     const angle=a+r.heading,c=Math.cos(angle),s=-Math.sin(angle);
     const X=dx+r.u,Z=dz+r.v,y=clamp(c*X+s*Z,-length,length);
     const hx=X-y*c,hz=Z-y*s,h=Math.hypot(hx,hz);
-    if(h<beam){
+    if(h<beam&&!kayak){
       if(h<.0001){r.u-=s*beam*side;r.v+=c*beam*side}
       else{r.u+=hx*(beam/h-1);r.v+=hz*(beam/h-1)}
     }

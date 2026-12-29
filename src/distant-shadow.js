@@ -1,8 +1,12 @@
 import * as T from 'three';
+import {loftsId} from './art-lofts-site.js';
+import {loftsShadow} from './art-lofts-roof.js';
+import {hamelShadow} from './hamel-roof.js';
 import {roofVolumes} from './library-roof.js';
 import {followSun} from './light-grid.js';
 import {Batch} from './mesh.js';
 import {angle,origin,floor} from './redgym-plan.js';
+import {nielsenId,nielsenShadow} from './district-nielsen-site.js';
 
 function volume(m,rings,base,top,parapet=top){
   m.flat(rings,top,0xffffff);
@@ -139,7 +143,10 @@ export class DistantShadow{
     for(const b of w.buildingsGrid.near(x,z,radius)){
       if(Math.hypot(b.x-x,b.z-z)>radius+b.r)continue;
       if(b[0]===-17672451)bascom(blocks,b,w);
+      else if(b[0]===nielsenId&&b[6][0].length===32)nielsenShadow(blocks,b,volume);
       else if(b[0]===37804098)redGym(blocks);
+      else if(b[0]===loftsId&&b[6][0].length===26)loftsShadow(blocks,b);
+      else if(b[0]===484383229&&b[6][0].length===52)hamelShadow(blocks);
       else roofVolumes(b,(rings,lo,hi)=>volume(blocks,rings,lo,hi))
     }
     const az=Math.atan2(-sun.x,sun.z);

@@ -67,10 +67,10 @@ export class IndoorMap{
         c.strokeStyle='#fffaeb';c.lineWidth=width*.042;c.stroke();
         c.strokeStyle='#893816';c.lineWidth=width*.021;c.stroke();c.restore()
       }
-      c.fillStyle='#392f23';c.fillRect(.41*width,.82*width,.18*width,.126*width);
+      c.fillStyle='#392f23';c.fillRect(.41*width,.76*width,.18*width,.126*width);
       c.fillStyle='white';c.textAlign='center';c.textBaseline='middle';
       c.font='bold '+Math.floor(.099*width)+'px sans-serif';
-      c.fillText(up?'2F':'1F',m,width*.895)
+      c.fillText(up?'2F':'1F',m,width*.835)
     }
     for(const p of peers)dot(...point(p,width*.039),p.color);
     dot(m,width*.091,width*.069,'#392f23');

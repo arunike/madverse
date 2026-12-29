@@ -7,6 +7,7 @@ import * as T from 'three';
 import {Campus,closest} from '../src/geo.js';
 import {Batch} from '../src/mesh.js';
 import {building} from '../src/architecture.js';
+import {streetWindows} from '../src/building-reveals.js';
 import {streetSpec} from '../src/street-specs.js';
 import {subdivide} from '../src/partitions.js';
 import {registerGlazing} from '../src/building-glazing.js';
@@ -16,6 +17,44 @@ import {BUFF_BRICK,GLASS,IRON_SASH,PAINTED_SASH} from '../src/landmark-surfaces.
 const load=n=>gunzipSync(readFileSync(new URL('../public/world/'+n+'.gz',import.meta.url)));
 const h=load('height'),w=new Campus(JSON.parse(load('campus')),new Int16Array(h.buffer,h.byteOffset,h.length/2));
 const mat=new T.MeshBasicMaterial({side:T.DoubleSide}),ray=new T.Raycaster();
+// Consecutive punched windows share their head. A skipped bay or
+// high entrance interrupts it. Across both courses the glazing still
+// has its own pane, a ceiling and exactly two jambs. The taller face
+// checks a doorway that interrupts both courses above the ground floor.
+for(const style of [0,1,2])for(const rows of [2,9]){
+  const m=new Batch(),width=3,length=69;
+  const door={t:16.5,y:rows===2?.12:6.71,pad:1.42};
+  streetWindows(m,0,0,0,length,0,rows*4.2,0xe9dbc8,8,style,length/width,rows,rows,door);
+  const ceiling=[],panes=[],jambs=[];
+  for(let i=0;i<m.tile.length;i+=4){
+    const k=3*i,l=m.pos[k],r=m.pos[k+3],y=m.pos[k+7];
+    if(m.ns[k+1]<-.999&&m.pos[k+2]<-.1)ceiling.push({l,r,y});
+    if(m.tile[i]===132.25+style)panes.push({l,r,y,b:m.pos[k+1]});
+    if(m.tile[i]===8&&Math.abs(m.ns[k])>.999)jambs.push({x:l,b:m.pos[k+1],t:y,n:m.ns[k]})
+  }
+  assert(ceiling.length>2&&ceiling.length<panes.length/2,'unbatched window heads');
+  assert(panes.length>=rows*23-3&&panes.length<rows*23,'door or glazing lost');
+  assert(jambs.length<=panes.length+4,'unbatched window jambs');
+  const acrossDoor=(b,t)=>b<door.y+3.48&&t>door.y-.17;
+  for(const a of jambs){
+    assert(a.t-a.b<25.001,'overlong window jamb');
+    if(acrossDoor(a.b,a.t))assert(Math.abs(a.x-door.t)>door.pad,'jamb across entrance')
+  }
+  for(const a of ceiling){
+    assert(a.r-a.l<25.001,'overlong window head');
+    if(acrossDoor(a.y,a.y))assert(a.r<=door.t-door.pad||a.l>=door.t+door.pad,'ceiling across entrance')
+  }
+  for(const p of panes){
+    assert.equal(ceiling.filter(a=>Math.abs(a.y-p.y)<.001&&a.l<=p.l&&a.r>=p.r).length,1,
+      'open or overlapping window head');
+    for(const side of [-1,1]){
+      const x=side>0?p.l:p.r;
+      assert.equal(jambs.filter(a=>a.x===x&&side*a.n>0&&a.b<=p.b&&a.t>=p.y).length,1,
+        'open or overlapping window jamb')
+    }
+  }
+}
+
 const budgets=[
   [-17672451,[35800,5120,1240],[BASCOM_STONE,SEAM_ROOF]],
   [-19355831,[55000,5600,740],[UNION_STONE,TILE_ROOF]],

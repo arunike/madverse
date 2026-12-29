@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { Campus, dist, wrap, RAD } from '../src/geo.js';
 import { PLACES } from '../src/places.js';
+import { TEACHING } from '../src/destinations.js';
 import { Terrace } from '../src/terrace.js';
 import { Street } from '../src/street.js';
 import { Player } from '../src/player.js';
@@ -41,14 +42,14 @@ function begin(a,b,mode) {
   assert(guide.start(),a.id+' to '+b.id+' failed to start');
   return route.distance;
 }
-function simulate(a,b,mode,change=false) {
+function simulate(a,b,mode,change=false,clock) {
   const label=a.id+' to '+b.id+' by '+mode;
   const length=begin(a,b,mode);
   let elapsed=0,moved=0,n=0;
   const before=steps;
   while (guide.active) {
     if (change && n===70) state.mode=state.mode==='walk'?'bike':'walk';
-    const dt=times[n++%times.length],{x,z,yaw}=state;
+    const dt=clock?clock(n++):times[n++%times.length],{x,z,yaw}=state;
     const delta=guide.tick(dt);
     moved+=delta;
     elapsed+=dt;
@@ -79,6 +80,13 @@ for (const mode of (process.env.TRAVEL||'walk bike recumbent').split(' ')) {
   }
 }
 simulate(PLACES[0],PLACES[1],'walk',true);
+// Steady frames on a rounded clock often end in a slice of time too short to
+// move. Those must not add up to an obstacle on a clear road.
+for (const [mode,frame,round] of [['recumbent',25,.1],['recumbent',1000/60,.005],['walk',1000/60,.02]]) {
+  const now=n=>Math.floor(n*frame/round+1e-6)*round/1000;
+  for (let i=0;i<PLACES.length;i+=4)
+    simulate(PLACES[i],PLACES[(i+3)%PLACES.length],mode,false,n=>now(n+1)-now(n));
+}
 assert(topYawRate<110,'Abrupt turn of '+topYawRate+' degrees per second');
 // The street graph cannot use a raised stage as a shortcut. A visitor
 // already up there must be able to leave via either staircase.
@@ -115,6 +123,47 @@ assert(topYawRate<110,'Abrupt turn of '+topYawRate+' degrees per second');
     assert(flight&&guide.reason==='arrived'&&!atlas.nav.exit);
     assert(dist(state.x,state.z,goal.x,goal.z)<.015)
   }
+}
+// Hold W until a door, a tree or a handrail stops the walker. The map still
+// has a way on from there, and Follow takes it. Every listed door counts.
+{
+  const goal=PLACES.find(p=>p.id==='carillon');
+  const leave=(label,x,z,yaw)=>{
+    state.mode='walk';
+    player.relocate({x,z,yaw:yaw??0,pitch:0});
+    if(yaw!==undefined){
+      player.keys.add('KeyW');
+      for(let i=0,still=0;i<1500&&still<9;i++)still=player.tick(1/60)<1e-4?still+1:0;
+      player.stop()
+    }else Object.assign(state,{x,z,foot:world.floor(x,z)});
+    const from={x:state.x,z:state.z,mode:'walk'};
+    assert(!world.collide(from.x,from.z,.219)&&world.collide(from.x,from.z,.385),label+' is not close to anything');
+    state.target=goal;
+    const {path}=atlas.routeTo(goal,state);
+    assert(path.length,'no clear path from '+label+' at '+[from.x,from.z]);
+    // Only the first step is closer to things than routes usually are.
+    path.slice(1,9).forEach(([X,Z],i)=>{
+      const [u,v]=path[i],n=Math.ceil(dist(u,v,X,Z)/.05);
+      for(let j=0;j<=n;j++){
+        const p=[u+(X-u)*j/n,v+(Z-v)*j/n];
+        assert(dist(...p,from.x,from.z)<.9||!world.collide(...p,.38),'little room on the way from '+label+' at '+p)
+      }
+    });
+    assert(guide.start(),label);
+    for(let i=0;guide.active&&dist(from.x,from.z,state.x,state.z)<3&&i<900;i++)guide.tick(.02);
+    assert(dist(from.x,from.z,state.x,state.z)>=3,'Follow stays at '+label);
+    guide.stop();
+    return from
+  };
+  for(const p of TEACHING)leave(p.name,p.x,p.z,p.yaw);
+  for(const [label,x,z,yaw] of [
+    ['a tree',-58.7,60.4,3],['a corner of a building',-218.4,261.2,157],['the corner by the doors of Birge Hall',-308.5,252.6,154],
+    ['two bike racks',-32.6,208.3,19],['a handrail of Science Hall',-65.9,113.4,160],['the end of that handrail',-67.886,128.668]
+  ])leave(label,x,z,yaw);
+  // Cycles keep the full distance, also from the same place.
+  const spot=leave('the doors of Birge Hall',-303.7,253.7,164),next={x:spot.x-.3,z:spot.z-2.5};
+  assert(atlas.paths.clear(spot,next));
+  for(const mode of ['bike','recumbent'])assert(!atlas.paths.clear({...spot,mode},next))
 }
 begin(PLACES[1],PLACES[2],'bike');
 player.keys.add('KeyW');

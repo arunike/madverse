@@ -30,6 +30,8 @@ export async function testMeeting({a,b,wait,log,out,tag}){
     return r
   }
   assert.equal((await inspect(b,'indoor-guest')).name,'Cardinal');
+  // The guest's first position indoors reaches the host a moment later.
+  await wait(a,id=>[...tour.friends.room.peers.values()][0].motion.read(performance.now())?.interior===id,site.id);
   assert.equal((await inspect(a,'indoor-host')).name,'Blue Jay');
   await a.keyboard.press('y');
   await wait(b,()=>[...tour.friends.room.peers.values()][0].motion.samples.at(-1).greeting===1);

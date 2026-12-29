@@ -10,12 +10,15 @@ import {closest,random} from './geo.js';
 import {shade} from './mesh.js';
 import {ENAMEL,CUT_STONE,PAINTED_SASH,IRON_SASH,STREET_BRICK,PANELS,SIDING,GRANITE,OAK,LOUVRES} from './landmark-surfaces.js';
 import {offset,course,lettering,entrance} from './street-kit.js';
-import {face,doors} from './landmark-corridor-kit.js';
+import {face,doors,recess,canopy} from './landmark-corridor-kit.js';
 import {houseSpec,lot} from './street-house.js';
 import {towers} from './street-towers.js';
 import {students} from './street-students.js';
 import {henryApartments} from './henry-apartments.js';
 import {henryShops} from './henry-shops.js';
+import {regentShops} from './street-regent.js';
+import {regentCorner} from './street-regent-corner.js';
+import {finishes,paint} from './street-finishes.js';
 
 const B=STREET_BRICK,P=PANELS,S=CUT_STONE,W=PAINTED_SASH,I=IRON_SASH;
 // A bay: pitch, window width, height and sill, in metres.
@@ -375,12 +378,6 @@ export const streetSpecs=new Map(Object.entries({
       // The mosaic and its arcade take the whole wall above the doors.
       [paulBase,{wall:[B,0x8d5a4b]}]],
     crown:{type:'coping',tint:0xcdbd9e,h:.7,d:.24,tile:S},extra:mosaic},
-  // Hamel Music Center: folded buff concrete and a long black glass wall.
-  484383229:{
-    pick:e=>e.nz>.7&&e.len>20?1:0,
-    zones:[[{wall:[S,0xb79f82],n:3,bays:[bay(6.5,.75,1.2,1.4,{c:1}),bay(9.5,.75,1.2,2.2,{c:1})]}],
-      [{h:1,wall:[S,0xc6baa3]},{n:3,wall:[ENAMEL,0x2b2e30],strip:[ENAMEL,0x24282b],glass:0x6c7b80,bays:[bay(1.55,1.45,4.2,.2,{c:1,r:2,tight:true})],margin:.1}]],
-    crown:{type:'coping',tint:0x9da3a5,h:.7}},
   // Gordon Dining: long red brick wall on rubble, wood soffit over glass.
   193492268:{
     pick:e=>e.nx<-.6||e.nz>.7&&e.len<30&&e.mx<120?1:0,
@@ -448,7 +445,9 @@ export const streetSpecs=new Map(Object.entries({
   102376944:{ // Varsity Campus Apartments
     zones:[{h:4.2,type:'shop',wall:[B,0x77614e],shops:[shops.teal,shops.green],belt:0xc2af8d},{wall:[B,0xa48b6c],sash:W,sill:0xc9b896,bays:[bay(3.2,1.35,1.55),bay(3.2,1.35,1.55),bay(3.8,2.1,1.55)]}],crown:{type:'cornice',tint:0xb8a684,d:.45}},
   102376949:{ // Rally House
-    zones:[{h:4.2,type:'shop',wall:[B,0x5f3d33],unit:9,shops:[{name:'RALLY HOUSE',sign:0xb32432,awning:[0xb8293a]},{sign:0x2a2523}],belt:0xb39b7e},{wall:[B,0x86493a],sash:W,sill:0xc3b190,lintel:0xa8634c,bays:[bay(3.6,1.9,1.6),bay(3,1.1,1.6)]}],crown:{type:'cornice',tint:0x5c4334,d:.7}},
+    zones:[{h:4.2,type:'shop',wall:[B,0x5f3d33],unit:9,band:.94,
+      shops:[{name:'RALLY HOUSE',header:true,sign:0xc62831,awning:[0x302d2e]},
+        {sign:0xcfb98f,awning:[0x28292a]},{sign:0xc6ae87,awning:[0x29292b]}],belt:0xb39b7e},{wall:[B,0x86493a],sash:W,sill:0xc3b190,lintel:0xa8634c,bays:[bay(3.6,1.9,1.6),bay(3,1.1,1.6)]}],crown:{type:'cornice',tint:0x5c4334,d:.7}},
   102377604:{ // Pinkus Market
     zones:[{h:4.2,type:'shop',wall:[S,0x5b6663],shops:[{name:'PINKUS MARKET',sign:0x20302c},{sign:0x23332f}]},{wall:[S,0xc9b79a],bays:[bay(4.6,3,1.35,1,{c:2})]}],crown:{type:'coping',tint:0xa88f6c}},
   415152479:{ // Hawthorne Apartments
@@ -485,7 +484,7 @@ export const streetSpecs=new Map(Object.entries({
   102291502:{ // The Eleanor
     zones:[{h:4.1,type:'shop',wall:[B,0x54372e],shops:[shops.black,shops.plain,shops.blue],belt:0xd8cab0},{wall:[B,0x86483a],sash:W,sill:0xd2c3a5,bays:[bay(3.8,2.2,1.7,.75,{c:3}),bay(3,1.2,1.7,.75)]}],crown:{type:'cornice',tint:0xddd1ba,d:.55}},
   733711345:{zones:[{h:3.1,wall:[B,0x8e4a3a],bays:[bay(4,1.8,.9,1.3)],belt:0xd8c49b},{wall:[S,0xdbc79c],sash:W,bays:[bay(3.7,2.2,1.4,.9,{c:3})]}],crown:{type:'coping',tint:0xcdb88d}},
-}).map(([id,spec])=>[Number(id),spec]).concat(towers,students,[...henryApartments],[...henryShops]));
+}).map(([id,spec])=>[Number(id),spec]).concat(towers,students,[...henryApartments],[...henryShops],[...regentShops],[...regentCorner]));
 
 /* ---- Everything without a clear photograph ------------------------------
  * These recipes summarise what the surveyed streets have in common. They
@@ -494,8 +493,12 @@ const bricks=[red,0xa9634a,0x8a5a45,brown,0xb18d66,0xc2a071,0x7c4a3b];
 const awnings=[shops.plain,shops.green,shops.black,shops.blue,shops.rust,shops.plain,shops.teal];
 const pickOne=(r,list)=>list[Math.floor(r()*list.length)];
 
-function tower(r){
-  const brick=pickOne(r,bricks),kind=Math.floor(r()*4);
+const slab=r=>({
+  zones:[{h:4,wall:[S,0xa99a84],n:1,bays:[bay(4,2.8,2.6,.5,{c:3})],belt:0xb9ab94},
+    {wall:[S,shade(stucco,.95+.16*r())],bays:[bay(3.3,1.8,1.45,.9,{ac:true}),bay(3.3,1.8,1.45,.9),door(3.9,2.3,{d:1.4,w:3.3,tint:0xd2cec2,slab:0xbdb3a0})]}],
+  crown:{type:'coping',tint:0x9b8c77}});
+function tower(r,known){
+  const brick=pickOne(r,bricks),kind=known??Math.floor(r()*4);
   if(kind===0)return seventies(brick,pickOne(r,[0x776657,0x8b7a66,0x6a5a50]));
   if(kind===1)return {
     zones:[{h:4.3,type:'shop',wall:[P,black],unit:6.6,shops:[{sign:black},shops.plain],belt:0x4b4e50},
@@ -506,13 +509,10 @@ function tower(r){
     zones:[{h:3.8,wall:[S,stone],n:1,bays:[bay(3.8,2.3,2.4,.6)],belt:0xd3c5a9},
       {wall:[B,brick],sash:W,sill:stone,bays:[bay(3.1,1.45,1.6),door(3.7,2.4,{d:1.3,w:3.1,tint:0x4a4d4f}),bay(3.1,1.45,1.6)]}],
     crown:{type:'coping',tint:stone,h:.55,d:.16,tile:S}};
-  return {
-    zones:[{h:4,wall:[S,0xa99a84],n:1,bays:[bay(4,2.8,2.6,.5,{c:3})],belt:0xb9ab94},
-      {wall:[S,shade(stucco,.95+.16*r())],bays:[bay(3.3,1.8,1.45,.9,{ac:true}),bay(3.3,1.8,1.45,.9),door(3.9,2.3,{d:1.4,w:3.3,tint:0xd2cec2,slab:0xbdb3a0})]}],
-    crown:{type:'coping',tint:0x9b8c77}}
+  return slab(r)
 }
-function apartments(r,street){
-  const brick=pickOne(r,bricks),kind=Math.floor(r()*5);
+function apartments(r,known){
+  const brick=pickOne(r,bricks),kind=known??Math.floor(r()*5);
   if(kind===0)return seventies(brick,pickOne(r,[0x776657,0x8b7a66]));
   if(kind===1)return walkup(brick,stone);
   if(kind===2)return {zones:[{wall:[B,pickOne(r,[tan,0xc8ab80,0xb99a72])],bays:[bay(3,1.8,1.35,.95,{ac:true,strip:[B,0x68503f]}),bay(3.3,1.2,1.35,.95)]}],crown:{type:'coping',tint:0x806a55}};
@@ -530,6 +530,63 @@ function shopRow(r,n){
   if(n<2)return {zones:[front,{wall:[B,brick]}],crown:{type:'coping',tint:trim}};
   return {zones:[front,{wall:[B,brick],sash:W,sill:stone,lintel:r()<.4?trim:0,bays:r()<.5?[bay(3,1.15,1.75,.75)]:[bay(3.9,2.3,1.7,.75,{c:3}),bay(2.8,1.1,1.7,.75)]}],
     crown:r()<.6?{type:'cornice',tint:trim,d:.4+.3*r()}:{type:'coping',tint:trim,h:.5,d:.14}}
+}
+const walkups=(r,brick,trim)=>r()<.5?walkup(brick,trim):{
+  zones:[{wall:[B,brick],sill:trim,sash:W,bays:r()<.5?[bay(3.2,1.6,1.5),bay(3.2,1.6,1.5),bay(2.6,.95,1.5)]:[bay(3.9,2.2,1.5,.85,{c:3}),bay(2.9,1.1,1.5,.85)]}],
+  crown:r()<.5?{type:'cornice',tint:trim,d:.4}:{type:'coping',tint:trim,tile:S}};
+const balconies=(brick,trim)=>({
+  zones:[{h:3.4,wall:[B,shade(brick,.86)],n:1,bays:[bay(3.7,2,1.7,.8)],belt:trim},
+    {wall:[B,brick],bays:[bay(3.2,1.7,1.6),door(3.9,2.2,{d:1.35,w:3.3,tint:0x303234}),bay(3.2,1.7,1.6)]}],
+  crown:{type:'coping',tint:trim,h:.5,d:.14}});
+/** A general type chosen from a photograph. Bay layouts still vary by building. */
+function observed(b,w,r,{type,balcony},house){
+  const [,,,,h,n]=b,trim=house.trim??stone;
+  // Drawn first, so that a block with shops keeps the signs it had.
+  if(type==='shop'){
+    const s=shopRow(r,n);
+    // State Street has an apartment block over a glazed shop. Keep the
+    // original frontage, including its unit widths and recessed door.
+    if(balcony){
+      s.zones[0].belt=trim;
+      s.zones[1]=apartments(r,3).zones[1];
+      s.zones[1].sill=trim;
+      s.crown={type:'coping',tint:trim}
+    }
+    return s
+  }
+  const brick=pickOne(r,bricks);
+  if(type==='house'){const s=houseSpec(b,w,house);if(s)return s}
+  if(type==='slab')return balcony?slab(r):seventies(brick,pickOne(r,[0x776657,0x8b7a66]));
+  if(type==='modern'){
+    // A modern residential address never rolls the mixed-use tower.
+    const s=h>19&&r()<.5?tower(r,2):apartments(r,3+Math.floor(r()*2));
+    const [base,upper]=s.zones;
+    // Keep the surveyed floor count above the lobby. On shorter floors
+    // leave enough height for the upper balcony doors and lintels.
+    upper.n=Math.max(1,n-1);
+    base.h=Math.min(base.h,Math.max(2.9,h-upper.n*2.55));
+    if(house.trim){
+      base.belt=upper.trim=s.crown.tint=trim;
+      if(base.wall[0]===S&&h>19)base.wall[1]=trim;
+      if(upper.sill)upper.sill=trim
+    }
+    if(balcony===false)upper.bays=upper.bays.filter(q=>!q.balcony);
+    return s
+  }
+  return balcony?balconies(brick,trim):walkups(r,brick,trim)
+}
+// Upper walls take the observed color. Shop fronts and brick below are darker.
+function painted(spec,[tile,tint]){
+  const {zones}=spec,top=zones.at(-1);
+  if(top.type==='deck')return spec;
+  const below=tile===SIDING?B:tile;
+  for(const z of zones){
+    if(z===top)break;
+    if(z.type==='shop')z.wall=[below,shade(tint,.62)];
+    else if(z.wall[0]===B)z.wall=[below,shade(tint,.86)]
+  }
+  top.wall=[tile,tint];
+  return spec
 }
 // Low blocks on State Street have shops below, whatever their map tag says.
 function onStateStreet(b,w){
@@ -568,6 +625,62 @@ function amongShops(b,w){
   }
   return shops>0
 }
+/** The general type that a building's use, height and lot suggest. */
+function general(b,w,house){
+  const [id,name,kind,,h,n]=b,r=random(id^0x1f35);
+  for(let i=0;i<3;i++)r();
+  if(kind==='parking'&&h>5)return {zones:[{type:'deck',wall:[S,pickOne(r,[0xc1b395,0xb9b2a4,0xaba392])]}],crown:{type:'coping',tint:0xa9a08e,tile:S}};
+  if(kind==='retail'||kind==='mixed_use'||h>3.4&&n<5&&onStateStreet(b,w))return shopRow(r,n);
+  if(kind==='hotel'||kind==='apartments'&&h>19)return h>9?tower(r):null;
+  // Most of the old frame houses downtown are let as flats and mapped as
+  // apartments. Tell them from walk-ups by the size of the lot.
+  if(kind==='apartments'&&n<=3&&h<14&&(lot(b[6][0])?.size??0)<340){
+    const spec=houseSpec(b,w,house);if(spec)return spec
+  }
+  if(kind==='apartments'&&h>6.4&&b.r>8)return apartments(r);
+  if((homes.has(kind)||kind==='yes'&&!name&&!onCampus(b)&&!amongShops(b,w)||kind==='apartments')&&h<13.5&&n<=3&&b.r<17)return houseSpec(b,w,house);
+  return null
+}
+// Fieldstone shows its blocks. Stone is smooth, as on shops and new blocks.
+const walls={brick:B,fieldstone:9,stone:S,concrete:S,panel:P,stucco:SIDING,clapboard:SIDING,shingle:SIDING};
+// The two Langdon apartment entrances face the short ends of their
+// lots. The street survey otherwise prefers the much longer side walls.
+function langdonLobby(s,id,trim){
+  const brown=id===102343067,edge=brown?5:0,[base,upper]=s.zones;
+  const lobby={...base,draw(m,e,h,level,foot){
+    const x=e.len/2,y=level(x),d=m.buildingLod?0:.47;
+    const l=x-1.09,r=x+1.09,t=y+2.48;
+    face(m,0,l,foot,h,trim,S);
+    face(m,r,e.len,foot,h,trim,S);
+    face(m,l,r,foot,y,trim,S);
+    face(m,l,r,t,h,trim,S);
+    recess(m,l,r,y,t,d,trim);
+    face(m,l,r,y,t,black,ENAMEL,-d);
+    doors(m,x,y,-d+.03,1,0x373739,0xaeb7b9);
+    if(!brown)canopy(m,x-2.1,x+2.1,t+.16,-.03,1.1,0x34383b)
+  }};
+  const side={...upper,bays:upper.bays.filter(q=>!q.balcony)};
+  const front=brown?{...upper,bays:[door(5.2,3.6,{d:1.14,w:4.9,tint:charcoal,slab:trim})]}:upper;
+  s.pick=e=>!e.ring&&e.index===edge?1:0;
+  s.zones=[[base,side],[lobby,front]];
+  return s
+}
+/** The same choice, corrected by what a photograph shows. Anything that
+ * the photograph does not show is left to the general type. */
+function finished(b,w,seen){
+  const {wall,roof,porch,dormer}=seen,tile=walls[wall];
+  const tint=paint(b[0],wall,seen.color),trim=seen.trim&&paint(b[0],'stone',seen.trim);
+  const house={tint,tile,brick:tile===B,trim,hip:roof&&roof==='hip',flat:roof&&roof==='flat',
+    porch:porch===undefined?undefined:porch>0,two:porch===undefined?undefined:porch===2,dormer,floors:4,snug:true};
+  const r=random(b[0]^0x1f35);
+  for(let i=0;i<3;i++)r();
+  const spec=seen.type?observed(b,w,r,seen,house):general(b,w,house);
+  if(spec&&!spec.eave){
+    painted(spec,[tile,tint]);
+    if(b[0]===102322712||b[0]===102343067)return langdonLobby(spec,b[0],trim)
+  }
+  return spec
+}
 // A relation can describe several detached footprints. House plans
 // close over their own roof coordinates, slope and entrance height.
 const chosen=new WeakMap();
@@ -577,18 +690,8 @@ export function streetSpec(b,w){
   if(chosen.has(b))return chosen.get(b);
   let spec=streetSpecs.get(id)||(frameHouses.has(id)?houseSpec(b,w,frameHouses.get(id)):null);
   if(!spec){
-    const [,name,kind,,h,n]=b,r=random(id^0x1f35);
-    for(let i=0;i<3;i++)r();
-    if(kind==='parking'&&h>5)spec={zones:[{type:'deck',wall:[S,pickOne(r,[0xc1b395,0xb9b2a4,0xaba392])]}],crown:{type:'coping',tint:0xa9a08e,tile:S}};
-    else if(kind==='retail'||kind==='mixed_use'||h>3.4&&n<5&&onStateStreet(b,w))spec=shopRow(r,n);
-    else if(kind==='hotel'||kind==='apartments'&&h>19)spec=h>9?tower(r):null;
-    // Most of the old frame houses downtown are let as flats and mapped as
-    // apartments. Tell them from walk-ups by the size of the lot.
-    else if(kind==='apartments'&&n<=3&&h<14&&(lot(b[6][0])?.size??0)<340&&(spec=houseSpec(b,w)));
-    else if(kind==='apartments'&&h>6.4&&b.r>8)spec=apartments(r);
-    else if(homes.has(kind)||kind==='yes'&&!name&&!onCampus(b)&&!amongShops(b,w)||kind==='apartments'){
-      if(h<13.5&&n<=3&&b.r<17)spec=houseSpec(b,w)
-    }
+    const seen=finishes.get(id);
+    spec=seen?finished(b,w,seen):general(b,w)
   }
   chosen.set(b,spec);
   return spec

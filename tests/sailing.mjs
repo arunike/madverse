@@ -106,6 +106,20 @@ for(const sign of [-1,1]){
   assert(s.speed<.014&&!rig.engaged)
 }
 
+// A click on open water calls off a tack, as the steering keys do. Looking
+// around afterwards must not swing the boat back onto it.
+for(const sign of [-1,1]){
+  launch(sign*57);rig.go();advance(13);
+  rig.tack();advance(.4);
+  const h=breezeFrom-sign*100*RAD;
+  p.goal=[s.x+90*Math.sin(h),s.z-90*Math.cos(h)];
+  advance(12);
+  assert(p.goal&&!rig.hold&&rig.point!=='Tacking');
+  const course=s.yaw;
+  p.turnView(20,0);advance(6);
+  assert(!p.goal&&Math.abs(wrap((s.yaw-course)*RAD))<5*RAD)
+}
+
 launch(90);rig.go();advance(11);
 const fastReach=s.speed,fullHeel=Math.abs(rig.heel);
 p.keys.add('ShiftLeft');advance(5);p.keys.clear();

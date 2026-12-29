@@ -12,7 +12,7 @@ import {conifer} from './twig-conifer.js';
 import {hardwood} from './botany.js';
 import { Batch,rgb,shade,unit,vec,plus,cross } from './mesh.js';
 import { common,material,cutoutMaterial,getImage } from './light.js';
-import { TAU,clamp,random } from './geo.js';
+import { TAU,clamp,random,closest } from './geo.js';
 
 const colors=[0xffbd25,0xf69413,0xffcc2d,0xe35517,0xdc4018,0xff9b15,0xd2ba24,0xe86d10,0xf88115,0xaa3216,0x90a137,0x859e36,0xaeb838,0x759138,0xfac030,0xdc6e16,0xf5a923,0xc3401e];
 const gold=[0xffc623,0xff9512,0xe64513,0xeb7611,0xffbd19,0xe2471d,0xeaa31d];
@@ -24,6 +24,8 @@ export function identity(t){
   if(x>-12&&x<71&&z>8&&z<67)co=[0xff9e19,0xffbf1c,0xdc4317,0xef6a10,0xfeae11][Math.abs(Math.round(x))%5];
   let wide=(pine?.19:.336+r()*.105)*h,type=pine?3:Math.floor(r()*3);
   if(type===1)wide*=.796;
+  // Narrow, trained young trees in surveyed street wells.
+  if(t.crownScale)wide*=t.crownScale;
   if(x>28&&x<56&&z>=10&&z<64)wide*=.876;
   const [a,b,c]=rgb(co);
   const species=pine?3:a<.723&&b>.49?2:b<.426?1:0;
@@ -342,6 +344,29 @@ class StandBatch extends Batch{
   }
 }
 
+// Pruned street trees fit a full crown in a small space. Keep the
+// folded shoots and add individual leaves to the low branch facing
+// the footway. A twig directly above a walker is out of their view.
+function youngTip([x,z],tips,world){
+  let path;
+  for(const [kind,,,,line] of world.street?.near(x,z,4)??[]){
+    if(kind)continue;
+    const q=closest(line,x,z);
+    if(!path||q.dist<path.dist)path=q
+  }
+  const u=path?x+.25*(path.x-x):x,v=path?z+.25*(path.z-z):z;
+  let best,score=Infinity;
+  for(const tip of tips){
+    // The matrix carries the insertion and leader in columns 3 and 1.
+    const a=tip.m.elements;
+    const dx=a[12]+.2*a[4]-u,dz=a[14]+.2*a[6]-v;
+    const d=dx*dx+dz*dz+.35*(a[13]+.2*a[5]);
+    if(d<score){best=tip;score=d}
+  }
+  tips.length=0;
+  if(best)tips.push(best)
+}
+
 export function stand(trees,world,light,lod,collect=null){
   if(lod>=2)return distantStand(trees,world,light,identity);
   const g=new T.Group();
@@ -355,10 +380,15 @@ export function stand(trees,world,light,lod,collect=null){
     else {
       const tips=[],traits=identity(t),first=crown.tile.length;
       const quality=light.u?.highQuality?.value??0;
-      hardwood(t,ground,lod,trunk,crown,traits,tips,world,quality>.5);
+      // A small spreading maple can put its entire crown in the
+      // close-up range. Keep the individual leaves on outer tips and
+      // use folded shoots for the shaded interior of that tree.
+      const layered=quality>.5&&!t.crownScale&&!t.outerTipsOnly;
+      hardwood(t,ground,lod,trunk,crown,traits,tips,world,layered);
       fitProjections(crown,first);
       if(lod===0){
-        if(quality>.5)enrollLaterals(crown,tips,first,ground);
+        if(layered)enrollLaterals(crown,tips,first,ground);
+        else if(t.crownScale)youngTip(t,tips,world);
         if(collect)collect(t,traits.species,tips);
         else registerTree(g,t,traits.species,tips,light)
       }

@@ -32,7 +32,7 @@ export function decorate(){
   for(const item of all('[data-icon]'))item.outerHTML=icon(item.dataset.icon);
   $('.maple').innerHTML=leaf;
   const compass=['N','NE','E','SE','S','SW','W','NW'];
-  $('#ribbon').innerHTML=Array.from({length:61},(_,i)=>{
+  $('#ribbon').innerHTML=Array.from({length:73},(_,i)=>{
     const k=i-12,word=(k%6===0)?compass[((k/6)+8)%8]:'';
     return `<span style="left:${k*18}px" class="${word?'heading':k%3===0?'major':''}">${word}</span>`
   }).join('')

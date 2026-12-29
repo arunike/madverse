@@ -50,6 +50,22 @@ try{
     return s.fast===fast&&s.mode==='recumbent'&&s.greeting===1&&s.x===8.25
   }),direct);
   console.log((direct?'WebRTC data channel':'Room server')+' delivered position, mode and wave in '+Math.ceil(performance.now()-t)+' ms including browser polling');
+  if(direct){
+    // The lower ID starts connections. Its new offer must count after a short dropout.
+    const ids=await Promise.all([a,b].map(p=>p.evaluate(()=>room.id))),lost=ids[0]<ids[1]?a:b;
+    await lost.context().setOffline(true);
+    await wait(lost,()=>room.attempts>=3);
+    await lost.context().setOffline(false);
+    for(const p of [a,b])await wait(p,()=>room.status==='live'&&room.fast===1,null,9000);
+    // The other side can go without a goodbye. Its channel still reads as open here.
+    await lost.evaluate(()=>{
+      const link=[...room.connections.values()][0];
+      window.dead=link.pc;link.retry=0;link.last=-20000;link.channel.onmessage=null;
+      Object.defineProperty(link.pc,'iceConnectionState',{value:'disconnected'})
+    });
+    await wait(lost,()=>room.fast===1&&[...room.connections.values()][0].pc!==dead,null,9000);
+    console.log('Direct link returned after a dropout and after a silent end')
+  }
   const c=await join(false,'kayak',15);
   await wait(c,()=>room.peers.size===2);
   await b.evaluate(()=>{state.z=-107;state.mode='sail';room.wave()});

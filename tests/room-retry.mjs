@@ -53,8 +53,21 @@ try{
       ui.clearInvite();
       if(location.search+location.hash!==want||history.state?.check!==1)throw Error('Incorrect invitation cleanup')
     }
-    return {pending,arrived,dismissed,expired,trips}
+    // While our own connection is down nobody has left, and nobody joins when it returns.
+    const words=[];
+    ui.view=()=>'game';ui.toast=text=>words.push(text);
+    const post=(status,attempts,list)=>{
+      Object.assign(ui.room,{status,attempts,peers:new Map(list)});ui.changed(ui.room)
+    };
+    peer.age=12500;await ui.meet('a');
+    for(let i=1;i<6;i++)post('reconnecting',i,i<3?[['a',peer]]:[]);
+    const kept=!!ui.waiting,label=ui.records.get('a')?.label;
+    peer.age=0;post('live',0,[['a',peer]]);await 0;
+    const dropout=[kept,label===ui.records.get('a').label,...words.splice(0)];
+    post('live',0,[]);
+    return {pending,arrived,dismissed,expired,trips,dropout,left:words}
   });
-  assert.deepEqual(result,{pending:[true,0,1],arrived:[false,1],dismissed:[false,1],expired:[false,1],trips:2});
-  console.log('Delayed meetings, dismissal and expiry passed. Only consumed invitations reset scene fields.');
+  assert.deepEqual(result,{pending:[true,0,1],arrived:[false,1],dismissed:[false,1],expired:[false,1],trips:3,
+    dropout:[true,true,'Connection lost · Reconnecting…','Near Blue Jay'],left:['Blue Jay left']});
+  console.log('Delayed meetings, dismissal and expiry passed. Only consumed invitations reset scene fields. A dropout says nobody left.');
 }finally{await browser.close()}

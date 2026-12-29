@@ -107,7 +107,16 @@ function promenade(m,b,w,lod){
     m.box(a/2,.123,0,a+.09,.268,.258,limestone,CUT_STONE);
     m.box(a/2,1.069,0,a,.075,.086,metal,ENAMEL);
     const n=Math.round(a/(lod?3.:1.46));
-    for(let j=0;j<=n;j++)m.box(a*j/n,.613,0,.056,.862,.057,metal,ENAMEL);
+    // Every post ends inside the coping. Only the two outside posts
+    // project beyond the top rail and need a cap.
+    for(let j=0;j<=n;j++){
+      const u=a*j/n,l=u-.028,r=u+.028,f=.0285,b=.182,t=1.044;
+      m.panel(u,(b+t)/2,f,r-l,t-b,metal,ENAMEL);
+      m.panel(u,(b+t)/2,-f,l-r,t-b,metal,ENAMEL);
+      m.quad([l,b,-f],[l,b,f],[l,t,f],[l,t,-f],metal,ENAMEL);
+      m.quad([r,b,f],[r,b,-f],[r,t,-f],[r,t,f],metal,ENAMEL);
+      if(!j||j===n)m.quad([l,t,f],[r,t,f],[r,t,-f],[l,t,-f],metal,ENAMEL)
+    }
     if(!lod)for(let j=0;j<6;j++){
       const h=.327+j*.126;
       m.panel(a/2,h,0,a,.028,0x686c68,ENAMEL);

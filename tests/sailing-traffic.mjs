@@ -4,6 +4,7 @@ import {clamp,RAD} from '../src/geo.js';
 import {PaddleWake} from '../src/paddle-wake.js';
 import {SailingWake} from '../src/sailing-wake.js';
 import {makeRoom} from '../src/sailing-traffic.js';
+import {updateSailing} from '../src/sailing-scene.js';
 
 const w=new PaddleWake(),sails=new SailingWake(),{u}=w;
 const state={x:25,z:-158,yaw:0,speed:3.63};
@@ -65,6 +66,29 @@ for(const frame of [[1/60],[.117,.171,.043,.38,.246,.052]]){
     for(let angle=0;angle<(speed?360:1);angle+=15)
       for(const off of [-4.2,0,2.7])pass(size,frame,angle,speed,off)
   }
+}
+// The crew also give way to a kayak that paddles up to them, not to somebody
+// on foot. Photo mode holds the clock but not the paddle: until time moves on
+// again they stay where they are.
+for(const mode of ['kayak','walk']){
+  const boat={visible:true,position:{x:0,y:0,z:0},rotation:{y:0}},p=boat.position;
+  const lake={fleet:[{open:true,boat,L:7.8,speed:1.66}],wake:{update(){}}};
+  const state={mode,x:44,z:1,yaw:270,speed:3.6};
+  const game={state,lake,time:0,camera:boat};
+  const frame=dt=>{
+    game.time+=dt;state.x-=3.6/60;
+    Object.assign(p,{x:0,z:0});boat.rotation.y=0;
+    updateSailing(game,false)
+  };
+  for(let i=0;i<660;i++)frame(1/60);
+  if(mode==='walk'){assert.equal(p.z,0);continue}
+  assert(Math.abs(p.z)>2,'she kept her course');
+  const {x,z}=p,yaw=boat.rotation.y;
+  for(let i=0;i<120;i++)frame(0);
+  state.x+=3;frame(0);
+  assert.deepEqual([p.x,p.z,boat.rotation.y],[x,z,yaw],'she moved while time stood still');
+  frame(1/60);
+  assert(Math.hypot(p.x-x,p.z-z)<.2,'she jumped when time moved on')
 }
 assert(updates>passes&&minimum>2.35&&maxSpeed<4&&maxSpin<.65);
 const F=v=>+v.toFixed(3);

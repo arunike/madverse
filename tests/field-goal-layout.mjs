@@ -86,6 +86,14 @@ try{
       await page.screenshot({path:process.env.OUT+'/'+width+'-'+height+'.png'})
     }
   }
+  // A better drive saved by another tab survives this one's weaker drive.
+  assert.deepEqual(await page.evaluate(()=>{
+    const key='madverse.fieldgoal.best.v1';
+    fg.best=0;fg.sim.reset(1);localStorage.setItem(key,'15');
+    fg.sim.shot={aim:-1,power:49};
+    while(!fg.sim.finished){fg.sim.launch();fg.advance(10);if(!fg.sim.finished){fg.sim.next();fg.sim.shot={aim:13,power:35}}}
+    return [fg.sim.score,fg.best,localStorage.getItem(key)]
+  }),[3,15,'15']);
   await page.setViewportSize({width:390,height:844});
   await page.evaluate(()=>{fg.sim.reset(1);fg.refresh();fg.field.focus()});
   await page.keyboard.press('ArrowLeft');await page.keyboard.press('Shift+ArrowUp');

@@ -5,7 +5,7 @@ const HOVER_HEIGHT=9;
 const CLIMB_RATE=34,DESCENT_RATE=24;
 const LONGEST_CRUISE=7,CRUISE_RATE=170;
 const TURN_TIME=.9;
-const SAMPLE_STEP=3;
+const SAMPLE_STEP=1;
 // Start down early only over the last part of the way.
 const APPROACH=.62;
 const CRUISE_PITCH=-24;
@@ -25,15 +25,21 @@ export class ReturnFlight{
     this.player=player;
     this.distance=dist(drone.x,drone.z,x,z);
     const count=Math.max(1,Math.ceil(this.distance/SAMPLE_STEP));
+    // Cover the full distance between samples, even over a very thin
+    // spire or the corner of a high parapet. Include the transition
+    // sample in both the level and descending parts of the flight.
+    const margin=this.distance/(2*count);
     let highest=Math.max(drone.y,hover),approach=hover;
     for(let i=0;i<=count;i++){
-      const t=i/count,y=drone.lowest(mix(drone.x,x,t),mix(drone.z,z,t));
+      const t=i/count,y=drone.lowest(mix(drone.x,x,t),mix(drone.z,z,t),margin);
       highest=Math.max(highest,y);
-      if(t>=APPROACH-.01)approach=Math.max(approach,y)
+      if(t+.5/count>=APPROACH)approach=Math.max(approach,y)
     }
     this.cruise=highest;this.approach=approach;
     this.climb=(highest-drone.y)/CLIMB_RATE;
-    this.cross=this.distance<1?0:clamp(1.3+this.distance/CRUISE_RATE,0,LONGEST_CRUISE);
+    // Even a sub-metre crossing can pass a vertical roof edge. Hold
+    // position until the climb has finished before crossing that gap.
+    this.cross=this.distance<1?Math.min(.6,this.distance):clamp(1.3+this.distance/CRUISE_RATE,0,LONGEST_CRUISE);
     this.sink=(approach-this.to.y)/DESCENT_RATE;
     // Directly overhead there is no crossing in which to lose height.
     if(!this.cross){this.approach=highest;this.sink=(highest-this.to.y)/DESCENT_RATE}
@@ -49,7 +55,7 @@ export class ReturnFlight{
   tick(dt,drone){
     this.time=Math.min(this.duration,this.time+dt);
     const {from,to,time}=this;
-    const across=this.cross?ease((time-this.climb)/this.cross):ease(time/this.duration);
+    const across=this.cross?ease((time-this.climb)/this.cross):0;
     drone.x=mix(from.x,to.x,across);drone.z=mix(from.z,to.z,across);
     const down=time-this.climb-this.cross;
     drone.y=time<this.climb?mix(from.y,this.cruise,ease(time/this.climb)):

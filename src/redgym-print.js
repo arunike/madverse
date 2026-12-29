@@ -1,6 +1,7 @@
 // Pixel coordinates in the original illustrations sheet. A two-pixel
 // overlap in the bake keeps paper edges clean when seen at an angle.
 import {C,M,frame,signs,shade} from './redgym-kit.js';
+import {matted} from './indoor-mat.js';
 
 export const cells={
   armory:[0,0,680,448],iron:[680,0,680,448],lake:[1360,0,688,448],
@@ -49,10 +50,11 @@ export function leaflet(m,name,x,y,z,w,h,a=0,tint=C.paper){
   m.at(x,y,z,a,()=>m.flat(0,0,0,w,h,tint,M.paper,[u,v,s,t]))
 }
 export function hang(m,name,x,y,z,w,h,edge=C.panel,pad=.058){
-  const W=w+pad*2+.055,H=h+pad*2+.055;
+  const W=w+pad*2+.055,H=h+pad*2+.055,[,,wide,tall]=cells[name];
   m.box(x,y,z+.025,W,H,.058,edge,M.oakY,3);
   m.face(x,y,z+.045,W-.044,H-.044,0xeee6d4,M.plaster);
   art(m,name,x,y,z+.048,w,h,M.art);
+  if((w>h)!==(wide>tall))matted(m,0xeee6d4,M.plaster);
   frame(m,x,y,z+.063,W,H,.029,.061,edge);
   frame(m,x,y,z+.059,W-.055,H-.055,.007,.024,shade(edge,1.25),M.brass,M.brass);
   m.pane(x,y,z+.065,W-.069,H-.069,0xf1ece5)

@@ -6,6 +6,7 @@ import {rise,east,lounge} from './redgym-plan.js';
 import {art,badge,plaque,exitSign,hang} from './redgym-print.js';
 import {batten,wallLight} from './redgym-fixtures.js';
 import {notices} from './redgym-gallery.js';
+import {matted} from './indoor-mat.js';
 
 export const L=east-lounge.x,R=(lounge.near-lounge.far)*.5;
 export const localRoom=(m,make)=>m.at(east,rise,lounge.z,pi*.5,()=>make(m));
@@ -195,7 +196,8 @@ function rowWall(m){
     m.block(x,.291,w,.613)
   });
   m.side(R-.261,.153,0,()=>{
-    art(m,'current',-.457,4.974,.025,1.165,2.945,M.art)
+    art(m,'current',-.457,4.974,.025,1.165,2.945,M.art);
+    matted(m,0x35606a,M.fabric)
   })
 }
 

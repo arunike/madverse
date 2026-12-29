@@ -3,6 +3,7 @@
 // https://union.wisc.edu/visit/union-south
 // https://www.workshoparchitects.com/project/university-of-wisconsin-madison
 import {capitals,ENAMEL,IRON_SASH,PAVING,MILK_GLASS} from './landmark-surfaces.js';
+import {westGallery} from './union-gallery.js';
 import {facade,southSkyline} from './union-south-roof.js';
 import {entranceCorner,field,panes,southDoors,railing,underside} from './union-south-entrance.js';
 export {boathouse} from './porter-boathouse.js';
@@ -162,9 +163,14 @@ function stepside(m,span,i,lod){
     }
     field(m,0,span,-1.326,floor,0,0xc6b094,9,3.439);
     m.panel(span/2,2.575,.047,span-.139,3.861,0xdedccf,IRON_SASH,n,2);
-    // Above the high side of the courtyard the overhang follows the steps.
-    const ledge=i===16||i===17?floor+.453:floor;
-    if(ledge>floor)m.panel(span/2,(ledge+floor)/2,0,span,ledge-floor,metal,ENAMEL);
+    // Start the projecting rail beyond the upper walk. Above the two
+    // flights a flush metal fascia leaves headroom against the glazing.
+    if(i===16||i===17){
+      m.panel(span/2,floor-.133,.071,span,.267,metal,ENAMEL);
+      if(!lod)m.box(.11,1.899,.041,.206,5.228,.168,0x615955,ENAMEL);
+      return
+    }
+    const ledge=floor;
     m.box(span/2,ledge-.184,.39,span+.237,.369,.903,metal,ENAMEL);
     railing(m,0,span,.747,ledge,n,true);
     if(lod===0){
@@ -213,5 +219,6 @@ export function southUnion(m,b,w,lod){
     else stepside(m,span,i,lod);
   }
   second(m,p,y,lod);
-  southSkyline(m,y,lod)
+  southSkyline(m,y,lod);
+  westGallery(m,lod)
 }
