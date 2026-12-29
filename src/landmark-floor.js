@@ -1,3 +1,4 @@
+import {ecbFloor,ecbWall} from './ecb-site.js';
 import {loftsFloor} from './art-lofts-site.js';
 import {emergencyFloor} from './veterinary-site.js';
 // Local datums shared by campus landmarks and their approach stairs.
@@ -65,6 +66,7 @@ function societyWall(x,z,r){
   return v>9.167-r&&v<14.203+r&&Math.min(Math.abs(u-2.083),Math.abs(u-5.923))<.066+r
 }
 export function unionFloor(x,z,ground){
+  if(x> -1094&&x< -1084&&z>415&&z<426)return ecbFloor(x,z,ground);
   if(x>332&&x<352&&z>864&&z<885)return loftsFloor(x,z,ground);
   if(x> -1726&&x< -1723&&z>65&&z<87)return emergencyFloor(x,z,ground);
   if(x> -721&&x< -694&&z>582&&z<592)return wendtFloor(x,z,ground);
@@ -93,6 +95,7 @@ export function unionFloor(x,z,ground){
 }
 
 export function unionWall(x,z,r=.26){
+  if(x> -1120-r&&x< -1068+r&&z>414-r&&z<428+r)return ecbWall(x,z,r);
   if(x> -289&&x< -274&&z>422&&z<429)return lutherWall(x,z,r);
   if(x>110&&x<125&&z>169&&z<192)return libraryWall(x,z,r);
   if(x> -848&&x< -827&&z>159&&z<171)return farmRail(x,z,r);

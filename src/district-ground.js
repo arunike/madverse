@@ -1,3 +1,4 @@
+import {ecbId,ecbGrade} from './ecb-site.js';
 import {loftsId,loftsGround} from './art-lofts-site.js';
 import {gradeLandings} from './academic-landings.js';
 import {weeksId,weeksGround} from './weeks-site.js';
@@ -117,6 +118,8 @@ export function gradeDistrict(w){
     childrensApproach(w,apron,grade);
   academicWalks(w,apron);
   gradeLandings(w,grade);
+  if(ox<=-1120&&oz<=414&&ex>=-1057&&ez>=524&&w.buildings.some(b=>b[0]===ecbId&&b[6][0].length===40))
+    ecbGrade(w,grade,apron);
   if(ox< -1281&&oz< -164)houseWalks(w,apron);
   if(w.buildings.some(b=>b[0]===39015616)){
     apron([-755.63,274.73,-749.74,274.77,-749.83,278.55,-755.76,278.49]);

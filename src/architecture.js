@@ -1,3 +1,5 @@
+import {ecbId,skywalkId} from './ecb-site.js';
+import {engineeringCenters,engineeringBridge} from './ecb-building.js';
 import {hamel} from './landmark-hamel.js';
 import {weeksId} from './weeks-site.js';
 import {weeksHall} from './district-weeks.js';
@@ -212,6 +214,8 @@ export function building(m,b,w,lod){
   if(id===1543013592&&rings[0].length===50)return athletic(m,b,w,lod);
   if(id===175346220&&rings[0].length===40)return fieldHouse(m,b,w,lod);
   if(id===nielsenId&&rings[0].length===32)return nielsen(m,b,w,lod);
+  if(id===ecbId&&rings[0].length===40)return engineeringCenters(m,b,lod);
+  if(id===skywalkId&&rings[0].length===8)return engineeringBridge(m,b,lod);
   if(id===484383229&&rings[0].length===52)return hamel(m,lod);
   if(id===weeksId&&rings[0].length===22&&rings[1]?.length===14)return weeksHall(m,b,w,lod);
   if(id===295708135&&rings[0].length===46)return chazen(m,b,w,lod);

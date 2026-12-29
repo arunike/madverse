@@ -1,3 +1,4 @@
+import {ecbId,northDoor} from '../src/ecb-site.js';
 // Run with node tests/district-geometry.mjs. Geometry, doorway projection
 // and pedestrian continuity. No renderer, external data or GPU required.
 import {checkLanding,checkLandings} from './academic-landings.mjs';
@@ -115,10 +116,10 @@ for(const b of w.buildings){
       // A door has handles and several real panes very close to its
       // anchor. A flat wall, or a stale fallback on a second elevation,
       // must not pass this check.
-      // Four entries have doors behind the mapped roof outline.
+      // These doors sit behind the mapped roof outline.
       const [x,z]=id===38953076?farm.point(0,-3.818):id===chemistryId?[mills.x,mills.z]:
         id===middletonId?[entrance[0],lobby.south]:id===weeksId?museumDoor:
-        id===loftsId?artEntrance:entry;
+        id===loftsId?artEntrance:id===ecbId?northDoor:entry;
       const Y=id===38953076?henry.h:w.altitude(x,z),{tile,pos}=m;
       let n=0;
       for(let k=0;k<tile.length;k++){

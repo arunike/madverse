@@ -83,6 +83,19 @@ export function arch(m,x,y,z,r,thick,co,segments=13){
     m.quad(P(a,r,-.05),P(a,r,depth),P(b,r,depth),P(b,r,-.05),shade(co,.66));
   }
 }
+// Applied door trim has no rear face. Stop the returns inside the
+// backing, leaving the outside profiles and their UVs in place.
+function applied(m,x,y,w,h,back,front,color,tile,sill=false){
+  const l=x-w/2,r=x+w/2,b=y-h/2,t=y+h/2;
+  const L=[l,b,front],R=[r,b,front],A=[l,t,front],B=[r,t,front];
+  const p=[l,b,back],q=[r,b,back],u=[l,t,back],v=[r,t,back];
+  m.quad(L,R,B,A,color,tile);
+  m.quad(p,L,A,u,color,tile);
+  m.quad(R,q,v,B,color,tile);
+  m.quad(A,B,v,u,color,tile);
+  if(!sill)m.quad(p,q,R,L,color,tile)
+}
+
 export function leafDoor(m,x,y,z,w,h,n=2,wood=bronze){
   if(m.buildingLod){
     m.panel(x,y+h*.5,z+.053,w+.083,h+.056,0xbbafa3,18,n,1);
@@ -97,16 +110,17 @@ export function leafDoor(m,x,y,z,w,h,n=2,wood=bronze){
     const a=x+w*((j+.5)/n-.5),d=w/n;
     const g=d*.754,gh=h*.673,glazed=y+h*.605;
     const polished=shade(wood,1.13);
-    m.box(a,y+h*.5,z+.034,d-.037,h-.061,.069,wood,frame);
+    // The bronze sill covers the lower ends of all door leaves.
+    applied(m,a,y+h*.5,d-.037,h-.061,z-.0005,z+.0685,wood,frame,true);
     m.panel(a,glazed,z+.074,g+.057,gh+.059,0x1b1916);
     m.panel(a,glazed,z+.084,g,gh,0xf6f3e9,GLASS);
     m.panel(a,y+h*.136,z+.079,d*.771,h*.143,shade(wood,.754),frame);
-    m.box(a,y+h*.558,z+.119,g+.076,.057,.062,polished,frame);
-    m.box(a,glazed,z+.112,.033,gh+.017,.054,wood,frame);
+    applied(m,a,y+h*.558,g+.076,.057,z+.068,z+.15,polished,frame);
+    applied(m,a,glazed,.033,gh+.017,z+.073,z+.139,wood,frame);
     m.panel(a,y+.138,z+.09,d-.097,.118,0x837452,BRONZE);
     const latch=a+(j%2?-1:1)*d*.429,level=y+Math.min(h*.42,1.222);
     if(!dressed){
-      m.box(latch,level,z+.166,.04,.412,.067,0xb18e59,BRONZE);
+      applied(m,latch,level,.04,.412,z+.068,z+.1995,0xb18e59,BRONZE);
       continue
     }
     for(const side of [-1,1]){

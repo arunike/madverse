@@ -1,5 +1,6 @@
 import {gradePond,bridgeFloor,pondMaple} from './pond-site.js';
 import {gradePergola,gardenFloor} from './garden-site.js';
+import {ecbId,ecbFootprint,ecbTrees,skywalkId} from './ecb-site.js';
 import {markCourts,gradeCourts} from './rec-courts.js';
 import {prepareFields,reserveFields} from './lakeshore-fields.js';
 import {weeksTrees} from './weeks-site.js';
@@ -150,6 +151,7 @@ export class Campus {
     hospitalTrees(this.trees);
     weeksTrees(this.trees);
     loftsTrees(this.trees);
+    ecbTrees(this.trees);
     yield;
     restoreLinks(this);
     this.hillWalks=hillWalks(this.roads);
@@ -233,6 +235,11 @@ export class Campus {
       const [x,z,X,Z]=bbox(b[6][0]);
       b.x=(x+X)/2;b.z=(z+Z)/2;b.r=Math.hypot(X-x,Z-z)*.5;
       if(b.sharedFacade)continue;
+      // A fully elevated link still belongs in the drawing and roof
+      // grids. An empty set of ground rings has no street contact.
+      if(b[0]===skywalkId&&b[6][0].length===8)b.groundRings=[];
+      if(b.groundRings?.length===0)continue;
+      if(b[0]===ecbId&&b[6][0].length===40)b.groundRings=[ecbFootprint(b[6][0])];
       // At street level the canopy has only a glass back and open ends.
       // Street furniture supplies the posts, benches and waste bin.
       if(b[0]===eastStop)b.groundRings=[backScreen(eastFrame)];

@@ -39,14 +39,15 @@ export function parking(m,b,w,lod){
       m.panel(a/2,(h+1.06+floor)/2,0,a,h+1.06-floor,trim,10);
       return
     }
-    // The dark interior is set back from the slab edge. Guard walls
-    // and columns cast their own shadows over the openings.
+    // A continuous untextured recess behind every opening. Draw the
+    // inset first, so the slab edges win depth ties at long distances.
+    // The lower floor and roof still close the back of each stack.
     const r=lod?.002:.451;
+    m.panel(a/2,(1.02+h-.3)/2,-r,a,h-.3-1.02,back);
     m.panel(a/2,(1.02+floor)/2,0,a,1.02-floor,trim,10);
     for(let j=0;j<n;j++){
       const top=H*(j+1),l=top-H+1.02,t=top-.3;
       m.panel(a/2,t+.66,0,a,1.32,trim,10);
-      m.panel(a/2,(l+t)/2,-r,a,t-l,back);
       if(lod)continue;
       m.quad([0,l,.021],[a,l,.021],[a,l,-r],[0,l,-r],under,CUT_STONE);
       m.quad([0,t,-r],[a,t,-r],[a,t,.021],[0,t,.021],under,CUT_STONE);
