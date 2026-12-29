@@ -2,8 +2,13 @@
 import {strict as assert} from 'node:assert';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
+import {registerHooks} from 'node:module';
+import * as T from 'three';
 import {Campus} from '../src/geo.js';
 import {Player} from '../src/player.js';
+import {Guide} from '../src/guide.js';
+import {Terrace} from '../src/terrace.js';
+import {PLACES} from '../src/places.js';
 
 const read=name=>gunzipSync(readFileSync(new URL(`../public/world/${name}.gz`,import.meta.url)));
 const raw=read('height');
@@ -51,6 +56,46 @@ const x=-190,z=190;
 {
   const p=stand(x,z,90,'bike');assert(!p.jump(),'only on foot')
 }
+// Fishing or drone launch may settle a jump before the first physics
+// tick at a new location. Never use an undefined or previous ground level.
+for(const p of [new Player(world,{mode:'walk'},{step(){}},()=>{}),stand(x,z)]){
+  p.relocate({x:145.38,z:-35.6,yaw:0,pitch:0});
+  assert(p.jump());p.settle();
+  assert.equal(p.state.foot,.86);
+  assert(Math.abs(p.eye-2.57)<.001)
+}
+// Sailing has its own physics loop. A jump must not stay suspended
+// on board and then resume when the visitor disembarks.
+for(const mode of ['sail','kayak']){
+  const p=stand(145.38,-35.6,0),s=p.state;
+  p.jump();run(p,.13);assert(p.airborne);
+  s.mode=mode;assert(p.launchWater());
+  assert(!p.raised);
+  run(p,1.3);
+  s.mode='walk';assert(p.landShore());
+  const ground=world.floor(s.x,s.z);
+  run(p,.5,()=>assert.equal(s.foot,ground))
+}
+// The stage is walkable between its four steel posts and two cabinets.
+{
+  new Terrace(new T.Scene(),world,{solid:new T.ShaderMaterial(),u:{}});
+  const a=.129,c=Math.cos(a),s=Math.sin(a),deck=2.952;
+  const at=(x,z)=>[26.54+x*c-z*s,10.483+x*s+z*c];
+  for(const side of [-1,1]){
+    for(const end of [-1,1]){
+      const post=at(side*5.14*.909,end*3.51*.817);
+      assert.equal(world.collide(...post,.219,deck+1.25),'stage');
+      assert.equal(world.collide(...at(side*2,end),.219,deck),null)
+    }
+    const box=at(side*3.56,-1.898);
+    assert.equal(world.collide(...box,.219,deck),'stage');
+    assert(Math.abs(world.support(...box,.219,deck+1.25)-4.064)<.002)
+  }
+  const p=stand(...at(0,4.37),a*180/Math.PI);
+  p.jump();p.keys.add('KeyW');run(p,1.8);p.stop();
+  assert(p.perched&&Math.abs(p.state.foot-deck)<.001);
+  assert(Math.hypot(p.state.x-26.54,p.state.z-10.483)<.7)
+}
 // Jumping on the Park Street bridge never drops through its deck.
 {
   const p=stand(-60,249.75),s=p.state;
@@ -58,7 +103,21 @@ const x=-190,z=190;
   const {bridgeDeck}=await import('../src/park-bridge.js');
   s.foot=p.base=bridgeDeck(s.x,s.z);
   p.jump();run(p,1.5);
-  assert(Math.abs(s.foot-bridgeDeck(s.x,s.z))<.01)
+  assert(Math.abs(s.foot-bridgeDeck(s.x,s.z))<.01);
+  // A route chosen at the apex must still leave via the west landing.
+  const hook=registerHooks({load(url,context,next){
+    return url.endsWith('.css')?{format:'module',source:'',shortCircuit:true}:next(url,context)
+  }});
+  const {Atlas}=await import('../src/atlas.js');
+  hook.deregister();
+  const atlas=Object.assign(Object.create(Atlas.prototype),{world});
+  const guide=new Guide(p,atlas);
+  p.jump();run(p,.37);
+  s.target=PLACES.find(q=>q.id==='terrace');
+  atlas.routeTo(s.target,s);
+  assert(guide.start()&&atlas.nav.exit);
+  for(let i=0;guide.active&&i<1500;i++)guide.tick(.2);
+  assert.equal(guide.reason,'arrived')
 }
 // Indoors a hop lifts the view only. Floors and stairs keep their level.
 {

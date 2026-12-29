@@ -144,6 +144,8 @@ export class Guide {
   start() {
     const {state:s,world}=this.player;
     if (!s.target) { this.stop('stopped'); return false; }
+    // The route planner uses foot height to distinguish bridges from roads.
+    if (this.player.airborne) this.player.settle();
     const route=isAfloat(s.mode)?this.atlas.routeTo(s.target,s):
       this.atlas.follow?.(s) ?? this.atlas.routeTo(s.target,s);
     if (!route?.path?.length && (isAfloat(s.mode)||gap(s,s.target)>.035)) {

@@ -58,6 +58,8 @@ export class Player {
   get raised(){return this.airborne||this.perched}
   jump(){
     if(this.state.mode!=='walk'||this.chair||this.airborne)return false;
+    // Travel can move the walker before the first tick at the new spot.
+    if(!this.perched)this.base=this.state.foot;
     this.vy=launchSpeed(this.inside?INDOOR_HOP:JUMP_HEIGHT);
     this.airborne=true;
     return true
@@ -167,6 +169,7 @@ export class Player {
   }
   launchWater(refresh=false){
     const s=this.state,w=this.world;
+    this.touchDown();
     if(s.mode==='sail'){
       if(refresh&&!sailingWater(w).collideWater(s.x,s.z,boatClearance))return false;
       return this.sail.launch(s,true)
@@ -184,6 +187,7 @@ export class Player {
     const s=this.state,w=this.world;
     const spot=w.findLand(s.x,s.z);
     if(!spot)return false;
+    this.touchDown();
     const moved=s.x!==spot.x||s.z!==spot.z;
     this.stop();
     Object.assign(s,{x:spot.x,z:spot.z,speed:0});

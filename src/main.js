@@ -472,9 +472,10 @@ function retrieve(){
 async function land(){
   if(view!=='game'||!flying())return;
   const {drone}=game,far=dist(drone.x,drone.z,state.x,state.z)>STILL_LOADED;
-  stop();pilot.show(false);
+  // Even a nearby landing can yield while the ground detail reloads.
+  // Keep input and the render loop paused until priming has finished.
+  stop();pilot.show(false);view='loading';
   if(far){
-    view='loading';
     loading.querySelector('strong').textContent='Landing';
     loading.style.setProperty('--progress',.1);loading.hidden=false;
     await frame()

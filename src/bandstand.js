@@ -42,7 +42,7 @@ function lampRig(b,x,y,z,turn){
   }
   b.box(x,y+.017,z+.021,.347,.035,.073,iron)
 }
-function stageArch(b){
+function stageArch(b,block){
   const width=5.14,depth=3.51;
   const roof=4.691,peak=5.85;
   const y=x=>peak-(peak-roof)*Math.abs(x)/width;
@@ -61,6 +61,7 @@ function stageArch(b){
     for(const s of [-1,1]){
       const u=x*.909,d=end*.817*s;
       b.box(u,2.56,d,.179,4.626,.2,steel);
+      block(u,d,.133);
       b.box(u,.769,d,.263,.383,.263,0x777769);
       b.box(u,3.55,d,.251,.09,.238,0xa7aea3);
       for(let j=0;j<9;j++){
@@ -99,6 +100,7 @@ function stageArch(b){
       rail(b,[x-.327,4.177-i*.35,2.906],[x-.32,3.909-i*.35,2.906],.011,0x979782,4)
     }
     b.box(4.217*s,1.18,2.931,.723,1.035,.747,0x191d1e);
+    block(4.217*s,2.931,.42); // No headroom under the speaker stack.
     for(let k=0;k<3;k++)b.box(4.217*s,.872+.317*k,3.294,.66,.298,.075,iron)
     for(const v of [-1,1]){
       const a=x+v*.248;
@@ -110,10 +112,11 @@ function stageArch(b){
   letters(b,'TERRACE STAGE',4.688,.267,1.39)
 }
 
-function stageGear(b){
+function stageGear(b,block){
   // Touring microphone with a tripod foot, mesh head, angled boom and
   // weighted floor monitors. Keep the view across the lake open.
   const x=-.918,z=2.143;
+  block(x,z,.035);
   for(let k=0;k<3;k++){
     const a=TAU*k/3;
     rail(b,[x,.78,z],[x+.327*Math.cos(a),.614,z+.327*Math.sin(a)],.017,iron)
@@ -125,6 +128,7 @@ function stageGear(b){
   b.oval(x+.539,2.216,z-.451,.042,.04,.051,0xb0b1ae,8,5);
   for(const s of [-1,1]){
     const u=s*2.024;
+    block(u,2.737,.349,1.029);
     b.box(u,.74,2.737,.779,.272,.481,0x242324);
     const p=(side,d,h)=>[u+side*.354,h,d];
     b.quad(p(-1,2.478,.813),p(1,2.478,.813),p(1,2.966,1.029),p(-1,2.966,1.029),0x494846);
@@ -149,11 +153,18 @@ export function pavilion(b,w){
   b.box(0,.287,0,10.06,.574,6.59,0xf9efe1,10,2.37);
   b.box(0,.586,0,10.045,.024,6.57,0xf3e5d5,12,2.379);
   b.box(0,.567,3.294,10.11,.069,.115,0xc2b9ab);
-  stageArch(b);
-  stageGear(b);
+  // Use the same transform as the stage mesh. Only the low cabinets
+  // and floor monitors have room to stand on top.
+  function block(u,v,r,h=Infinity){
+    const [x,top,z]=b.point(u,h,v);
+    w.circle(x,z,r,'stage',{top})
+  }
+  stageArch(b,block);
+  stageGear(b,block);
   // A pair of low equipment cabinets on the unoccupied stage.
   for(let i of [-1,1]){
     const x=i*3.56;
+    block(x,-1.898,.42,1.712);
     b.box(x,1.16,-1.898,.727,1.103,.692,0x373a3d);
     for(let j of [-1,1])b.box(x+j*.347,1.16,-1.556,.021,1.105,.031,0xa4a39b);
     for(let j=0;j<5;j++)b.box(x,1.647-j*.076,-1.541,.604,.054,.022,0x242521)
