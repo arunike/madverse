@@ -3,7 +3,7 @@ import {FLAMINGOS} from './flamingo-trail.js';
 const prefix='madverse.flock.v1.';
 export const flockReach=3.2;
 export const fromBird=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-export const onLand=mode=>mode==='walk'||mode==='bike'||mode==='recumbent';
+export const onLand=mode=>mode==='walk'||mode==='bike'||mode==='recumbent'||mode==='hotdog';
 
 // One independent, write-once check per bird. A second tab finding a
 // different bird or returning via Back can't roll progress backwards.

@@ -11,6 +11,8 @@ const portals=[
   [0,2.3,1,'',[-59.2,807.9,-58.4,794.6]],
   [0,2.3,1,'',[-87.7,781.6,-88.5,794.6]],
   [4,3.7,1,'East Campus Mall',[65.6,862.7,65.8,839.5]],
+  // OSM 944416759 is at street grade beneath the Engineering Centers link.
+  [3,4.7,1,'Engineering Drive',[-1057,447,-1057,450.4]],
 ];
 
 // Profiles fitted to Dane County bridge returns. The East Campus Mall

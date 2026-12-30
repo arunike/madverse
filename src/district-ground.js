@@ -1,3 +1,4 @@
+import {underHighland} from './highland-link.js';
 import {ecbId,ecbGrade} from './ecb-site.js';
 import {loftsId,loftsGround} from './art-lofts-site.js';
 import {gradeLandings} from './academic-landings.js';
@@ -6,6 +7,7 @@ import {academicWalks} from './academic-walks.js';
 import {vetNorth,hospitalCourt} from './veterinary-site.js';
 import {educationId,educationGround} from './education-site.js';
 import {chemistryId,chemistryCourt} from './chemistry-site.js';
+import {rennebohmGround} from './rennebohm-site.js';
 import {breeseWalk} from './breese-site.js';
 import {labEdge,underLab} from './district-arcade.js';
 import {childrensId,childrensApproach} from './childrens-site.js';
@@ -16,6 +18,8 @@ import {wendtId,wendtGround} from './wendt-site.js';
 import {watersGround} from './district-waters-site.js';
 import {heightsGround} from './district-heights-site.js';
 import {nielsenGround} from './district-nielsen-site.js';
+import {medicalGround} from './medical-center-site.js';
+import {luckysGround} from './street-luckys-site.js';
 
 // New construction postdating the 2017 terrain. Retain compact public
 // outlines at grade and use separate outlines for the cantilevers.
@@ -88,6 +92,7 @@ function houseWalks(w,apron){
 // Called with the elevation raster decoded, before buildings and trees
 // become obstacles. No walking or cycling centreline needs to move.
 export function gradeDistrict(w){
+  underHighland(w);
   const [ox,oz,ex,ez]=w.bounds;
   if(ox> -602||ex< -68||oz>411||ez<614)return;
   const east=w.buildings.find(b=>b[0]===1531310168);
@@ -118,6 +123,7 @@ export function gradeDistrict(w){
     childrensApproach(w,apron,grade);
   academicWalks(w,apron);
   gradeLandings(w,grade);
+  medicalGround(w,apron,grade);
   if(ox<=-1120&&oz<=414&&ex>=-1057&&ez>=524&&w.buildings.some(b=>b[0]===ecbId&&b[6][0].length===40))
     ecbGrade(w,grade,apron);
   if(ox< -1281&&oz< -164)houseWalks(w,apron);
@@ -147,6 +153,7 @@ export function gradeDistrict(w){
     // edge of the drive, where the old lawn strip crossed the doors.
     apron([-159.853,-3.481,-155.173,-3.271,-155.399,.406,-159.818,.299])
   }
+  if(ox<=-2343&&oz<=-199&&ex>=-2218&&ez>=-111)rennebohmGround(w,apron);
   if(ox<=-1740&&oz<=60){
     const vet=w.buildings.find(b=>b[0]===vetNorth);
     if(vet?.[6][0].length===50)hospitalCourt(w,vet,apron,grade)
@@ -182,6 +189,7 @@ export function gradeDistrict(w){
   if(ox<=-666&&oz<=-48)watersGround(w,apron,grade);
   if(ox<=-3006&&oz<=-1292)heightsGround(w,apron);
   if(ox<=-2528&&oz<=-340&&ex>=-2404&&ez>=-220)nielsenGround(w,apron,grade);
+  if(ox<=-691&&ex>=-642&&oz<=1032&&ez>=1098)luckysGround(w,apron);
   if(ox<=-1740&&oz<=-154){
     // Observatory Drive. Restore continuous paths to both sides of the
     // Bakke entrance court, where the old Natatorium lawn had remained.

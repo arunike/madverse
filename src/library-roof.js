@@ -1,3 +1,4 @@
+import {highlandLink,linkVolumes} from './highland-link.js';
 import {eastStop} from './street-station.js';
 import {libraryId} from './library-site.js';
 
@@ -15,6 +16,7 @@ export const upperVolumes=[
   [167.273,179.201,183.033,198.432,STACK_TOP,44.78,0xb8aa94]
 ];
 export function roofVolumes(b,add){
+  if(b[0]===highlandLink&&b[6][0].length===8)return linkVolumes(add);
   // Stop 10078 casts a canopy shadow. Keep the boarding aisle open.
   if(b[0]===eastStop){add(b[6],b[3]+2.97,b[3]+3.44);return}
   if(b[0]!==libraryId){add(b[6],b[3]-5,b[3]+b[4]);return}

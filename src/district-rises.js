@@ -1,3 +1,5 @@
+import {medicalPavilion,medicalAttic,medicalTower} from './district-medical-center.js';
+import {medicalId} from './medical-center-site.js';
 import {shade} from './mesh.js';
 import {chemistryUpper,chemistryRoof} from './district-chemistry.js';
 import {CUT_STONE,ENAMEL,IRON_SASH,LOUVRES} from './landmark-surfaces.js';
@@ -128,13 +130,20 @@ export function upperFloors(m,b,rise,lod){
     const [low,top,n,kind,...rings]=rise[i];
     const h=top-low;
     if(!n&&rings.length===1){
-      plantRoom(m,rings[0],y+low,y+top,lod);
+      // The two outdoor towers are separate from the small plant
+      // room behind the front parapet. Reduce its hidden detailing.
+      if(id===medicalId&&i>=6)medicalTower(m,rings[0],y+low,h,lod);
+      else plantRoom(m,rings[0],y+low,y+top,id===medicalId?Math.min(lod+1,2):lod);
       continue
     }
     for(const p of rings)elevations(m,p,y+low,(a,edge)=>{
       // The north curtainwall at Engineering Hall spans both roof plates.
       if(id===56997838&&i===5&&edge===2)return;
-      if(kind==='chem')chemistryUpper(m,a,h,n,lod,chemistryRows);
+      if(id===medicalId&&i===2&&(edge===57||edge===59||edge===61))
+        medicalPavilion(m,a,h,lod,edge!==59);
+      else if(id===medicalId&&i===3&&(edge===7||edge===9||edge===11))
+        medicalAttic(m,a,h,lod,edge===9);
+      else if(kind==='chem')chemistryUpper(m,a,h,n,lod,chemistryRows);
       else if(a<2.06||!n)m.panel(a/2,h/2,0,a,h,0xc9c1b3,10);
       else if(id===107463295&&top===29.86)m.panel(a/2,h/2,0,a,h,0xb8d1df,IRON_SASH,Math.max(1,Math.round(a/1.7)),n*3);
       else if(kind==='rib'||kind==='redrib')ribs(m,a,h,n,lod,id,kind==='redrib');

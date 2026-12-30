@@ -6,7 +6,7 @@ import {letterBlend,letterMode,letterShader,letterVertex} from './landmark-lette
 import {material} from './light.js';
 import {reliefMasks} from './landmark-relief.js';
 import {specular,raySurface} from './ray-shader.js';
-import {facadeGrid,reflectedFacadeShader} from './landmark-reflections.js';
+import {facadeGrid,reflectionGrid,reflectedFacadeShader} from './landmark-reflections.js';
 import {distantFacade} from './landmark-distance.js';
 import {bondedSurface} from './building-masonry.js';
 import {apertureVertex,registerGlazing,glazingShader} from './building-glazing.js';
@@ -73,33 +73,8 @@ export function capitals(m,text,x,y,z,w,h,color){
   }
 }
 
-// A sparse grid of the actual nearby tree positions keeps reflections fixed
-// to the landscape as the camera walks past the glass. Render targets and
-// mirrored scene draws are unnecessary. The leaf masks are already loaded.
-function reflectionGrid(world){
-  const W=384,H=288,S=6,ox=-1728,oz=-432;
-  const data=new Float32Array(W*H*4),score=new Float32Array(W*H).fill(1e7);
-  for(const [x,z,h,evergreen] of world.trees){
-    if(x<ox||x>=ox+W*S||z<oz||z>=oz+H*S||h<2.25)continue;
-    const gx=(x-ox)/S-.5,gz=(z-oz)/S-.5,k=Math.round(gx),l=Math.round(gz);
-    const y=world.altitude(x,z),r=h>16?2:1;
-    for(let i=Math.max(0,k-r);i<=Math.min(W-1,k+r);i++){
-      for(let j=Math.max(0,l-r);j<=Math.min(H-1,l+r);j++){
-        const cell=i+j*W,d=((gx-i)**2+(gz-j)**2)/(h+5);
-        if(d>=score[cell])continue;
-        score[cell]=d;
-        const n=cell*4;
-        data[n]=x;data[n+1]=y;data[n+2]=z;data[n+3]=evergreen?-h:h
-      }
-    }
-  }
-  const t=new T.DataTexture(data,W,H,T.RGBAFormat,T.FloatType);
-  t.needsUpdate=true;
-  return t
-}
-
 const surfaceShader=picketShader+benchShader+`
-uniform sampler2D letterMask,canopyAtlas,treeGrid;
+uniform sampler2D letterMask,canopyAtlas;
 vec2 facadePoint(vec3 p,vec3 n){
   vec3 a=abs(n);
   if(a.y>.75)return p.xz;
@@ -108,9 +83,9 @@ vec2 facadePoint(vec3 p,vec3 n){
 ${letterShader}
 vec3 reflectedTree(vec3 outdoor,vec3 ray,vec2 horizontal,float depth){
   vec2 pos=vP.xz+horizontal*depth;
-  ivec2 cell=ivec2(floor((pos+vec2(1728.,432.))/6.));
-  if(cell.x<0||cell.y<0||cell.x>=384||cell.y>=288)return outdoor;
-  vec4 tree=texelFetch(treeGrid,cell,0);
+  ivec2 cell=reflectionCell(pos);
+  if(outsideReflection(cell))return outdoor;
+  vec4 tree=treeInCell(cell);
   if(abs(tree.w)<1.)return outdoor;
   vec2 delta=tree.xz-vP.xz;
   float along=dot(delta,horizontal);

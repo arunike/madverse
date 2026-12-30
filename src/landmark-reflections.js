@@ -1,33 +1,77 @@
 import * as T from 'three';
 import {hamelGlass} from './hamel-glass.js';
-import {bbox,closest} from './geo.js';
 
-// A two-dimensional index of nearby wall segments. Each texel stores a
-// local plane and the sill/eaves heights. Intersect the reflected view ray
-// with the actual plane, avoiding six-meter steps in reflected rooflines.
-// RGBA8 occupies 432 KiB and is shared by all architecture blocks.
+// Align both textures with the original 6 m cells. The campus raster
+// ends at x = 768, but the North Henry Street extension reaches 1024.
+export const reflectionMap={W:771,H:516,S:6,ox:-3594,oz:-1800};
+const {W,H,S,ox,oz}=reflectionMap;
+
+// A sparse grid of the actual nearby tree positions keeps reflections fixed
+// to the landscape as the camera walks past the glass. Render targets and
+// mirrored scene draws are unnecessary. The leaf masks are already loaded.
+export function reflectionGrid(world){
+  const data=new Uint16Array(W*H*4),score=new Float32Array(W*H).fill(1e7);
+  const half=T.DataUtils.toHalfFloat;
+  for(const [x,z,h,evergreen] of world.trees){
+    if(x<ox||x>=ox+W*S||z<oz||z>=oz+H*S||h<2.25)continue;
+    const gx=(x-ox)/S-.5,gz=(z-oz)/S-.5,k=Math.round(gx),l=Math.round(gz);
+    const y=half(world.altitude(x,z)),height=half(evergreen?-h:h),r=h>16?2:1;
+    for(let i=Math.max(0,k-r);i<=Math.min(W-1,k+r);i++){
+      for(let j=Math.max(0,l-r);j<=Math.min(H-1,l+r);j++){
+        const cell=i+j*W,d=((gx-i)**2+(gz-j)**2)/(h+5);
+        if(d>=score[cell])continue;
+        score[cell]=d;
+        const n=cell*4;
+        // Offset from the cell center. An absolute half-float coordinate
+        // in the west of the map would jump two metres between values.
+        data[n]=half(x-(ox+(i+.5)*S));data[n+1]=y;
+        data[n+2]=half(z-(oz+(j+.5)*S));data[n+3]=height
+      }
+    }
+  }
+  const t=new T.DataTexture(data,W,H,T.RGBAFormat,T.HalfFloatType);
+  t.needsUpdate=true;
+  return t
+}
+
+// A cell stores a wall plane and the floor and eave heights. Only
+// visit cells close to each segment. Scanning whole building rectangles
+// repeatedly tested every edge of the stadium against its empty center.
+// Traffic shares these two textures with buildings (4.55 MiB total).
 export function facadeGrid(world){
-  const W=384,H=288,S=6,ox=-1728,oz=-432;
-  const data=new Uint8Array(W*H*4),score=new Float32Array(W*H).fill(5.6);
+  const data=new Uint8Array(W*H*4),reach=Math.fround(5.6);
+  // At a shared corner a tie belongs to the first segment. Rounding
+  // squared distances to float32 can flip the wall normal by 90°.
+  const best=new Float64Array(W*H).fill(reach*reach);
+  const left=ox+.5*S,top=oz+.5*S;
   for(const b of world.buildings){
-    const line=b[6][0],[l,t,r,f]=bbox(line);
-    const x0=Math.max(0,Math.floor((l-5.6-ox)/S));
-    const z0=Math.max(0,Math.floor((t-5.6-oz)/S));
-    const x1=Math.min(W-1,Math.floor((r+5.6-ox)/S));
-    const z1=Math.min(H-1,Math.floor((f+5.6-oz)/S));
-    if(b[4]<3||x0>x1||z0>z1)continue;
-    for(let j=z0;j<=z1;j++)for(let i=x0;i<=x1;i++){
-      const X=ox+(i+.5)*S,Z=oz+(j+.5)*S;
-      const hit=closest(line,X,Z,true),k=i+j*W;
-      if(hit.dist>=score[k])continue;
-      const normal=hit.angle+Math.PI*.5;
-      const distance=(hit.x-X)*Math.cos(normal)+(hit.z-Z)*Math.sin(normal);
-      score[k]=hit.dist;
-      const warm=b[7]==='brick'||b[0]===37804098||b[0]===37723611;
-      data[k*4]=(Math.round(normal*128/Math.PI)+256)%256;
-      data[k*4+1]=Math.round(distance*20+128);
-      data[k*4+2]=(Math.max(0,Math.min(127,Math.round(b[3]*2)))<<1)+(warm?1:0);
-      data[k*4+3]=Math.max(1,Math.min(255,Math.round((b[3]+b[4])*2)))
+    if(b[4]<3)continue;
+    const line=b[6][0];
+    const warm=b[7]==='brick'||b[0]===37804098||b[0]===37723611;
+    const base=(Math.max(0,Math.min(127,Math.round(b[3]*2)))<<1)+(warm?1:0);
+    const eaves=Math.max(1,Math.min(255,Math.round((b[3]+b[4])*2)));
+    for(let p=0,q=line.length-2;p<line.length;q=p,p+=2){
+      const x=line[q],z=line[q+1],u=line[p],v=line[p+1];
+      const x0=Math.max(0,Math.ceil((Math.min(x,u)-reach-left)/S));
+      const z0=Math.max(0,Math.ceil((Math.min(z,v)-reach-top)/S));
+      const x1=Math.min(W-1,Math.floor((Math.max(x,u)+reach-left)/S));
+      const z1=Math.min(H-1,Math.floor((Math.max(z,v)+reach-top)/S));
+      if(x0>x1||z0>z1)continue;
+      const dx=u-x,dz=v-z,len2=dx*dx+dz*dz;
+      if(!len2)continue;
+      const normal=Math.atan2(dz,dx)+Math.PI*.5;
+      const angle=Math.round(normal*128/Math.PI),nx=Math.cos(normal),nz=Math.sin(normal);
+      for(let j=z0;j<=z1;j++)for(let i=x0;i<=x1;i++){
+        const X=left+i*S,Z=top+j*S,k=j*W+i;
+        const f=Math.min(1,Math.max(0,((X-x)*dx+(Z-z)*dz)/len2));
+        const a=x+f*dx-X,c=z+f*dz-Z,d=a*a+c*c;
+        if(d>=best[k])continue;
+        best[k]=d;
+        data[4*k]=angle&255;
+        data[4*k+1]=Math.round(128+20*(a*nx+c*nz));
+        data[4*k+2]=base;
+        data[4*k+3]=eaves
+      }
     }
   }
   const texture=new T.DataTexture(data,W,H);
@@ -44,7 +88,22 @@ float frameExposure(vec3 pos,vec3 n,float coverage,float ordinary){
 }`;
 
 export const reflectedFacadeShader=sashShadow+`
-uniform sampler2D wallGrid;
+uniform sampler2D wallGrid,treeGrid;
+const vec2 reflectionOrigin=vec2(${ox}.,${oz}.);
+ivec2 reflectionCell(vec2 p){
+  return ivec2(floor((p-reflectionOrigin)/${S}.));
+}
+bool outsideReflection(ivec2 c){
+  return c.x<0||c.y<0||c.x>=${W}||c.y>=${H};
+}
+vec2 reflectionCenter(ivec2 c){
+  return (vec2(c)+.5)*${S}.+reflectionOrigin;
+}
+vec4 treeInCell(ivec2 c){
+  vec4 tree=texelFetch(treeGrid,c,0);
+  tree.xz+=reflectionCenter(c);
+  return tree;
+}
 // Occupied buildings in the reflection are low-detail proxies. Sky and
 // foliage remain continuous when the sight line clears the eaves.
 vec3 facingWall(vec3 outdoor,vec3 ray,vec2 horizontal,float detail){
@@ -53,15 +112,15 @@ vec3 facingWall(vec3 outdoor,vec3 ray,vec2 horizontal,float detail){
     if(i>=6&&detail<.42)break;
     float along=6.4+float(i)*6.9;
     vec2 pos=vP.xz+along*horizontal;
-    ivec2 cell=ivec2(floor((pos+vec2(1728.,432.))/6.));
-    if(cell.x<0||cell.y<0||cell.x>=384||cell.y>=288)break;
+    ivec2 cell=reflectionCell(pos);
+    if(outsideReflection(cell))break;
     vec4 data=floor(texelFetch(wallGrid,cell,0)*255.+.5);
     if(data.a<.5)continue;
     float turn=data.r*.0245436926;
     vec2 N=vec2(cos(turn),sin(turn));
     float forward=dot(N,horizontal);
     if(abs(forward)<.179)continue;
-    vec2 plane=(vec2(cell)+.5)*6.-vec2(1728.,432.)+N*(data.g-128.)*.05;
+    vec2 plane=reflectionCenter(cell)+N*(data.g-128.)*.05;
     float dist=dot(N,plane-vP.xz)/forward;
     if(abs(dist-along)>6.1||dist<3.2)continue;
     float y=vP.y+slope*dist;

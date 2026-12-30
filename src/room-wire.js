@@ -4,6 +4,7 @@ export const ROOM_SIZE=4;
 export const TIMEOUT=30_000;
 export const ROOM_PATH='/api/lakeside/v1';
 export const MODES=['walk','bike','recumbent','kayak','sail'];
+export const WIRE_MODES=[...MODES,'hotdog'];
 export const ALPHABET='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 export const CODE=/^[2-9A-HJ-NP-Z]{16}$/;
 export const PEER=/^[0-9a-f]{24}$/;
@@ -24,7 +25,7 @@ export const cleanCode=s=>String(s).toUpperCase().replace(/[\s-]/g,'');
 // level) and the rod's angle and tension.
 const limits=[
   [1,2147483647],[-358400,179200],[-179200,128000],[-400,22000],
-  [0,3599],[0,4],[-3500,3500],[-3500,3500],[0,31],[0,255],[0,1],[0,1],[0,2]
+  [0,3599],[0,5],[-3500,3500],[-3500,3500],[0,31],[0,255],[0,1],[0,1],[0,2]
 ];
 const variants=[[],[[-155,155],[-38,38],[-100,100],[0,100],[-100,100]],
   [[-9500,9500],[-9500,9500],[-4500,5000],[-180,180],[0,100]]];
@@ -41,7 +42,7 @@ export function validSample(v){
 export function sample(seq,state,player,interior,greeting,paused,direct,fishing){
   const {x,z,foot,yaw,mode}=state;
   const cm=x=>Math.round(x*100);
-  const frame=[seq,cm(x),cm(z),cm(foot||0),(Math.round(yaw*10)%3600+3600)%3600,MODES.indexOf(mode),
+  const frame=[seq,cm(x),cm(z),cm(foot||0),(Math.round(yaw*10)%3600+3600)%3600,WIRE_MODES.indexOf(mode),
     paused?0:cm(player.forward),paused?0:cm(player.side),interior||0,greeting,+!!paused,+!!direct];
   if(mode==='sail'&&player.sail){
     const {boom,heel,rudder,load,crew}=player.sail.pose();
@@ -53,7 +54,7 @@ export function sample(seq,state,player,interior,greeting,paused,direct,fishing)
   return frame
 }
 export function pose(s){
-  const result={seq:s[0],x:s[1]*.01,z:s[2]*.01,y:s[3]*.01,yaw:s[4]*.1,mode:MODES[s[5]],
+  const result={seq:s[0],x:s[1]*.01,z:s[2]*.01,y:s[3]*.01,yaw:s[4]*.1,mode:WIRE_MODES[s[5]],
     forward:s[6]*.01,side:s[7]*.01,interior:s[8],greeting:s[9],paused:!!s[10],direct:!!s[11]};
   if(s[12]===1)result.sail={boom:s[13]*.01,heel:s[14]*.01,rudder:s[15]*.01,load:s[16]*.01,crew:s[17]*.01};
   if(s[12]===2)result.fishing={dx:s[13]*.01,dz:s[14]*.01,dy:s[15]*.01,pitch:s[16],tension:s[17]*.01};

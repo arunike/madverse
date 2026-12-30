@@ -62,7 +62,9 @@ export class FriendRoom{
   }
   frame(input=this.read()){
     const {state,player,interior,paused,fishing}=input;
-    return sample(++this.seq,state,player,interior,this.greeting,paused||document.hidden,this.direct,fishing)
+    // Private-room workers built before mode 5 reject frame[5]===5 with HTTP 400.
+    const wireState=!this.hotdogSupported&&state.mode==='hotdog'?{...state,mode:'walk'}:state;
+    return sample(++this.seq,wireState,player,interior,this.greeting,paused||document.hidden,this.direct,fishing)
   }
   send(){
     const now=performance.now();

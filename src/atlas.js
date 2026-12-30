@@ -1,4 +1,5 @@
 import {courtPaths} from './rec-courts.js';
+import {medicalPaths,medicalShortcut} from './medical-center-site.js';
 import {
   Bird, Armchair, Landmark, Trees, Sailboat, Castle, BookOpen, FlaskConical, Bell,
   Telescope, Flower2, Waves, TreePine, Coffee, Trophy, Camera, BusFront, ArrowRight, LocateFixed,
@@ -47,6 +48,7 @@ const weight = {
   bike: [1.24, 1.4, 1.12, 1.2, 1, 1.15, 6, Infinity, 1.45],
   recumbent: [1.24, 1.4, 1.12, 1.2, 1, 1.15, 6, Infinity, 1.45],
   car: [6, 1, 1, 1.1, 6, 6, 40, Infinity, 9],
+  hotdog: [1.4, 1.15, 1.0, 1.05, 1.25, 1.15, Infinity, Infinity, 1.6],
 };
 
 class Queue {
@@ -93,7 +95,7 @@ class Paths {
       }
       return nodes.get(id);
     };
-    const add=(type,p)=>{
+    const add=(type,p,walkOnly=false)=>{
       let a=at(p[0],p[1]);
       const elevated=world.overhead?.has(p);
       for (let i=2; i<p.length; i+=2) {
@@ -102,6 +104,9 @@ class Paths {
         for (let j=1;j<=n;j++) {
           const b=at(x+dx*j/n,z+dz*j/n);
           if (a===b) continue;
+          // Keep the endpoints shared. A cyclist snapping to the middle
+          // of a divided stair would bypass the cost of the stair edges.
+          if(walkOnly&&(i+2<p.length||j<n))b.walkOnly=true;
           // Enter a bridge by its mapped approach instead of snapping to
           // its projection from a road or path that passes underneath.
           if(elevated)a.raised=b.raised=true;
@@ -125,6 +130,7 @@ class Paths {
       add(0,[-1798.57,-81.8,-1910,-57,-1796.9,-38.48])
     }
     courtPaths(world,add);
+    this.medical=medicalPaths(world,add);
     // Extend the footways onto the permanent deck and optional swim platform.
     add(0,[145.8,5.9,144.6,3,145.1,-18,145.5,-36,147.8,-36.8]);
     if(world.summerPiers)add(0,[49.2,7.2,49.26,4.8,56.82,-33.6,63,-32.4]);
@@ -141,6 +147,7 @@ class Paths {
     add(0,[34.2,3.9,37.8,5,37.8,16,41.4,18,41.4,21,40.2,22.5]);
   }
   clear(a,b) {
+    if(this.medical&&!a.edges&&b.edges&&medicalShortcut(a,b))return false;
     // Raised abutments have square corners. A line can clip just a few
     // centimeters of one when departing the sidewalk on a bicycle.
     const bridge=Math.max(a.x,b.x)>-82 && Math.min(a.x,b.x)<-26 &&
@@ -186,14 +193,14 @@ class Paths {
     }
     return true;
   }
-  entrances(p) {
+  entrances(p,mode) {
     // Lawns, plazas and trails can be well away from the nearest path node.
     const found=new Map();
     for (const r of [15,42,100,190]) {
       const nearby=[...this.grid.near(p.x,p.z,r)].filter(q=>distance(p,q)<r);
       nearby.sort((a,b)=>distance(p,a)-distance(p,b));
       for (const q of nearby) {
-        if (q.raised || !this.clear(p,q)) continue;
+        if (q.raised || (q.walkOnly&&mode!=='walk') || !this.clear(p,q)) continue;
         found.set(q,distance(p,q)*1.3);
         if (found.size>=16) break;
       }
@@ -203,7 +210,7 @@ class Paths {
   }
   // A rider can stop on an unmapped pier or between rows of Terrace tables.
   // Search locally for a connection when no visible vertex reaches the goal.
-  reconnect(start,costs,via,push) {
+  reconnect(start,costs,via,push,mode) {
     const step=distance(start,PLACES[0])<60 ? .82 : 1.42;
     const todo=[{i:0,j:0,point:start,cost:0}];
     const seen=new Set([0]);
@@ -213,7 +220,7 @@ class Paths {
       if (cost>best+4) continue;
       if (i%2===0 && j%2===0) {
         for (const q of this.grid.near(point.x,point.z,7)) {
-          if (q.raised || costs.has(q) || distance(q,point)>7 || !this.clear(point,q)) continue;
+          if (q.raised || (q.walkOnly&&mode!=='walk') || costs.has(q) || distance(q,point)>7 || !this.clear(point,q)) continue;
           const total=cost+distance(point,q);
           push(q,total*1.3,point);
           best=Math.min(best,total);
@@ -238,7 +245,7 @@ class Paths {
     const across=turf&&inside(start)&&inside(end)&&turf.some(([,rings])=>
       inPolygon(rings,start.x,start.z)&&inPolygon(rings,end.x,end.z));
     if ((distance(start,end)<34||across) && this.clear(start,end)) return [start,end];
-    const last=this.entrances(end);
+    const last=this.entrances(end,mode);
     const costs=new Map(), via=new Map(), open=new Queue();
     const push=(p,cost,from)=>{
       if (cost>=(costs.get(p)??Infinity)) return;
@@ -246,12 +253,12 @@ class Paths {
       via.set(p,from);
       open.push(p,cost,cost+distance(p,end)*1.08);
     };
-    for (const [p,cost] of this.entrances(start)) push(p,cost,start);
+    for (const [p,cost] of this.entrances(start,mode)) push(p,cost,start);
     let best=Infinity, goal,attempt=0;
     while (true) {
       if (!open.heap.length) {
         if (goal || attempt++>=2) break;
-        this.reconnect(start,costs,via,push);
+        this.reconnect(start,costs,via,push,mode);
         if (!open.heap.length) break;
       }
       const {node:p,cost,score}=open.pop();
@@ -263,6 +270,7 @@ class Paths {
       }
       for (const edge of p.edges) {
         const q=edge.a===p ? edge.b : edge.a;
+        if(q.walkOnly&&mode!=='walk')continue;
         const next=cost+edge.length*weight[mode][edge.type];
         if (next>=(costs.get(q)??Infinity)) continue;
         // Trees, building entrances and unmapped furniture can obstruct edges.
@@ -979,7 +987,7 @@ export class Atlas {
     const route=target ? this.directions : this.previewRoute;
     // On water, a nearby landmark can still be several metres from its landing.
     const here=water?route?.landfall:d<place.radius;
-    const mode=state.mode==='car'?'Drive':state.mode==='sail'?'Sail':state.mode==='kayak'?'Kayak':state.mode==='recumbent'?'Recumbent':state.mode==='bike'?'Bike':'Walk';
+    const mode=state.mode==='car'?'Drive':state.mode==='sail'?'Sail':state.mode==='kayak'?'Kayak':state.mode==='hotdog'?'Hot Dog Truck':state.mode==='recumbent'?'Recumbent':state.mode==='bike'?'Bike':'Walk';
     const modeIcon=state.mode==='car'?CarFront:state.mode==='sail'?Sailboat:state.mode==='kayak'?Kayak:state.mode==='recumbent'?RecumbentIcon:state.mode==='bike'?Bike:Footprints;
     const status=here?(route?.landfall?'At the landing':'You’re here'):!route?.path.length ? meters(d)+' away' :
       water ? mode+' · '+meters(route.distance)+' to shore' :

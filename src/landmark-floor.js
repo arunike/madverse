@@ -4,12 +4,14 @@ import {emergencyFloor} from './veterinary-site.js';
 // Local datums shared by campus landmarks and their approach stairs.
 // Keep movement smooth across treads, especially in bicycle mode.
 import {unionBase,unionAxis,frontFloor,frontWall,pyleFloor,pyleWall} from './portico-floor.js';
+import {serviceFloor} from './rennebohm-site.js';
 import {stockFloor,stockWall} from './stock-steps.js';
 import {dairyFloor,dairyWall} from './babcock-steps.js';
 import {farmApproach,farmRail,lathropApproach,lathropRail,plazaFloor} from './district-climbs.js';
 import {labSlab,labRailing} from './district-arcade.js';
 import {eastLabFloor} from './deluca-east.js';
 import {delucaFloor} from './deluca-site.js';
+import {medicalFloor} from './medical-center-site.js';
 import {plazaSteps} from './union-court.js';
 import {galleryFloor} from './union-plaza.js';
 import {wendtFloor} from './wendt-site.js';
@@ -18,6 +20,7 @@ import {lutherFloor,lutherWall} from './luther-site.js';
 import {libraryFloor,libraryWall} from './library-steps.js';
 import {alumniFloor} from './alumni-steps.js';
 import {musicFloor,musicWall} from './hamel-walks.js';
+import {bowenFloor} from './street-luckys-site.js';
 import {hallFloor,hallWall,summitSteps,societySteps} from './hall-steps.js';
 export {unionBase};
 const bc=Math.cos(-1.423),bs=Math.sin(-1.423);
@@ -67,6 +70,7 @@ function societyWall(x,z,r){
 }
 export function unionFloor(x,z,ground){
   if(x> -1094&&x< -1084&&z>415&&z<426)return ecbFloor(x,z,ground);
+  if(z>1094&&z<1098&&x> -685&&x< -649)return bowenFloor(x,z,ground);
   if(x>332&&x<352&&z>864&&z<885)return loftsFloor(x,z,ground);
   if(x> -1726&&x< -1723&&z>65&&z<87)return emergencyFloor(x,z,ground);
   if(x> -721&&x< -694&&z>582&&z<592)return wendtFloor(x,z,ground);
@@ -76,12 +80,14 @@ export function unionFloor(x,z,ground){
   if(x>116&&x<124&&z>17&&z<24)return alumniFloor(x,z,ground);
   if(x>110&&x<125&&z>169&&z<192)return libraryFloor(x,z,ground);
   if(x> -911&&x< -866&&z>846&&z<885)return plazaFloor(x,z,ground);
+  if(x> -2239&&x< -2223&&z> -200&&z< -191)return serviceFloor(x,z,ground);
   if(x> -848&&x< -827&&z>159&&z<171)return farmApproach(x,z,ground);
   if(x> -1238&&x< -1228&&z>212&&z<220)return stockFloor(x,z,ground);
   if(x> -1122&&x< -1113&&z>212&&z<227)return dairyFloor(x,z,ground);
   if(x> -258&&x< -234&&z>377&&z<398)return lathropApproach(x,z,ground);
   if(x> -966&&x< -936&&z>345&&z<361)return eastLabFloor(x,z,ground);
   if(x> -1023&&x< -1004&&z>290&&z<335)return delucaFloor(x,z,ground);
+  if(x> -617&&x< -586&&z>359&&z<388)return medicalFloor(x,z,ground);
   if(x> -562&&x< -553&&z>31&&z<46)return watersFloor(x,z,ground);
   if(x> -262&&x< -220&&z> -40&&z< -31)return labSlab(x,z,ground);
   if(x> -320&&x< -292&&z>171&&z<203)return hallFloor(x,z,ground,summitSteps);

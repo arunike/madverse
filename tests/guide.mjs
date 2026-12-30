@@ -46,7 +46,7 @@ function simulate(a,b,mode,change=false,clock) {
   const label=a.id+' to '+b.id+' by '+mode;
   const length=begin(a,b,mode);
   let elapsed=0,moved=0,n=0;
-  const before=steps;
+  const before=steps,medical=a.id==='uw-429'||b.id==='uw-429';
   while (guide.active) {
     if (change && n===70) state.mode=state.mode==='walk'?'bike':'walk';
     const dt=clock?clock(n++):times[n++%times.length],{x,z,yaw}=state;
@@ -54,6 +54,7 @@ function simulate(a,b,mode,change=false,clock) {
     moved+=delta;
     elapsed+=dt;
     if (change || n%17===0) atlas.follow(state);
+    if (medical&&world.onLawn(state.x,state.z)) throw Error(label+' crossed the grass');
     if (world.collide(state.x,state.z,state.mode==='recumbent'?.33:state.mode==='bike' ? .302 : .219)) throw Error(label+' hit an obstacle');
     if (!Number.isFinite(delta) || delta>dt*travelSpeed(state.mode)+.00001) throw Error(label+' too fast');
     if (dist(x,z,state.x,state.z)>delta+.00001) throw Error(label+' jumped');
@@ -86,6 +87,22 @@ for (const [mode,frame,round] of [['recumbent',25,.1],['recumbent',1000/60,.005]
   const now=n=>Math.floor(n*frame/round+1e-6)*round/1000;
   for (let i=0;i<PLACES.length;i+=4)
     simulate(PLACES[i],PLACES[(i+3)%PLACES.length],mode,false,n=>now(n+1)-now(n));
+}
+// The Medical Sciences stair is divided by center rails. Follow must
+// reach either side and the Avenue. Both cycles take the curving walks.
+{
+  const entrance=TEACHING.find(p=>p.id==='uw-429');
+  const stops=[['University Avenue',-601.56,391.92],['foot',-601.69,386.43],
+    ['west lane',-602.94,385.99],['east lane',-600.49,385.99]];
+  for(const [id,x,z] of stops){
+    const p={id,x,z,yaw:.8,pitch:0};
+    for(const [a,b] of [[p,entrance],[entrance,p]])for(const mode of ['walk','bike','recumbent']){
+      const before=total;
+      simulate(a,b,mode);
+      const d=total-before;
+      assert(mode==='walk'?d<27:d>88&&d<123,mode+' via '+id+' traveled '+d+' m')
+    }
+  }
 }
 assert(topYawRate<110,'Abrupt turn of '+topYawRate+' degrees per second');
 // The street graph cannot use a raised stage as a shortcut. A visitor

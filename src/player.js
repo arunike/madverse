@@ -10,6 +10,7 @@ import {isAfloat,boatClearance} from './sailing-rules.js';
 import {sailingView} from './sailing-view.js';
 import {bridgeBlocked,bridgeDeck,bridgeFloor} from './park-bridge.js';
 import {deadEnd} from './dead-end.js';
+import {HOTDOG_SEATS} from './hotdog-vehicle.js';
 import {clamp,dist,mix,RAD,TAU,wrap} from './geo.js';
 
 // A safe seat can still face a bow stop, finger pier or the water. Keep
@@ -47,6 +48,10 @@ export class Player {
     this.world=world;this.state=state;this.audio=audio;this.notice=notice;
     this.keys=new Set();this.speed=0;this.turn=0;this.tilt=0;this.bob=0;this.distance=0;this.gait=0;
     this.recumbentTravel=0;
+    this.hotdogTravel=0;
+    this.hotdogView='third';
+    this.hotdogSeat=0;
+    this.hotdogPose=null;
     this.forward=this.side=this.stuck=0;this.pad=[0,0];this.stickBoost=false;
     this.goal=null;this.warnings={};this.touchDown();
     this.sail=new Sailing(this);this.driving=new Driving(this);
@@ -56,6 +61,10 @@ export class Player {
     this.centerStick?.();
     this.keys.clear();this.pad=[0,0];this.goal=null;this.stickBoost=false;
     this.forward=this.side=this.speed=this.turn=this.tilt=this.bob=0;
+  }
+  toggleHotdogView(){
+    this.hotdogView=this.hotdogView==='first'?'third':'first';
+    return this.hotdogView
   }
   // Raised feet belong to a walker only. `base` is the ground or bridge deck
   // below, which bridges need to tell their two levels apart.
@@ -253,7 +262,16 @@ export class Player {
   tick(dt,runOnFoot=false){
     if(this.state.mode==='sail')return this.sail.tick(dt);
     if(this.state.mode==='car')return this.driving.tick(dt);
-    const s=this.state,w=this.world,bike=s.mode==='bike',recumbent=s.mode==='recumbent',kayak=s.mode==='kayak',steerMode=bike||recumbent||kayak,keys=this.keys;
+    if(this.state.mode==='hotdog'&&this.hotdogSeat>0){
+      // Riding as a passenger: truck pose drives position; passenger can look around freely.
+      const held=(...str)=>str.some(v=>this.keys.has(v))?1:0;
+      const turn=held('ArrowRight','KeyE')-held('ArrowLeft','KeyQ');
+      if(turn)this.state.yaw=(this.state.yaw+dt*turn*90+360)%360;
+      this.state.pitch=clamp(this.state.pitch+dt*70*(held('PageUp')-held('PageDown')),-76,78);
+      this.speed=this.state.speed=0;
+      return 0
+    }
+    const s=this.state,w=this.world,bike=s.mode==='bike',recumbent=s.mode==='recumbent',kayak=s.mode==='kayak',hotdog=s.mode==='hotdog',steerMode=bike||recumbent||kayak||hotdog,keys=this.keys;
     const held=(...str)=>str.some(v=>keys.has(v))?1:0;
     let front=held('KeyW','ArrowUp')-held('KeyS','ArrowDown')+this.pad[1];
     let side=held('KeyD')-held('KeyA')+this.pad[0];
@@ -273,18 +291,18 @@ export class Player {
         turn=clamp(angle*3.4,-1,1);front=clamp(D*.56,.23,1)*Math.max(0,Math.cos(angle))
       }
     }
-    if(steerMode&&keys.has('Space'))front=0;
+    if(steerMode&&!hotdog&&keys.has('Space'))front=0;
     const boost=held('ShiftLeft','ShiftRight')||this.stickBoost||(walker&&runOnFoot);
     const top=this.inside?(boost?3.45:1.95):travelSpeed(s.mode,boost);
     // Keep eye height close to the floor profile while running up stairs.
     const eyeResponse=this.inside?.upper&&boost?14.5:12;
     const mag=Math.max(1,Math.hypot(front,side));
     front=front/mag;side=side/mag;
-    if(front<0)front*=kayak?.45:recumbent?.18:bike?.39:.72;
+    if(front<0)front*=kayak?.45:hotdog?.42:recumbent?.18:bike?.39:.72;
     let moved=0,blocked=null;
     const steps=Math.max(1,Math.ceil(dt/.018),Math.ceil(Math.max(Math.hypot(this.forward,this.side),top)*dt/.15)),delta=dt/steps;
     for(let n=0;n<steps;n++){
-      const speed=kayak?(keys.has('Space')?6.5:front?1.85:1.15):recumbent?(keys.has('Space')?16:front?2.4:2.8):bike?(keys.has('Space')?15:front?3.18:3.63):12.4;
+      const speed=kayak?(keys.has('Space')?6.5:front?1.85:1.15):hotdog?(front?2.6:2.1):recumbent?(keys.has('Space')?16:front?2.4:2.8):bike?(keys.has('Space')?15:front?3.18:3.63):12.4;
       const k=1-Math.exp(-speed*delta);
       this.forward=mix(this.forward,front*top,k);
       this.side=mix(this.side,side*top,k);
@@ -294,7 +312,7 @@ export class Player {
       s.pitch=clamp(s.pitch+delta*70*(held('PageUp')-held('PageDown')),-76,78);
       const sin=Math.sin(s.yaw*RAD),cos=Math.cos(s.yaw*RAD);
       const dx=(sin*this.forward+cos*this.side)*delta,dz=(-cos*this.forward+sin*this.side)*delta;
-      const r=kayak?paddleRadius:recumbent?.33:bike?.302:WALK_RADIUS;
+      const r=kayak?paddleRadius:hotdog?1.15:recumbent?.33:bike?.302:WALK_RADIUS;
       if(Math.abs(dx)+Math.abs(dz)>.00006){
         const x=s.x,z=s.z;
         const test=(u,v)=>{
@@ -315,15 +333,16 @@ export class Player {
         const step=dist(x,z,s.x,s.z);
         moved+=step;
         // The rider can change direction between draws. Keep the shared odometer unsigned.
-        if(recumbent)this.recumbentTravel+=this.forward<0?-step:step
+        if(recumbent)this.recumbentTravel+=this.forward<0?-step:step;
+        if(hotdog)this.hotdogTravel+=this.forward<0?-step:step
       }
       // Track exact deck height independently of the camera's damped eye.
       if(walker&&!this.chair)this.rise(delta);
       else if(!this.inside)s.foot=this.base=kayak?0:bridgeFloor(s.x,s.z,w.floor(s.x,s.z),s.foot);
-      const target=this.chair?this.chair.at.y+.766:this.inside?s.foot+this.hop+1.65:kayak?.86:s.foot+(recumbent?1.02:bike?1.62:1.71);
+      const target=this.chair?this.chair.at.y+.766:this.inside?s.foot+this.hop+1.65:kayak?.86:s.foot+(hotdog?1.56:recumbent?1.02:bike?1.62:1.71);
       this.eye=mix(this.eye,target,1-Math.exp(-eyeResponse*delta));
     }
-    const noWay=deadEnd(this,blocked==='wall'&&moved<.08*dt,front||side,dt,recumbent?.33:bike?.302:WALK_RADIUS);
+    const noWay=deadEnd(this,blocked==='wall'&&moved<.08*dt,front||side,dt,hotdog?1.15:recumbent?.33:bike?.302:WALK_RADIUS);
     if(blocked&&moved<.08*dt&&performance.now()>this.lastNotice){
       const words={
         lake:'Water’s edge · try a pier, Kayak or Sail',
@@ -348,14 +367,48 @@ export class Player {
     if(!steerMode&&!this.airborne&&this.gait>stride&&this.speed>.25){
       this.gait%=stride;this.audio.step(boost)
     }
-    this.tilt=mix(this.tilt,kayak?-this.turn*clamp(this.speed/4)*.04:recumbent?-this.turn*clamp(this.speed/12)*.095:bike?-this.turn*clamp(this.speed/6)*.065:0,1-Math.exp(-dt*8));
+    this.tilt=mix(this.tilt,kayak?-this.turn*clamp(this.speed/4)*.04:hotdog?-this.turn*clamp(this.speed/10)*.045:recumbent?-this.turn*clamp(this.speed/12)*.095:bike?-this.turn*clamp(this.speed/6)*.065:0,1-Math.exp(-dt*8));
     return moved
   }
   camera(cam,noMotion,zoom=1){
     if(this.state.mode==='sail')return sailingView(this,cam,noMotion,zoom);
     if(this.state.mode==='car')return this.driving.camera(cam,zoom);
-    const s=this.state,phase=this.distance*Math.PI/.89,bike=s.mode==='bike',recumbent=s.mode==='recumbent',kayak=s.mode==='kayak',steerMode=bike||recumbent||kayak;
+    const s=this.state,phase=this.distance*Math.PI/.89,bike=s.mode==='bike',recumbent=s.mode==='recumbent',kayak=s.mode==='kayak',hotdog=s.mode==='hotdog',steerMode=bike||recumbent||kayak||hotdog;
     const b=noMotion?0:this.bob;
+    if(hotdog){
+      const seatIdx=clamp(this.hotdogSeat||0,0,HOTDOG_SEATS.length-1);
+      const seat=HOTDOG_SEATS[seatIdx];
+      const vehYaw=this.hotdogSeat>0&&this.hotdogPose?this.hotdogPose.yaw:s.yaw;
+      const rad=vehYaw*RAD,sin=Math.sin(rad),cos=Math.cos(rad);
+      if(this.hotdogView==='first'){
+        // Seated in one of the 6 mustard/ketchup captain's chairs.
+        const [lx,ey,lz]=seat;
+        const cx=s.x+lx*cos-lz*sin,cz=s.z+lx*sin+lz*cos;
+        const vib=noMotion?0:.004*Math.cos(phase*.76)*b;
+        cam.position.set(cx,s.foot+ey+vib,cz);
+        cam.rotation.set(s.pitch*RAD,-s.yaw*RAD,noMotion?0:this.tilt*.45,'YXZ');
+      }else{
+        // Slightly wider chase camera to frame the full 5.3 m curved Wienermobile silhouette,
+        // pulling forward cleanly if backed close to a building wall.
+        let back=7.2;
+        for(let d=1.8;d<=7.2;d+=.45){
+          const tx=s.x-sin*d,tz=s.z+cos*d;
+          if(this.world.collide(tx,tz,.35)==='building'){back=Math.max(2.6,d-.55);break}
+        }
+        const cx=s.x-sin*back,cz=s.z+cos*back;
+        const pitchOff=clamp(-s.pitch,-20,35)*.05;
+        const ground=this.world.floor(cx,cz);
+        const cy=Math.max(ground+.75,s.foot+3.15+pitchOff);
+        cam.position.set(cx,cy,cz);
+        cam.lookAt(s.x+sin*2.0,s.foot+1.58,s.z-cos*2.0);
+      }
+      const speedFov=noMotion?0:clamp(this.speed-4,0,14)*.42;
+      const fov=(cam.aspect<.9?77:cam.aspect>2.1?59:66)+(this.hotdogView==='first'?4:2)+speedFov;
+      cam.fov=2*Math.atan(Math.tan(fov*RAD/2)/zoom)/RAD;
+      cam.near=.065+Math.max(0,Math.min(7,zoom-1))*.024;
+      cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
+      return
+    }
     const t=this.waveTime||0;
     const kSpeed=kayak?clamp(this.speed/6.7):0;
     const wobble=kSpeed*kSpeed;

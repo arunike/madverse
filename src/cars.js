@@ -32,7 +32,7 @@ export class Cars{
     this.group=new Group();this.group.name='Player cars';game.scene.add(this.group);
     this.drivers=new CarDrivers(game,this);
     this.board=()=>{};this.honked=()=>{};this.say=()=>{};
-    this.horns=new Horns(this,horn=>{game.audio?.honk(horn);this.honked(horn)},()=>game.audio?.quiet?.());
+    this.horns=new Horns(this,horn=>{game.audio?.hornNearby(horn);this.honked(horn)},()=>game.audio?.quiet?.());
     const {driving}=game.player,{traffic}=game.life;
     driving.traffic=at=>this.trafficAt(at);
     driving.people=(car,backwards)=>this.roomAhead(car,backwards);

@@ -44,9 +44,14 @@ export function worldIdentity(seat){
   return {...bird,name:bird.name+' '+seat}
 }
 const positive=n=>Number.isSafeInteger(n)&&n>0;
-function validSnapshot({self,online,nearby,profiles,activities}){
+function validHotdog(v){
+  return v===undefined||(Array.isArray(v)&&v.length===5&&v.every(n=>Number.isInteger(n))&&
+    v[0]>=0&&v[1]>=-358400&&v[1]<=179200&&v[2]>=-179200&&v[2]<=128000&&
+    v[3]>=-400&&v[3]<=22000&&v[4]>=0&&v[4]<=3599)
+}
+function validSnapshot({self,online,nearby,profiles,activities,hotdog}){
   if(!positive(self)||!positive(online)||!Array.isArray(nearby)||
-    nearby.length>WORLD_NEARBY||nearby.length>=online)return false;
+    nearby.length>WORLD_NEARBY||nearby.length>=online||!validHotdog(hotdog))return false;
   const seen=new Set([self]);
   for(const row of nearby){
     if(!Array.isArray(row)||row.length!==2||!positive(row[0])||seen.has(row[0])||
@@ -141,7 +146,10 @@ export class World{
     if(ws?.readyState!==WebSocket.OPEN||ws.bufferedAmount>1024)return;
     const input=this.read(),{state,player,interior,paused,fishing,profile}=input;
     this.syncProfile(profile);
-    const frame=sample(++this.seq,state,player,interior,this.greeting,paused||document.hidden,false,fishing);
+    // Older world servers only accept modes 0..4 and drop the socket on mode 5.
+    // Wait until a snapshot advertises `hotdog` support before sending mode 5.
+    const wireState=!this.hotdogSupported&&state.mode==='hotdog'?{...state,mode:'walk'}:state;
+    const frame=sample(++this.seq,wireState,player,interior,this.greeting,paused||document.hidden,false,fishing);
     if(!validSample(frame))return;
     if(!this.previous||now-this.lastSend>=4000||frame.length!==this.previous.length||
       frame.some((n,i)=>i&&n!==this.previous[i])){
@@ -150,7 +158,9 @@ export class World{
     }
     this.syncActivity(input,frame,now)
   }
-  receive({self,online,nearby,profiles,activities}){
+  receive({self,online,nearby,profiles,activities,hotdog}){
+    this.hotdog=hotdog??null;
+    if(hotdog!==undefined)this.hotdogSupported=true;
     if(profiles&&!this.profile){
       this.profile=blankProfile;
       this.syncProfile(this.read().profile)
@@ -192,6 +202,7 @@ export class World{
       ws.close();this.socket=null
     }
     this.peers.clear();this.profile=this.activity=undefined;
+    this.hotdog=null;this.hotdogSupported=false;
     this.id=this.seat=undefined
   }
   retry(){

@@ -12,7 +12,7 @@ var errFrame = errors.New("invalid movement frame")
 // connection flag must stay zero. Only private rooms use WebRTC.
 var poseBounds = [13][2]int{
 	{1, 2147483647}, {-358400, 179200}, {-179200, 128000}, {-400, 22000},
-	{0, 3599}, {0, 4}, {-3500, 3500}, {-3500, 3500}, {0, 31}, {0, 255},
+	{0, 3599}, {0, 5}, {-3500, 3500}, {-3500, 3500}, {0, 31}, {0, 255},
 	{0, 1}, {0, 0}, {0, 2},
 }
 var activityBounds = [3][][2]int{

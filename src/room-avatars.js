@@ -181,6 +181,11 @@ export class Company{
       boat.sync({x,z,yaw:s.yaw,speed},s.sail,time,{distance:d,still:this.game.settings?.reduce});
       return
     }
+    if(mode==='hotdog'){
+      // HotdogVehicle renders the seated driver and passengers inside the cab.
+      actor.mesh.visible=false;parts.root.visible=false;
+      return
+    }
     if(actor.detail!==quality){
       this.people.dress(actor,quality);
       if(this.game.interior)indoorVisitor(actor)

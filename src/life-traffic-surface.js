@@ -73,12 +73,12 @@ export function roadEnvironment(light,w){
   return {wallGrid,treeGrid,canopyAtlas}
 }
 const reflectedTrees=`
-uniform sampler2D treeGrid,canopyAtlas;
+uniform sampler2D canopyAtlas;
 vec3 roadTree(vec3 backdrop,vec3 ray,vec2 heading,float depth){
   vec2 samplePoint=vP.xz+heading*depth;
-  ivec2 cell=ivec2(floor((samplePoint+vec2(1728.,432.))/6.));
-  if(cell.x<0||cell.x>=384||cell.y<0||cell.y>=288)return backdrop;
-  vec4 tree=texelFetch(treeGrid,cell,0);
+  ivec2 cell=reflectionCell(samplePoint);
+  if(outsideReflection(cell))return backdrop;
+  vec4 tree=treeInCell(cell);
   float height=abs(tree.w);
   if(height<1.)return backdrop;
   vec2 delta=tree.xz-vP.xz;
