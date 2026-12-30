@@ -12,6 +12,8 @@ const FRAMES={
 };
 const INDOORS={distance:2.4,lift:.12};
 const SEATED={distance:2.6,lift:.5};
+// Outside and above the roof of the bus.
+const ABOARD={distance:12,lift:2.9};
 const TILT=-8,STEEPEST=-70,LOWEST_ORBIT=6;
 const PROBE=.12,RADIUS=.2;
 // The visitor and their seat or handlebars fill the first part of the way.
@@ -42,7 +44,7 @@ export class ThirdPerson{
   }
   follow(camera,dt){
     const {player,state,interior}=this.game;
-    const {distance,lift}=player.chair?SEATED:interior?INDOORS:FRAMES[state.mode];
+    const {distance,lift}=player.chair?.moving?ABOARD:player.chair?SEATED:interior?INDOORS:FRAMES[state.mode];
     const pitch=state.pitch+TILT,slope=clamp(pitch,STEEPEST,LOWEST_ORBIT)*RAD,yaw=state.yaw*RAD;
     const back=Math.cos(slope),rise=-Math.sin(slope);
     const top=player.eye+lift;
@@ -78,6 +80,7 @@ export class ThirdPerson{
     const {world,interior,state}=this.game,{foot}=state;
     if(interior)return interior.blocked(x,z,RADIUS,foot)||Math.abs(level(interior,x,z,foot)-foot)>TALLEST_BANK?'wall':null;
     if(bridgeBlocked(x,z,RADIUS,foot)||this.ground(x,z)>y+TALLEST_BANK)return 'wall';
+    if(this.game.bus?.blocks({x,y,z},RADIUS))return 'wall';
     const hit=world.collide(x,z,RADIUS,y);
     if(!hit||hit==='lake'||hit==='boundary')return null;
     return hit==='building'||hit==='wall'?'wall':'post'

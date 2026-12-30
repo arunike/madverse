@@ -149,6 +149,7 @@ body:has(#nav:not([hidden])) #toast{top:auto;bottom:calc(var(--btm) + 79px)}
   #nav-info{font-size:12px;padding:0;line-height:1.2}
   #turn,.bare{flex:none;width:27px;height:27px}
   #toast,body:has(#nav:not([hidden])) #toast{top:auto;bottom:calc(var(--btm) + 144px)}
+  body:has(#bus-near:not([hidden])) #toast{top:auto;bottom:calc(var(--btm) + 222px)}
   #stick{width:105px;height:105px}
   #hud .modes{width:192px}
   .shortcuts [data-do=map]{display:none}
@@ -186,6 +187,7 @@ body:has(#nav:not([hidden])) #toast{top:auto;bottom:calc(var(--btm) + 79px)}
   #compass{height:40px}
   #visited{display:none}
   #toast{bottom:calc(var(--btm) + 70px);top:auto}
+  body:has(#bus-near:not([hidden])) #toast{top:auto;bottom:calc(var(--btm) + 126px)}
   #nav{top:calc(var(--top) + 38px)}
 }
 .assist{background:var(--cream);border-radius:22px;font-size:13px;color:#36281f;padding:7px 13px;gap:6px}

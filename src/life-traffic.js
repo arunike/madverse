@@ -55,14 +55,17 @@ export class Traffic{
     }
     v.mesh.geometry=geometry;v.detail=detail
   }
+  // Someone in a vehicle is in nobody's way: the vehicle is the road user.
+  riders=[];
+  get aboard(){return this.riders.some(riding=>riding())}
   vulnerable(walker,dt,actors){
-    const users=[],{x,y,z}=walker;
-    if(y-this.world.altitude(x,z)<3.55){
+    const users=[],{x,z}=walker,y=walker.y??0;
+    if(!this.aboard&&y-this.world.altitude(x,z)<3.55){
       let vx=dt>0?(x-this.last.x)/dt:0,vz=dt>0?(z-this.last.z)/dt:0;
       if(vx*vx+vz*vz>169)vx=vz=0;
       users.push({x,z,vx,vz,radius:.589})
     }
-    this.last.copy(walker);
+    this.last.set(x,y,z);
     for(const [agent,{mesh}] of actors){
       if(!mesh.visible||agent.seated)continue;
       const {x,z}=mesh.position,s=agent.idle?0:agent.speed,theta=mesh.rotation.y;
@@ -70,17 +73,25 @@ export class Traffic{
     }
     return users
   }
+  // The bus and its rider move ahead of the camera, once per frame.
+  moved=false;
+  step(time,dt,actors,walker){
+    if(!this.flow)this.begin(time);
+    else if(time<this.lastTime||time>this.lastTime+2)this.flow.reset(time);
+    this.lastTime=time;
+    this.users=this.vulnerable(walker,dt,actors);
+    this.flow.step(time,Math.min(.25,dt),this.users)
+  }
   update(camera,time,dt,q,actors,walker=camera.position){
     const {x,z}=camera.position,range=[92,136,158][q]||136;
     const avenue=x> -820-range&&x<435+range&&z>395-range&&z<562+range;
     const park=(x-clamp(x,-84,-40))**2+(z-clamp(z,148,783))**2<range*range;
     this.group.visible=avenue||park;
     if(!this.group.visible)return;
-    if(!this.flow)this.begin(time);
-    else if(time<this.lastTime||time>this.lastTime+2)this.flow.reset(time);
-    this.lastTime=time;
-    const users=this.vulnerable(walker,dt,actors);
-    this.flow.step(time,Math.min(.25,dt),users);
+    // A rider's bus has already moved this frame, ahead of the camera.
+    if(!this.moved)this.step(time,dt,actors,walker);
+    this.moved=false;
+    const {users}=this;
     const look=camera.getWorldDirection(this.look);
     const width=Math.atan(Math.tan(camera.fov*RAD*.5)*camera.aspect);
     const cosine=Math.cos(width+.092),horizontal=Math.hypot(look.x,look.z);

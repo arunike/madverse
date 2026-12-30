@@ -84,8 +84,8 @@ function groupArrivals(peers,records){
   }
 }
 export class Friends{
-  constructor({game,read,atlas,travel,toast,dismiss,popup,view,saveName,activity}){
-    Object.assign(this,{game,read,atlas,travel,toast,dismiss,popup,view,saveName});
+  constructor({game,read,joining=()=>{},atlas,travel,toast,dismiss,popup,view,saveName,activity}){
+    Object.assign(this,{game,read,joining,atlas,travel,toast,dismiss,popup,view,saveName});
     this.endpoint=roomEndpoint(location);
     this.worldEndpoint=worldEndpoint(location);
     this.invite=invitation(location.hash);
@@ -174,6 +174,7 @@ export class Friends{
   start(code,onUnavailable){
     if(this.room&&!this.room.closed)return;
     if(this.open&&!this.saveName())return;
+    this.joining();
     this.onUnavailable=onUnavailable;
     const direct=this.query('[name="direct"]')?.checked===true;
     this.clearInvite();

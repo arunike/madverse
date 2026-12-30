@@ -206,6 +206,7 @@ function mode(to){
   if(view==='title'&&initialGame==='bags')$('#origin').textContent=to==='walk'?'Alumni Park':origin.name;
   if(view==='title'&&initialTrip)$('#origin').textContent=to===initialTrip.mode?initialTrip.name:origin.name;
   const prev=state.mode,wheeled=isWheeled(to);
+  if(prev!==to&&stayAboard())return;
   if(prev!==to){
     friends?.gestures.reset();
     if(to!=='sail')race?.stop();
@@ -312,6 +313,7 @@ function screen(to,{unavailable=false}={}){
   action('friends').hidden=to!=='game';
   action('options').hidden=to!=='title';action('pause').hidden=to!=='game';
   document.body.classList.toggle('playing',to!=='title');
+  if(to==='title')game?.bus?.leave();
   if(to==='title'){
     endFlight();race?.stop();flock?.stop();
     for(const id of Object.keys(localGames)){
@@ -351,7 +353,7 @@ async function prepare(startsInside=!!initialVisit){
         if(pendingPerf){pendingPerf=false;game.perf.setMode('full')}
       }
       friends=game.friends=new Friends({
-        game,atlas,saveName,activity,read:()=>({player,state,profile:playerProfile(settings),paused:view!=='game',interior:game.interior?.id,
+        game,atlas,saveName,activity,joining:leaveBus,read:()=>({player,state,profile:playerProfile(settings),paused:view!=='game',interior:game.interior?.id,
           dance:friends?.gestures.dance,
           snack:state.mode==='walk'&&!flying()&&!game.fishing?.busy?game.snack?.presence:undefined,
           fishing:game.fishing?.pose?.()}),toast,dismiss,popup,view:()=>view,
@@ -375,7 +377,7 @@ async function prepare(startsInside=!!initialVisit){
       game.bagsCourt=new BagsCourt(game);
       indoors.actions.append(...invitations.map(g=>g.button));
       hotdogBtn.hidden=true;
-      indoors.actions.append(hotdogBtn);
+      indoors.actions.append(hotdogBtn,busButton);
       friends.roomName=id=>findSite(id)?.name;
       friends.enterRoom=(id,peer,others)=>enter(findSite(id),-1,peer,others);
       const lens={
@@ -426,7 +428,7 @@ async function changeSunlight(select){
   }finally{select.disabled=false}
 }
 async function enter(site,i=-1,peer,others){
-  if(!site||view==='loading')return false;
+  if(!site||view==='loading'||backToSeat())return false;
   const starting=view==='title';
   dismiss(true);stop();endFlight();view='loading';
   loading.querySelector('strong').textContent=site.name;loading.hidden=false;
@@ -575,6 +577,7 @@ async function startActivity(id,source='menu'){
 }
 async function travel(destination=origin,to,activity){
   if(view==='loading')return;
+  if(backToSeat())return;
   const launch=!activity&&view==='title';
   const hunt=activity?.hunt||launch&&onLand(state.mode)&&!invitation(location.hash)&&initialFlock;
   // The online join waits for a playable frame before opening the socket.
@@ -614,7 +617,7 @@ async function travel(destination=origin,to,activity){
     }
     race.stop();
     if(activity||course)flock.stop();
-    indoors.leave();
+    indoors.leave();game.bus?.leave();
     if(to)mode(to);
     if(play)counters.servings.pack();
     state.target=null;atlas.routeTo(null,state);zoom=1;
@@ -668,6 +671,7 @@ function launch(){
   if(view!=='game'||flying())return;
   friends.gestures.reset();
   if(game.interior){toast('Step outside to launch the drone',2300,'DoorOpen');return}
+  if(stayAboard())return;
   cancelGuide();game.fishing.stow();counters.servings.pack();
   // The boat waits for its pilot, so the race clock does too.
   race.suspend();
@@ -715,6 +719,60 @@ function preferView(outside){
   if(player)player.sail.preferChase=outside;
   $('#view-button').setAttribute('aria-pressed',String(outside))
 }
+// Other players' games have no such bus in the same place, so buses are for
+// solo play.
+const sharing=()=>!!friends?.room&&!friends.room.closed;
+function leaveBus(){
+  if(!game.bus?.riding)return;
+  game.bus.leave();game.cutView();refreshBus();
+  toast('Buses are for solo play',3200,'UsersRound')
+}
+function stayAboard(){
+  if(!game?.bus?.riding)return false;
+  toast('Get off at a bus stop first',2100,'BusFront');return true
+}
+// The map, the pause menu and Games lead elsewhere. Not from a moving bus.
+function backToSeat(){
+  if(view==='title'||!game?.bus?.riding)return false;
+  dismiss(true);
+  if(view==='map')atlas.close();
+  screen('game');
+  return stayAboard()
+}
+const busButton=$('#bus-near');
+const canBoard=()=>view==='game'&&!sharing()&&!flying()&&!game.interior&&!game.fishing.busy&&!guide.active&&indoors.action.hidden&&!nearbyGame()&&!nearHotdog();
+function refreshBus(){
+  const {bus}=game;
+  if(!bus)return;
+  bus.near=canBoard()?bus.find():null;
+  const {label}=bus;
+  busButton.hidden=!label;
+  if(label&&busButton.dataset.label!==label){
+    busButton.dataset.label=label;busButton.querySelector('span').textContent=label;
+    busButton.title=label+' (Enter)'
+  }
+  busButton.setAttribute('aria-pressed',String(bus.requested));
+  const news=canBoard()&&bus.arrival();
+  if(news)toast(news,4200,'BusFront')
+}
+function useBus(){
+  if(view!=='game'||flying())return false;
+  const {bus}=game;
+  if(!bus)return false;
+  if(bus.riding){
+    if(!bus.path){
+      if(!bus.stuck)audio.ring();
+      bus.press();
+      if(!bus.riding)game.cutView()
+    }
+  }
+  else{
+    if(!canBoard()||!bus.find())return false;
+    counters.servings.pack();friends.gestures.reset();hintOff();bus.board()
+  }
+  refreshBus();
+  return true
+}
 function changeView(){
   if(view!=='game'||flying()||state.mode==='sail')return;
   if(game.fishing.busy){toast('Finish fishing to change the view',2100,'PersonStanding');return}
@@ -747,7 +805,7 @@ function cancelGuide(){
   guide.stop();assistanceUI()
 }
 function assist(){
-  if(!state.target||view!=='game')return;
+  if(!state.target||view!=='game'||stayAboard())return;
   game.fishing.stow();
   if(guide.active){cancelGuide();return}
   if(player.chair)standUp(player);
@@ -800,6 +858,7 @@ function telemetry(start=false){
   if(flying()){
     for(const {button} of invitations)button.hidden=true;
     hotdogBtn.hidden=true;
+    busButton.hidden=true;
     return flightTelemetry()
   }
   game.fishing.refresh(start);
@@ -833,7 +892,8 @@ function telemetry(start=false){
     if(label)label.textContent=hdRole==='driver'?'Drive Hot Dog Mobile':'Ride as Passenger';
   }
   if(indoors.action.hidden)indoors.actions.classList.toggle('joint',nearby==='bowling'&&counters.near===sett);
-  const name=counters?.near?.name||room||(player.chair?'Memorial Union Terrace':areaName(nearest,best));
+  refreshBus();
+  const name=counters?.near?.name||room||(player.chair&&!game.bus?.riding?'Memorial Union Terrace':areaName(nearest,best));
   if(area!==name||start){area=name;$('#area').textContent=name}
   $('#visited').textContent=room?'Campus map':visited.size+' / '+PLACES.length+' visited';
   const bearing=state.mode==='sail'?player.sail.viewYaw:state.yaw;
@@ -1143,6 +1203,7 @@ function dispatch(what){
       break;
     case 'jump':jump();break;
     case 'view':changeView();break;
+    case 'bus':useBus();break;
     case 'drone':if(flying())retrieve();else launch();break;
     case 'net':
       if(view==='photo'&&!$('#net-button').hidden){
@@ -1287,7 +1348,7 @@ window.addEventListener('keydown',e=>{
       if(nearHotdog()){boardHotdog();return}
       const nearby=nearbyGame();
       if(nearby)playLocal(nearby);
-      else doorway()
+      else if(!useBus())doorway()
     }
     if(key==='KeyZ'&&!flying()&&game?.hotdog&&!e.isComposing&&!e.target.isContentEditable&&!(e.target instanceof HTMLTextAreaElement)){
       const pose=game.hotdog.pose;

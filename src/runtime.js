@@ -1,4 +1,7 @@
 import * as T from 'three';
+import {BusRide} from './bus-ride.js';
+import {BusRiders} from './bus-riders.js';
+import {SolidTraffic} from './solid-traffic.js';
 import {readCampus,unpack,clamp} from './geo.js';
 import {loadPalette,loadDetails,Light,getImage} from './light.js';
 import {plantMaterials,plantDetails,Drift} from './foliage.js';
@@ -147,6 +150,9 @@ export class Runtime{
     this.droneCatch=new DroneCatch(this.scene,light);
     this.pilot=new DronePilot(this);
     this.thirdPerson=new ThirdPerson(this);
+    this.solidTraffic=new SolidTraffic(this);
+    this.busRiders=new BusRiders(this);
+    this.bus=new BusRide(this,(text,ms)=>this.toast(text,ms,'BusFront'));
     this.eyes=new T.PerspectiveCamera();
     await breathe();
     this.signs=new Wayfinding(this.scene,world,light);
@@ -341,6 +347,7 @@ export class Runtime{
     this.optics.autoAA=q===0&&!this.software&&this.settings.quality==='auto';
     renderer.info.reset();
     perf?.beginCpu('sim');
+    this.bus.advance(this.time,dt);
     if(flying)drone.camera(camera,zoom);
     else player.camera(camera,this.settings.reduce||photo,zoom);
     const moved=this.thirdPerson.place(camera,dt);
@@ -377,6 +384,8 @@ export class Runtime{
     light.u.time.value=this.time;
     const tables=this.terrace.update(x,z);
     const street=this.life.update(camera,this.time,dt,q,walker);
+    this.solidTraffic.makeWay(dt);
+    this.busRiders.update(camera,this.time,dt,q);
     this.lake.update(this.time,camera);
     this.wildlife.update(camera,this.time,dt,q);
     const planted=this.landscape.update(x,z,q,force);

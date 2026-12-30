@@ -41,6 +41,8 @@ const INDOOR_HOP=.32;
 const WALK_RADIUS=.219;
 const launchSpeed=height=>Math.sqrt(2*GRAVITY*height);
 export class Player {
+  // Reports a moving vehicle in the way. The campus collision map has none.
+  traffic=()=>null;
   constructor(world,state,audio,notice){
     this.world=world;this.state=state;this.audio=audio;this.notice=notice;
     this.keys=new Set();this.speed=0;this.turn=0;this.tilt=0;this.bob=0;this.distance=0;this.gait=0;
@@ -270,6 +272,7 @@ export class Player {
     let front=held('KeyW','ArrowUp')-held('KeyS','ArrowDown')+this.pad[1];
     let side=held('KeyD')-held('KeyA')+this.pad[0];
     let turn=held('ArrowRight','KeyE')-held('ArrowLeft','KeyQ');
+    if(this.chair?.moving)front=side=0;
     if(this.chair&&(front||side))standUp(this);
     const walker=s.mode==='walk';
     if(!walker||this.chair)this.touchDown();
@@ -310,7 +313,7 @@ export class Player {
         const x=s.x,z=s.z;
         const test=(u,v)=>{
           const y=this.inside?stepHeight(this.inside,u,v,.224,s.foot):s.foot;
-          const reason=this.inside?y===null&&'furniture':kayak?boatWater(w).collideWater(u,v,r):(w.collide(u,v,r,walker?s.foot:undefined)||(bridgeBlocked(u,v,r,this.base)&&'bridge'));
+          const reason=this.inside?y===null&&'furniture':kayak?boatWater(w).collideWater(u,v,r):(w.collide(u,v,r,walker?s.foot:undefined)||(bridgeBlocked(u,v,r,this.base)&&'bridge')||this.traffic(u,v,r));
           if(reason){blocked=reason;return false}
           s.x=u;s.z=v;s.foot=y;return true
         };
@@ -408,7 +411,9 @@ export class Player {
     const bob=kayak?(noMotion?0:(.016+.038*wobble)*Math.sin(t*2.1)+(.010+.024*wobble)*Math.cos(t*1.45)):recumbent?.005*Math.cos(phase*.76)*b:bike?.008*Math.cos(phase*.76)*b:.029*Math.sin(phase*2)*b;
     const waveRoll=kayak&&!noMotion?(.012+.068*wobble)*Math.cos(t*1.85)+(.028*wobble)*Math.sin(t*5.2):0;
     const wavePitch=kayak&&!noMotion?(.008+.036*wobble)*Math.sin(t*2.4):0;
-    cam.position.set(s.x+Math.cos(s.yaw*RAD)*sway,this.eye+bob,s.z+Math.sin(s.yaw*RAD)*sway);
+    // On a seat with a body to look down at, the eyes are ahead of the neck.
+    const lead=this.chair?.lead||0,cos=Math.cos(s.yaw*RAD),sin=Math.sin(s.yaw*RAD);
+    cam.position.set(s.x+cos*sway+sin*lead,this.eye+bob,s.z+sin*sway-cos*lead);
     cam.rotation.set(s.pitch*RAD+wavePitch,-s.yaw*RAD,noMotion?0:this.tilt+waveRoll,'YXZ');
     const speedFov=noMotion?0:recumbent?clamp(this.speed-4,0,22)*.45:clamp(this.speed-4,0,6)*.9;
     const fov=(cam.aspect<.9?77:cam.aspect>2.1?59:64)+(recumbent?5:bike?3:kayak?2:0)+speedFov;

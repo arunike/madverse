@@ -106,6 +106,7 @@ function controls(touch){
     ${line('Wave or dance','Tap the hand or Friends → Gestures')}
     ${line('Enter or leave','Tap the door prompt')}
     ${line('Sit or stand','Tap the chair prompt')}
+    ${line('Ride the bus','Tap Get on at a University Avenue stop')}
     ${line('Pool in Der Stiftskeller','Tap Play pool')}
     ${line('Food & shops','Tap a counter or pause')}
     ${line('Eat or drink','Bag · Hold · Eat or Drink')}
@@ -136,6 +137,7 @@ function controls(touch){
     ${line('Gestures / respond',key('N'))}
     ${line('Enter or leave a building',key('Enter'))}
     ${line('Sit down or stand up',key('X'))}
+    ${line('Get on or off the bus at a stop',key('Enter'))}
     ${line('Pool in Der Stiftskeller',key('U'))}
     ${line('Food & shops / bag',key('O')+' / '+key('I'))}
     ${line('Bite or sip / put away',key('Space')+' / '+key('K'))}

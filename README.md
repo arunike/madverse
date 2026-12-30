@@ -297,6 +297,10 @@ Press **C** or tap the standing person to switch between first-person and third-
 
 The camera moves closer when a wall is behind you, and returns to first person where there is no room. Fishing and the drone use their own views. During a flamingo hunt, **C** counts a flamingo, so use the button instead.
 
+### Ride the bus
+
+Two buses run west along University Avenue all day. They stop at North Park Street, North Mills Street and North Orchard Street. Stand by the front door while a bus waits at one of the first two stops and press **Enter**. You take the front seat, and the view turns with you. Look down to see your hands and lap. Press **Enter** again to ask for the next stop. You can only get off at one of the three stops, so the map and other ways of getting around wait until then. Everyone gets off at North Orchard Street. If something blocks the bus for 45 seconds, **Enter** lets you off at the nearest stop with a clear curb. The route and timing are illustrative, not Metro Transit’s schedule. Buses are for solo play. If you join other players, you get off first.
+
 ### Fly a drone
 
 Press **U** or tap **Drone** outdoors to see campus from the air. The flight opens in front of you, so you see yourself holding the controller. Steer whenever you like. You stay where you are, and the drone can cross the whole map up to 400 feet above the ground. It stops at buildings, so climb to fly over them. Press **P** to take an aerial photo and **U** again to call the drone back. It flies home over any buildings, stops in front of you and you put it away. Press **U** once more to skip the flight, or steer to take over. Friends still see you at your launch spot. Landmarks count as visited only when you go there yourself. On the sailboat you let go of the tiller and hold the controller too. A message appears when the drone reaches the edge of the map.
