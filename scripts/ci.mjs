@@ -9,7 +9,7 @@ const suites={
   rooms:{node:'rooms friends world-avatars room-profiles player-profile presence room-activities room-snack room-dropout'},
   rayCover:{browser:'ray-cover'},
   chat:{browser:'chat-bubbles'},
-  gestures:{node:'room-dance dance-view',browser:'gestures'},
+  gestures:{node:'room-dance room-wave dance-view',browser:'gestures'},
   fieldgoal:{node:'field-goal-sim field-goal-camera',browser:'field-goal-layout'},
   bowling:{node:'bowling-sim',browser:'bowling-layout'},
   bags:{node:'bags-sim bags-court bags-walk',browser:'bags-layout'},
