@@ -82,7 +82,8 @@ const settings={
   rays:rayChoice(link.get('rt'))??savedRays,
   quality:requestQuality.get(link.get('quality'))??savedQuality,
   nickname:validName(stored.nickname)?stored.nickname:'',
-  character:isCharacter(stored.character)?stored.character:undefined
+  character:isCharacter(stored.character)?stored.character:undefined,
+  thirdPerson:stored.thirdPerson===true
 };
 const bag=new Pocket(stored.pocket);
 let origin=resolveDestination(link.get('start'),VENUES)||resolveDestination(stored.origin,VENUES)||PLACES[0];
@@ -247,6 +248,7 @@ function mode(to){
   }
   for(const m of MODES)for(const b of all(`[data-do="${m}"]`))b.setAttribute('aria-pressed',String(m===to));
   $('#speed').hidden=to==='walk'||to==='sail';
+  $('#view-button').setAttribute('aria-pressed',String(seenFromBehind()));
   hud.classList.toggle('bike',wheeled||isAfloat(to));
   hud.classList.toggle('sail',to==='sail');
   if(to==='sail'&&active())helm?.update();
@@ -362,7 +364,10 @@ async function prepare(startsInside=!!initialVisit){
       race=new RegattaSession({game,atlas,hud,toast,isTouch,show:()=>popup('regatta')});
       flock=new FlockSession({game,hud,atlas,toast,target,isTouch,show:()=>popup('flock')});
       helm=new SailingPanel({hud,player,guide,game,activity,active,
-        focus:()=>canvas.focus({preventScroll:true}),dock:()=>mode('walk')});
+        focus:()=>canvas.focus({preventScroll:true}),dock:()=>mode('walk'),
+        // A race picks its own view and puts the old one back.
+        viewed:chase=>{if(!race.run)preferView(chase)}});
+      preferView(settings.thirdPerson);
       game.fishing=new Fishing(game,{view:()=>view,guide,activity,physics,travel,unlock});
       pilot=new DronePanel({hud,player,activity:()=>{takeOver();activity()}});
       $('#map-thumb').prepend(atlas.mini);
@@ -703,6 +708,26 @@ function openMap(){
   dismiss(true);stop();view='map';
   atlas.open(game.interior?{...state,...indoors.outside()}:state);
   if(profiling)atlas.perfHeatmap?.onMapOpen()
+}
+const seenFromBehind=()=>state.mode==='hotdog'?player.hotdogView==='third':settings.thirdPerson;
+function preferView(outside){
+  settings.thirdPerson=outside;persist();
+  if(player)player.sail.preferChase=outside;
+  $('#view-button').setAttribute('aria-pressed',String(outside))
+}
+function changeView(){
+  if(view!=='game'||flying()||state.mode==='sail')return;
+  if(game.fishing.busy){toast('Finish fishing to change the view',2100,'PersonStanding');return}
+  hintOff();
+  if(state.mode==='hotdog'){
+    const outside=player.toggleHotdogView()==='third';
+    activity();game.force=true;
+    $('#view-button').setAttribute('aria-pressed',String(outside));
+    toast(outside?'Third-person view (C)':'First-person cab view (C)',2200,'Camera');return
+  }
+  preferView(!settings.thirdPerson);
+  game.force=true;
+  toast(settings.thirdPerson?'Third-person view':'First-person view',1600,'PersonStanding')
 }
 function jump(){
   if(view!=='game'||flying()||game.fishing.busy)return;
@@ -1117,6 +1142,7 @@ function dispatch(what){
       }
       break;
     case 'jump':jump();break;
+    case 'view':changeView();break;
     case 'drone':if(flying())retrieve();else launch();break;
     case 'net':
       if(view==='photo'&&!$('#net-button').hidden){
@@ -1273,14 +1299,8 @@ window.addEventListener('keydown',e=>{
         return
       }
     }
-    if(key==='KeyC'&&state.mode==='hotdog'&&!flying()&&!e.isComposing&&!e.target.isContentEditable&&!(e.target instanceof HTMLTextAreaElement)){
-      e.preventDefault();
-      const v=player.toggleHotdogView();
-      activity();game.force=true;
-      toast(v==='first'?'First-person cab view (C)':'Third-person view (C)',2200,'Camera');
-      return
-    }
-    if(key==='KeyC'&&flock.hunt&&flock.outdoors&&!e.isComposing&&!e.target.isContentEditable&&!(e.target instanceof HTMLTextAreaElement))dispatch('flock');
+    if(key==='KeyC'&&!e.isComposing&&!e.target.isContentEditable&&!(e.target instanceof HTMLTextAreaElement))
+      dispatch(flock.hunt&&flock.outdoors&&state.mode!=='hotdog'?'flock':'view');
     if(key==='KeyO')dispatch('market');
     if(key==='KeyX'&&!e.repeat)dispatch('sit');
     if(key==='KeyI')counters.show(counters.here,true);

@@ -34,6 +34,7 @@ import {SailingBoat} from './sailing-boat.js';
 import {Player} from './player.js';
 import {Drone} from './drone.js';
 import {DroneCatch} from './drone-catch.js';
+import {ThirdPerson} from './third-person.js';
 import {DronePilot} from './drone-pilot.js';
 import {defaultCharacter} from './characters.js';
 import {FrameGate} from './frame-gate.js';
@@ -145,6 +146,8 @@ export class Runtime{
     this.drone=new Drone(world,this.player);
     this.droneCatch=new DroneCatch(this.scene,light);
     this.pilot=new DronePilot(this);
+    this.thirdPerson=new ThirdPerson(this);
+    this.eyes=new T.PerspectiveCamera();
     await breathe();
     this.signs=new Wayfinding(this.scene,world,light);
     this.roads=new Roadside(this.scene,world,light);
@@ -340,7 +343,11 @@ export class Runtime{
     perf?.beginCpu('sim');
     if(flying)drone.camera(camera,zoom);
     else player.camera(camera,this.settings.reduce||photo,zoom);
-    const cut=this.pilot.camera(camera,photo);
+    const moved=this.thirdPerson.place(camera,dt);
+    const cut=this.pilot.camera(camera,photo)||moved;
+    const outside=this.thirdPerson.active||this.pilot.dancing;
+    // People and traffic make way for the visitor, not for the camera.
+    const walker=outside?this.eyes.position.set(this.state.x,player.eye,this.state.z):camera.position;
     if(cut){
       this.optics.temporal.reset();this.optics.rays.reset();
       if(this.pilot.dancing)this.droneCatch.stop()
@@ -351,13 +358,13 @@ export class Runtime{
     this.bagsCourt?.update();
     if(this.interior){
       this.interior.tick?.(this.time,dt,camera);
-      this.interior.people?.tick(this.time,dt,camera,q);
+      this.interior.people?.tick(this.time,dt,camera,q,walker);
       light.u.time.value=this.time;
       if(this.friends?.room)this.friends.frame(camera,dt,this.time,q,photo);
       perf?.endCpu('sim');
       this.optics.renderInterior(this.interior.scene,camera,q);
       perf?.beginPass('overlay');
-      this.snack?.render(renderer,camera,dt,{photo,save,indoor:true,seated:!!player.chair,visible:!this.pilot.dancing});
+      this.snack?.render(renderer,camera,dt,{photo,save,indoor:true,seated:!!player.chair,visible:!outside});
       perf?.endPass('overlay');
       return
     }
@@ -369,7 +376,7 @@ export class Runtime{
     this.flock?.render();
     light.u.time.value=this.time;
     const tables=this.terrace.update(x,z);
-    const street=this.life.update(camera,this.time,dt,q);
+    const street=this.life.update(camera,this.time,dt,q,walker);
     this.lake.update(this.time,camera);
     this.wildlife.update(camera,this.time,dt,q);
     const planted=this.landscape.update(x,z,q,force);
@@ -387,8 +394,13 @@ export class Runtime{
     if(this.state.mode==='sail'||this.state.mode==='hotdog')this.kayak.raising=this.recumbent.raising=this.bike.raising=0;
     this.hotdog?.update(player,dt,!this.outdoors,this.friends?.room?.peers?.values(),this.friends?.room?.hotdog);
     for(const ride of [this.bike,this.recumbent,this.kayak])ride.wear(this.character);
-    const hideCockpit=photo||flying||this.pilot.dancing;
-    const showBoat=this.kayak.preparePose(camera,player,dt,hideCockpit,this.settings.reduce);
+    const hideCockpit=photo||flying||outside;
+    // Seen from behind, the unseen cockpit still leaves its wake.
+    const trailing=this.thirdPerson.active&&!photo&&!this.pilot.dancing;
+    if(trailing)player.camera(this.eyes,this.settings.reduce);
+    const afloat=this.kayak.preparePose(trailing?this.eyes:camera,player,dt,hideCockpit&&!trailing,this.settings.reduce);
+    const showBoat=afloat&&!trailing;
+    this.optics.reflections.boat=trailing?null:this.kayak;
     if(showBoat)this.fishing?.paddle(this.kayak);
     this.weather.wake.update(this.kayak,this.time,this.settings.reduce);
     updateSailing(this,this.settings.reduce||photo);
@@ -417,7 +429,7 @@ export class Runtime{
     if(showBoat)this.kayak.draw(renderer);
     if(fishing)this.fishing.draw(renderer);
     this.snack?.render(renderer,camera,dt,{photo,save,indoor:false,seated:!!player.chair,
-      visible:!flying&&!this.pilot.dancing&&this.state.mode==='walk'&&!this.fishing?.busy});
+      visible:!flying&&!outside&&this.state.mode==='walk'&&!this.fishing?.busy});
     perf?.endPass('overlay');
     this.warmVisitors?.()
   }
