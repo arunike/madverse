@@ -41,6 +41,7 @@ import {markCharacter,readName} from './character-panel.js';
 import {playerProfile,validName} from './profile.js';
 import {Guide} from './guide.js';
 import {Atlas} from './atlas.js';
+import {CarTalk} from './car-talk.js';
 import {resolveDestination} from './destinations.js';
 import {enableLook,enablePad,motionKeys} from './player.js';
 
@@ -83,10 +84,12 @@ const settings={
   quality:requestQuality.get(link.get('quality'))??savedQuality,
   nickname:validName(stored.nickname)?stored.nickname:'',
   character:isCharacter(stored.character)?stored.character:undefined,
-  thirdPerson:stored.thirdPerson===true
+  thirdPerson:stored.thirdPerson===true,
+  driverView:stored.driverView===true
 };
 const bag=new Pocket(stored.pocket);
 let origin=resolveDestination(link.get('start'),VENUES)||resolveDestination(stored.origin,VENUES)||PLACES[0];
+// Cars are taken where they stand, so 'car' is no travel button or start.
 const MODES=['walk','bike','recumbent','kayak','sail'];
 const FLIGHT_KEYS=new Set(['KeyU','KeyP','KeyM','KeyF','KeyH','KeyV','Escape','Enter','Slash']);
 const isWheeled=m=>m==='bike'||m==='recumbent';
@@ -207,6 +210,13 @@ function mode(to){
   if(view==='title'&&initialTrip)$('#origin').textContent=to===initialTrip.mode?initialTrip.name:origin.name;
   const prev=state.mode,wheeled=isWheeled(to);
   if(prev!==to&&stayAboard())return;
+  if(prev==='car'&&to!=='car'&&to!=='walk'){
+    mode('walk');
+    return state.mode==='car'?undefined:mode(to)
+  }
+  if(prev==='car'&&to!=='car'&&!game.cars.leave(!active())){
+    toast('No room to open a door here',2400,'CarFront');return
+  }
   if(prev!==to){
     friends?.gestures.reset();
     if(to!=='sail')race?.stop();
@@ -250,7 +260,10 @@ function mode(to){
   for(const m of MODES)for(const b of all(`[data-do="${m}"]`))b.setAttribute('aria-pressed',String(m===to));
   $('#speed').hidden=to==='walk'||to==='sail';
   $('#view-button').setAttribute('aria-pressed',String(seenFromBehind()));
-  hud.classList.toggle('bike',wheeled||isAfloat(to));
+  const bell=$('#speed button'),horn=to==='car';
+  bell.title=horn?'Sound the horn (R)':'Ring bell (R)';bell.setAttribute('aria-label',horn?'Sound the horn':'Ring bike bell');
+  hud.classList.toggle('driving',horn);
+  hud.classList.toggle('bike',wheeled||horn||isAfloat(to));
   hud.classList.toggle('sail',to==='sail');
   if(to==='sail'&&active())helm?.update();
   hud.classList.toggle('kayak',to==='kayak')
@@ -315,7 +328,8 @@ function screen(to,{unavailable=false}={}){
   document.body.classList.toggle('playing',to!=='title');
   if(to==='title')game?.bus?.leave();
   if(to==='title'){
-    endFlight();race?.stop();flock?.stop();
+    if(state.mode==='car')mode('walk');
+    game?.cars?.reset();endFlight();race?.stop();flock?.stop();
     for(const id of Object.keys(localGames)){
       localGames[id].close(false);
       delete localGames[id];
@@ -353,7 +367,7 @@ async function prepare(startsInside=!!initialVisit){
         if(pendingPerf){pendingPerf=false;game.perf.setMode('full')}
       }
       friends=game.friends=new Friends({
-        game,atlas,saveName,activity,joining:leaveBus,read:()=>({player,state,profile:playerProfile(settings),paused:view!=='game',interior:game.interior?.id,
+        game,atlas,saveName,activity,ready:leaveVehicle,read:()=>({player,state,profile:playerProfile(settings),paused:view!=='game',interior:game.interior?.id,
           dance:friends?.gestures.dance,
           snack:state.mode==='walk'&&!flying()&&!game.fishing?.busy?game.snack?.presence:undefined,
           fishing:game.fishing?.pose?.()}),toast,dismiss,popup,view:()=>view,
@@ -375,9 +389,12 @@ async function prepare(startsInside=!!initialVisit){
       $('#map-thumb').prepend(atlas.mini);
       indoors=new Indoors({game,hud,state,audio,atlas,friends,counters,guide});
       game.bagsCourt=new BagsCourt(game);
-      indoors.actions.append(...invitations.map(g=>g.button));
-      hotdogBtn.hidden=true;
-      indoors.actions.append(hotdogBtn,busButton);
+      if(game.cars){
+        const talk=new CarTalk(hud);
+        Object.assign(game.cars,{talk,board:()=>mode('car'),say:(text,where)=>talk.say(text,where),
+          honked:({first})=>{if(first)toast('Someone behind you honks',1900,'CarFront')}})
+      }
+      indoors.actions.append(...invitations.map(g=>g.button),hotdogBtn,busButton,carButton);
       friends.roomName=id=>findSite(id)?.name;
       friends.enterRoom=(id,peer,others)=>enter(findSite(id),-1,peer,others);
       const lens={
@@ -429,6 +446,8 @@ async function changeSunlight(select){
 }
 async function enter(site,i=-1,peer,others){
   if(!site||view==='loading'||backToSeat())return false;
+  if(state.mode==='car')mode('walk');
+  if(state.mode==='car')return false;
   const starting=view==='title';
   dismiss(true);stop();endFlight();view='loading';
   loading.querySelector('strong').textContent=site.name;loading.hidden=false;
@@ -466,7 +485,7 @@ hotdogBtn.innerHTML=icon('Utensils')+'<span>Drive Hot Dog Truck</span><kbd>Enter
 hotdogBtn.addEventListener('click',()=>boardHotdog());
 
 function nearHotdog(){
-  if(!game?.hotdog||game.interior||flying()||state.mode!=='walk'||player.raised||player.airborne||
+  if(!game?.hotdog||game.interior||flying()||game.cars?.boarding||state.mode!=='walk'||player.raised||player.airborne||
     player.chair||game.fishing.busy||game.snack?.active||guide.active||
     indoors.seat||!indoors.action.hidden)return null;
   return game.hotdog.nearRole(state,4.8);
@@ -618,7 +637,9 @@ async function travel(destination=origin,to,activity){
     race.stop();
     if(activity||course)flock.stop();
     indoors.leave();game.bus?.leave();
+    game.cars?.reset();
     if(to)mode(to);
+    else if(state.mode==='car')mode('walk');
     if(play)counters.servings.pack();
     state.target=null;atlas.routeTo(null,state);zoom=1;
     if(visit){
@@ -672,6 +693,8 @@ function launch(){
   friends.gestures.reset();
   if(game.interior){toast('Step outside to launch the drone',2300,'DoorOpen');return}
   if(stayAboard())return;
+  if(game.cars?.boarding)return;
+  if(state.mode==='car'){mode('walk');if(state.mode==='car')return}
   cancelGuide();game.fishing.stow();counters.servings.pack();
   // The boat waits for its pilot, so the race clock does too.
   race.suspend();
@@ -713,19 +736,30 @@ function openMap(){
   atlas.open(game.interior?{...state,...indoors.outside()}:state);
   if(profiling)atlas.perfHeatmap?.onMapOpen()
 }
-const seenFromBehind=()=>state.mode==='hotdog'?player.hotdogView==='third':settings.thirdPerson;
+// A car starts with the view from behind. The others start with your eyes.
+const seenFromBehind=()=>state.mode==='car'?!settings.driverView:state.mode==='hotdog'?player.hotdogView==='third':settings.thirdPerson;
 function preferView(outside){
-  settings.thirdPerson=outside;persist();
-  if(player)player.sail.preferChase=outside;
+  if(state.mode==='car')settings.driverView=!outside;
+  else{
+    settings.thirdPerson=outside;
+    if(player)player.sail.preferChase=outside
+  }
+  persist();
   $('#view-button').setAttribute('aria-pressed',String(outside))
 }
-// Other players' games have no such bus in the same place, so buses are for
-// solo play.
+// Other players' games have no such car or bus in the same place, so cars and
+// buses are for solo play.
 const sharing=()=>!!friends?.room&&!friends.room.closed;
-function leaveBus(){
-  if(!game.bus?.riding)return;
-  game.bus.leave();game.cutView();refreshBus();
-  toast('Buses are for solo play',3200,'UsersRound')
+function leaveVehicle(){
+  const {bus,cars}=game,used=bus?.riding||cars?.boarding||state.mode==='car';
+  if(!used)return true;
+  if(cars.current&&!cars.doorstep(cars.current))return false;
+  if(bus.riding){bus.leave();game.cutView()}
+  cars.reset();
+  if(state.mode==='car')mode('walk');
+  refreshBus();refreshCar();
+  toast('Cars and buses are for solo play',3200,'UsersRound');
+  return true
 }
 function stayAboard(){
   if(!game?.bus?.riding)return false;
@@ -740,7 +774,7 @@ function backToSeat(){
   return stayAboard()
 }
 const busButton=$('#bus-near');
-const canBoard=()=>view==='game'&&!sharing()&&!flying()&&!game.interior&&!game.fishing.busy&&!guide.active&&indoors.action.hidden&&!nearbyGame()&&!nearHotdog();
+const canBoard=()=>view==='game'&&!sharing()&&!flying()&&state.mode!=='car'&&!game.cars.boarding&&!game.interior&&!game.fishing.busy&&!guide.active&&indoors.action.hidden&&!nearbyGame()&&!nearHotdog();
 function refreshBus(){
   const {bus}=game;
   if(!bus)return;
@@ -773,6 +807,34 @@ function useBus(){
   refreshBus();
   return true
 }
+const carButton=$('#car-near'),SLOW_TO_LEAVE=1;
+// A bus at the door comes first, so Enter never has two meanings.
+const canTakeCar=()=>view==='game'&&!sharing()&&!flying()&&!game.bus.riding&&!game.bus.near&&!game.interior&&!game.fishing.busy&&!game.snack?.active&&!guide.active&&
+  indoors.action.hidden&&!nearbyGame()&&!nearHotdog();
+function refreshCar(){
+  const {cars}=game,driving=state.mode==='car';
+  if(!cars)return;
+  const found=cars.near=!driving&&canTakeCar()?cars.find():null;
+  const label=driving?player.speed<SLOW_TO_LEAVE?'Get out':'':found?found.kind==='traffic'?'Ask for this car':'Drive':'';
+  carButton.hidden=!label;
+  if(label&&carButton.dataset.label!==label){
+    carButton.dataset.label=label;carButton.querySelector('span').textContent=label;
+    carButton.title=label+' (Enter)'
+  }
+}
+function useCar(){
+  if(view!=='game'||flying()||!game.cars)return false;
+  if(state.mode==='car'){
+    if(player.speed>SLOW_TO_LEAVE)toast('Stop the car to get out',1700,'CarFront');
+    else{mode('walk');activity();refreshCar()}
+    return true
+  }
+  if(!canTakeCar()||!game.cars.find())return false;
+  counters.servings.pack();player.stop();hintOff();
+  const kind=game.cars.take();
+  refreshCar();
+  return !!kind
+}
 function changeView(){
   if(view!=='game'||flying()||state.mode==='sail')return;
   if(game.fishing.busy){toast('Finish fishing to change the view',2100,'PersonStanding');return}
@@ -783,9 +845,9 @@ function changeView(){
     $('#view-button').setAttribute('aria-pressed',String(outside));
     toast(outside?'Third-person view (C)':'First-person cab view (C)',2200,'Camera');return
   }
-  preferView(!settings.thirdPerson);
+  preferView(!seenFromBehind());
   game.force=true;
-  toast(settings.thirdPerson?'Third-person view':'First-person view',1600,'PersonStanding')
+  toast(seenFromBehind()?'Third-person view':state.mode==='car'?'Driver’s seat':'First-person view',1600,'PersonStanding')
 }
 function jump(){
   if(view!=='game'||flying()||game.fishing.busy)return;
@@ -806,6 +868,7 @@ function cancelGuide(){
 }
 function assist(){
   if(!state.target||view!=='game'||stayAboard())return;
+  if(state.mode==='car'){toast('Follow the line on the map · Automatic travel is for walks and rides',2900,'CarFront');return}
   game.fishing.stow();
   if(guide.active){cancelGuide();return}
   if(player.chair)standUp(player);
@@ -857,8 +920,9 @@ function flightTelemetry(){
 function telemetry(start=false){
   if(flying()){
     for(const {button} of invitations)button.hidden=true;
-    hotdogBtn.hidden=true;
+    carButton.hidden=true;
     busButton.hidden=true;
+    hotdogBtn.hidden=true;
     return flightTelemetry()
   }
   game.fishing.refresh(start);
@@ -892,11 +956,11 @@ function telemetry(start=false){
     if(label)label.textContent=hdRole==='driver'?'Drive Hot Dog Mobile':'Ride as Passenger';
   }
   if(indoors.action.hidden)indoors.actions.classList.toggle('joint',nearby==='bowling'&&counters.near===sett);
-  refreshBus();
+  refreshBus();refreshCar();
   const name=counters?.near?.name||room||(player.chair&&!game.bus?.riding?'Memorial Union Terrace':areaName(nearest,best));
   if(area!==name||start){area=name;$('#area').textContent=name}
   $('#visited').textContent=room?'Campus map':visited.size+' / '+PLACES.length+' visited';
-  const bearing=state.mode==='sail'?player.sail.viewYaw:state.yaw;
+  const bearing=state.mode==='sail'?player.sail.viewYaw:state.mode==='car'?player.driving.viewYaw:state.yaw;
   $('#ribbon').style.transform='translateX('+(-2.4*bearing)+'px)';
   $('#speed b').textContent=(state.speed*2.23694).toFixed(state.speed<4?1:0);
   if(state.mode==='sail')helm.update();
@@ -987,7 +1051,7 @@ function update(){
   }
   if(view==='photo'){
     const rayChanged=photoSession.field!==game.rays.generation;
-    const pose=flying()?game.drone:state.mode==='sail'?{...state,yaw:state.yaw+player.sail.look}:state;
+    const pose=flying()?game.drone:state.mode==='sail'?{...state,yaw:state.yaw+player.sail.look}:state.mode==='car'?{...state,yaw:player.driving.viewYaw}:state;
     const mode=photoSession.next(now,pose,flying()?game.drone.y:player.eye,game.force||zoomDirty||rayChanged,game.software);
     photoSession.field=game.rays.generation;
     if(mode){
@@ -1214,7 +1278,12 @@ function dispatch(what){
       break;
     case 'focus':changeFocus();break;
     case 'save':save();break;
-    case 'bell':if(state.mode==='hotdog')audio.honk();else audio.ring();break;
+    case 'bell':
+      if(state.mode==='car')audio.horn();
+      else if(state.mode==='hotdog')audio.honk();
+      else audio.ring();
+      break;
+    case 'car':useCar();break;
     case 'follow':assist();break;
     case 'clear':target(null);break;
     case 'reload':location.reload();break
@@ -1348,7 +1417,7 @@ window.addEventListener('keydown',e=>{
       if(nearHotdog()){boardHotdog();return}
       const nearby=nearbyGame();
       if(nearby)playLocal(nearby);
-      else if(!useBus())doorway()
+      else if(!useBus()&&!useCar())doorway()
     }
     if(key==='KeyZ'&&!flying()&&game?.hotdog&&!e.isComposing&&!e.target.isContentEditable&&!(e.target instanceof HTMLTextAreaElement)){
       const pose=game.hotdog.pose;
@@ -1372,8 +1441,7 @@ window.addEventListener('keydown',e=>{
     if(key==='KeyM')openMap();
     if(key==='KeyU'&&!e.repeat)dispatch(!flying()&&indoors.nearTable()?'pool':'drone');
     if(key==='KeyR'&&!e.isComposing&&!e.target.isContentEditable&&!(e.target instanceof HTMLTextAreaElement)){
-      if(state.mode==='hotdog')audio.honk();
-      else if(isWheeled(state.mode))audio.ring();
+      if(isWheeled(state.mode)||state.mode==='car'||state.mode==='hotdog')dispatch('bell');
       else if(state.mode==='walk')dispatch('run')
     }
   }

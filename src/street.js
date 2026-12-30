@@ -11,6 +11,8 @@ import {Batch,shade} from './mesh.js';
 import {PI, TAU, RAD, bbox, clamp, closest, dist, Grid, inPolygon, random} from './geo.js';
 import {lamp as mallLamp,planter as mallPlanter,furnishMall,shelter} from './mall-furniture.js';
 import {car} from './life-motor.js';
+import {blockBody} from './car-shape.js';
+import {parkAlongStreets} from './street-parking.js';
 import {placeCarts,foodCart,cartPrint} from './food-carts.js';
 import {finish,STOP} from './life-enamel.js';
 import {StreetShadows} from './life-shadows.js';
@@ -314,8 +316,8 @@ function lots(w,tiles){
           for(const [,width,,,p] of w.street.get(a,b))if(closest(p,a,b).dist<1.16+width*.5)continue spots
         }
         const a=Math.atan2(v,u)+(rng()>.68?PI:0)+(rng()-.5)*.036;
-        tiles.insert({x,y,z,a,sx,sz,kind:'car',seed:Math.floor(rng()*3072)},x,z);
-        for(const d of [-1.31,0,1.31])w.circle(x-v*d,z+u*d,.929,'furniture');
+        const solid=blockBody(w,{x,z,dx:-Math.sin(a),dz:Math.cos(a)});
+        tiles.insert({x,y,z,a,sx,sz,kind:'car',seed:Math.floor(rng()*3072),solid},x,z);
         remaining--
       }
     }
@@ -545,6 +547,7 @@ function gather(w){
   recFixtures(w,tiles,add);
   if(w.daytonPole)add('utility-pole',606.49,582.66,-.781);
   if(w.buildings.some(b=>b[0]===484383229&&b[6]?.[0]?.length===52))musicSeats(tiles,add);
+  parkAlongStreets(w,tiles);
   return tiles
 }
 
@@ -556,6 +559,25 @@ export class Street{
     this.tiles=gather(world);this.compact=!!light.compact;
     this.visible=new Map();
     this.x=Infinity;this.z=Infinity;this.todo=[]
+  }
+  build(key,items,lod){
+    const old=this.visible.get(key)?.mesh;
+    if(old){this.group.remove(old);old.geometry.dispose()}
+    const mesh=renderProps(items,this.surface,lod,this.world,this.compact||!this.q);
+    if(mesh)this.group.add(mesh);
+    this.visible.set(key,{mesh,lod,items})
+  }
+  parkedCars(x,z,r){return [...this.tiles.near(x,z,r)].filter(o=>o.kind==='car')}
+  // Someone drives a parked car away.
+  remove(o){
+    const items=this.tiles.get(o.x,o.z),key=this.tiles.key(o.x,o.z),i=items.indexOf(o);
+    if(i<0)return;
+    items.splice(i,1);
+    for(const part of o.solid)this.world.clearCircle(part);
+    const shown=this.visible.get(key);
+    if(!shown)return;
+    this.build(key,items,shown.lod);
+    this.contact.tiles=[];this.contact.update(this.visible)
   }
   update(x,z,q,seconds){
     const {campusSignals,time}=this.surface.uniforms;
@@ -588,11 +610,7 @@ export class Street{
     const start=performance.now();
     while(this.todo.length&&(jump||performance.now()-start<1.75)){
       const {key,items,lod,d}=this.todo.shift();
-      const old=this.visible.get(key)?.mesh;
-      if(old){this.group.remove(old);old.geometry.dispose()}
-      const mesh=renderProps(items,this.surface,lod,this.world,this.compact||!q);
-      if(mesh)this.group.add(mesh);
-      this.visible.set(key,{mesh,lod,items});
+      this.build(key,items,lod);
       if(!lod)rebatch=true;
       if(d<45)shadows=true
     }

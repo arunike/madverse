@@ -31,8 +31,11 @@ export class Traffic{
   begin(time){
     this.flow=new TrafficFlow(this.world,time);
     this.shadows=new RoadShadows(this.group,this.light);
-    this.signs={value:coachSigns()};
-    this.environment=roadEnvironment(this.light,this.world)
+    this.prepareFinish()
+  }
+  prepareFinish(){
+    this.signs??={value:coachSigns()};
+    this.environment??=roadEnvironment(this.light,this.world)
   }
   geometryFor(v,detail){
     // Four silhouettes/wheel combinations share shape buffers. Paint
@@ -42,7 +45,7 @@ export class Traffic{
     if(!this.geometry.has(key))this.geometry.set(key,motorGeometry(v.bus,variant,detail));
     return this.geometry.get(key)
   }
-  model(v,detail){
+  model(v,detail,group=this.group){
     const geometry=this.geometryFor(v,detail);
     if(!v.mesh){
       const bodyColor=v.bus?[1,1,1]:rgb(carPaint(v.seed));
@@ -50,11 +53,20 @@ export class Traffic{
       const uniforms={...this.light.u,...this.environment,signs:this.signs,bodyColor:{value:bodyColor},
         wisconsin:this.surface.uniforms.wisconsin,ride:{value:v.ride},shape:{value:v.shape}};
       v.mesh=new T.Mesh(geometry,trafficFinish(uniforms));
-      v.mesh.name=v.bus?'Campus bus':'City car';v.mesh.renderOrder=12;
-      this.group.add(v.mesh)
+      v.mesh.name=v.bus?'Campus bus':'City car';v.mesh.renderOrder=12
     }
+    if(v.mesh.parent!==group)group.add(v.mesh);
     v.mesh.geometry=geometry;v.detail=detail
   }
+  pose(v,fade,opening=0){
+    const hub=v.bus?.491:.331;
+    v.shape.set(hub,Number(v.detail),Number(!!this.environment.wallGrid.value),Number(v.bus));
+    v.ride.set(v.distance/hub,v.braking,fade,opening);
+    v.mesh.visible=true;
+    onGrade(this.world,v)
+  }
+  // Cars that the player has driven or left, and their former drivers.
+  others=()=>[];
   // Someone in a vehicle is in nobody's way: the vehicle is the road user.
   riders=[];
   get aboard(){return this.riders.some(riding=>riding())}
@@ -71,6 +83,7 @@ export class Traffic{
       const {x,z}=mesh.position,s=agent.idle?0:agent.speed,theta=mesh.rotation.y;
       users.push({x,z,vx:s*Math.sin(theta),vz:s*Math.cos(theta),radius:agent.ride?.815:.45})
     }
+    users.push(...this.others());
     return users
   }
   // The bus and its rider move ahead of the camera, once per frame.
@@ -114,12 +127,8 @@ export class Traffic{
       if(fade<=0)continue;
       const detail=d<(v.bus?q===0?27:45:q===0?13:22)+(v.detail?3:0);
       if(v.detail!==detail)this.model(v,detail);
-      const hub=v.bus?.491:.331;
       const opening=clamp(Math.min(4.86-v.dwell,v.dwell)*1.63);
-      v.shape.set(hub,Number(detail),Number(!!this.environment.wallGrid.value),Number(v.bus));
-      v.ride.set(v.distance/hub,v.braking,fade,opening*opening*(3-2*opening));
-      v.mesh.visible=true;
-      onGrade(this.world,v);
+      this.pose(v,fade,opening*opening*(3-2*opening));
       this.shadows.place(this.world,v,fade)
     }
     this.shadows.flush()

@@ -6,6 +6,7 @@ import {
   Telescope, Flower2, Waves, TreePine, Coffee, Trophy, Camera, BusFront, ArrowRight, LocateFixed,
   Check, Navigation, X, Plus, Minus, Route, Footprints, Bike, Kayak, Maximize, Search,
   Map as MapIcon, Link2, createElement,
+  CarFront
 } from 'lucide';
 import { RecumbentIcon } from './ride-icons.js';
 import { Grid, RAD, TAU, clamp, dist, closest, inPolygon } from './geo.js';
@@ -47,6 +48,7 @@ const weight = {
   walk: [1, 1.55, 1.35, 1.25, 1, 1, 1.07, Infinity, 1],
   bike: [1.24, 1.4, 1.12, 1.2, 1, 1.15, 6, Infinity, 1.45],
   recumbent: [1.24, 1.4, 1.12, 1.2, 1, 1.15, 6, Infinity, 1.45],
+  car: [6, 1, 1, 1.1, 6, 6, 40, Infinity, 9],
   hotdog: [1.4, 1.15, 1.0, 1.05, 1.25, 1.15, Infinity, Infinity, 1.6],
 };
 
@@ -986,8 +988,8 @@ export class Atlas {
     const route=target ? this.directions : this.previewRoute;
     // On water, a nearby landmark can still be several metres from its landing.
     const here=water?route?.landfall:d<place.radius;
-    const mode=state.mode==='sail'?'Sail':state.mode==='kayak'?'Kayak':state.mode==='hotdog'?'Hot Dog Truck':state.mode==='recumbent'?'Recumbent':state.mode==='bike'?'Bike':'Walk';
-    const modeIcon=state.mode==='sail'?Sailboat:state.mode==='kayak'?Kayak:state.mode==='recumbent'?RecumbentIcon:state.mode==='bike'?Bike:Footprints;
+    const mode=state.mode==='car'?'Drive':state.mode==='sail'?'Sail':state.mode==='kayak'?'Kayak':state.mode==='hotdog'?'Hot Dog Truck':state.mode==='recumbent'?'Recumbent':state.mode==='bike'?'Bike':'Walk';
+    const modeIcon=state.mode==='car'?CarFront:state.mode==='sail'?Sailboat:state.mode==='kayak'?Kayak:state.mode==='recumbent'?RecumbentIcon:state.mode==='bike'?Bike:Footprints;
     const status=here?(route?.landfall?'At the landing':'You’re here'):!route?.path.length ? meters(d)+' away' :
       water ? mode+' · '+meters(route.distance)+' to shore' :
       target ? 'On route · '+meters(route.distance)+' left' : mode+' · '+meters(route.distance);

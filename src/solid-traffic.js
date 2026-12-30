@@ -3,15 +3,16 @@ import {beside,gapTo,runsInto} from './car-shape.js';
 const PERSON=.24,NUDGE=5,WALKER=.219;
 const ON_LAND=new Set(['walk','bike','recumbent']);
 
-/** Buses and cars in traffic have a body: nobody walks or rides through. */
+/** Buses, traffic and cars the player has used have a body: nobody walks or
+ * rides through. */
 export class SolidTraffic{
   constructor(game){
     this.game=game;
     game.player.traffic=(x,z,r)=>this.vehicles.some(v=>runsInto(v,{x,z},game.state,r))?'traffic':null
   }
   get vehicles(){
-    const {traffic}=this.game.life;
-    return traffic.group.visible?traffic.flow?.units??[]:[]
+    const {cars,life:{traffic}}=this.game;
+    return cars?cars.moving():traffic.group.visible?traffic.flow?.units??[]:[]
   }
   /** A vehicle that still reaches someone nudges them aside. */
   makeWay(dt){

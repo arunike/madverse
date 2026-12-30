@@ -194,8 +194,8 @@ export class BusRide{
   }
   /** The nearest stop with a clear place on its curb. */
   wayOut(){
-    const {bus,game:{world}}=this,{lane}=bus,[side,,ahead]=CURB;
-    const away=i=>Math.abs(lane.berths[i].s-bus.s),vehicles=this.flow?.units??[];
+    const {bus,game:{world,cars}}=this,{lane}=bus,[side,,ahead]=CURB;
+    const away=i=>Math.abs(lane.berths[i].s-bus.s),vehicles=cars?.moving()??this.flow?.units??[];
     const spots=lane.berths.map((_,i)=>i).sort((a,b)=>away(a)-away(b)).flatMap(stop=>{
       const p=lane.at(lane.berths[stop].s);
       return ALONG_CURB.map(d=>({name:this.name(stop),x:p.x+p.dz*side+p.dx*(ahead+d),z:p.z-p.dx*side+p.dz*(ahead+d)}))

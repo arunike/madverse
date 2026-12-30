@@ -8,7 +8,8 @@ const FRAMES={
   walk:{distance:4,lift:.12},
   bike:{distance:4.7,lift:.24},
   recumbent:{distance:4.7,lift:.68},
-  kayak:{distance:6.2,lift:.85}
+  kayak:{distance:6.2,lift:.85},
+  car:{distance:7.4,lift:1.15,own:2.7,closest:3.5}
 };
 const INDOORS={distance:2.4,lift:.12};
 const SEATED={distance:2.6,lift:.5};
@@ -22,7 +23,7 @@ const GROUND_CLEARANCE=.32,TALLEST_BANK=1.2;
 // Room heights are not modelled. This stays below the lowest ceiling.
 const INDOOR_HEIGHT=2.25;
 // Closer than this the visitor would fill the picture.
-const TOO_CLOSE=.95,ROOM_AGAIN=1.3;
+const TOO_CLOSE=.95,ROOM_AGAIN=.35;
 const EASE_OUT=3.5;
 
 /** Follows behind the visitor, and steps back into their own eyes where
@@ -33,7 +34,7 @@ export class ThirdPerson{
   constructor(game){this.game=game}
   get wanted(){
     const {settings,state,drone,fishing}=this.game;
-    return !!settings.thirdPerson&&state.mode in FRAMES&&!drone.flying&&!fishing?.busy
+    return !!(state.mode==='car'?!settings.driverView:settings.thirdPerson)&&state.mode in FRAMES&&!drone.flying&&!fishing?.busy
   }
   /** Moves a camera already set to the visitor's eyes. Returns true when
    * the picture jumps to or from this view. */
@@ -44,16 +45,16 @@ export class ThirdPerson{
   }
   follow(camera,dt){
     const {player,state,interior}=this.game;
-    const {distance,lift}=player.chair?.moving?ABOARD:player.chair?SEATED:interior?INDOORS:FRAMES[state.mode];
-    const pitch=state.pitch+TILT,slope=clamp(pitch,STEEPEST,LOWEST_ORBIT)*RAD,yaw=state.yaw*RAD;
+    const {distance,lift,own=player.chair?OWN_SEAT:OWN_SPACE,closest=TOO_CLOSE}=player.chair?.moving?ABOARD:player.chair?SEATED:interior?INDOORS:FRAMES[state.mode];
+    const pitch=state.pitch+TILT,slope=clamp(pitch,STEEPEST,LOWEST_ORBIT)*RAD,yaw=(state.mode==='car'?player.driving.viewYaw:state.yaw)*RAD;
     const back=Math.cos(slope),rise=-Math.sin(slope);
     const top=player.eye+lift;
     const at=d=>({
       x:state.x-Math.sin(yaw)*back*d,z:state.z+Math.cos(yaw)*back*d,
       y:interior?Math.min(top+rise*d,state.foot+INDOOR_HEIGHT):top+rise*d
     });
-    const room=this.room(at,distance);
-    if(room<(this.active?TOO_CLOSE:ROOM_AGAIN))return false;
+    const room=this.room(at,distance,own);
+    if(room<(this.active?closest:closest+ROOM_AGAIN))return false;
     // Come in at once so a wall never gets in the way, and ease back out.
     this.reach=this.active&&room>this.reach?mix(this.reach,room,1-Math.exp(-EASE_OUT*dt)):room;
     const {x,y,z}=at(this.reach);
@@ -67,9 +68,9 @@ export class ThirdPerson{
     return bridgeFloor(x,z,Math.max(0,world.floor(x,z)),state.foot)
   }
   // Walls end the search. A post or a trunk only rules out its own spot.
-  room(at,distance){
+  room(at,distance,own){
     let clear=0;
-    for(let d=this.game.player.chair?OWN_SEAT:OWN_SPACE;d<=distance+1e-6;d+=PROBE){
+    for(let d=own;d<=distance+1e-6;d+=PROBE){
       const p=at(d),hit=this.obstacle(p);
       if(hit==='wall')break;
       if(!hit)clear=d

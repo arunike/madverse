@@ -8,6 +8,7 @@ import * as T from 'three';
 import {Campus} from '../src/geo.js';
 import {Player} from '../src/player.js';
 import {BusRide} from '../src/bus-ride.js';
+import {Cars} from '../src/cars.js';
 import {SolidTraffic} from '../src/solid-traffic.js';
 import {gapTo} from '../src/car-shape.js';
 import {Traffic} from '../src/life-traffic.js';
@@ -166,14 +167,15 @@ assert(lane.berths.some((_,i)=>Math.hypot(state.x-at(i).x,state.z-at(i).z)<1.5),
   const stall=(stop,block)=>{
     board();
     until(()=>ride.bus.berth===stop&&ride.bus.speed>4&&lane.berths[stop].s-ride.bus.s<60,200,'between stops');
-    const v=ride.bus,p=lane.at(v.s+16);
-    // Something in the bus lane.
-    if(block)traffic.vulnerable=()=>[{x:p.x,z:p.z,vx:0,vz:0,radius:1}];
+    const v=ride.bus,others=traffic.others,car={half:2.23,width:.954,speed:0,vx:0,vz:0};
+    const p=lane.at(v.s+16);Object.assign(car,{x:p.x,z:p.z,dx:p.dx,dz:p.dz});
+    // Someone's car, left across the bus lane.
+    if(block)traffic.others=()=>[{x:car.x,z:car.z,vx:0,vz:0,radius:1,car}];
     ride.press();assert(ride.requested);
     for(let t=0;t<44;t+=FRAME)tick();
     assert(ride.riding&&!ride.stuck,'a short wait is not stuck');
     until(()=>ride.stuck,30,'a blocked bus');
-    return {free(){delete traffic.vulnerable}}
+    return {v,free(){traffic.others=others}}
   };
   const lands=()=>{
     assert(!ride.riding&&!player.chair&&!traffic.aboard&&state.speed===0);
@@ -184,17 +186,35 @@ assert(lane.berths.some((_,i)=>Math.hypot(state.x-at(i).x,state.z-at(i).z)<1.5),
     assert(Math.hypot(state.x-x,state.z-z)>.3,'can walk on')
   };
   said.length=0;
-  let {free}=stall(1,true);
+  let {v,free}=stall(1,true);
   assert.equal(ride.label,'Get off · North Mills Street');
   assert(said.some(s=>s.startsWith('The bus is stuck')));
   ride.press();
   assert(Math.hypot(state.x-at(1).x,state.z-at(1).z)<1.5,'out at the official stop');
   lands();free();
+  // Someone's car stands on that curb: another place at the stop, still clear.
+  ({v,free}=stall(1,true));
+  const parked={...at(1),dx:v.dx,dz:v.dz,half:2.23,width:.954};
+  game.cars={moving:()=>[...traffic.flow.units,parked]};
+  ride.press();assert(gapTo(parked,state)>.34);delete game.cars;lands();free();
   // The road clears again: back to asking for the stop, and out there.
-  ({free}=stall(1,true));free();
+  ({v,free}=stall(1,true));free();
   until(()=>!ride.stuck,30,'the bus moves on');
   assert.equal(ride.label,'Stopping at North Mills Street');
   until(()=>!ride.riding,90,'the stop after all');lands()
+}
+// Cars share the street with the bus. Neither takes over the other's part.
+{
+  Object.assign(game,{scene:new T.Scene(),character:'f09'});
+  game.life.street={parkedCars:()=>[]};
+  const cars=game.cars=new Cars(game),v=ride.buses[0];
+  assert.equal(player.traffic(v.x,v.z,.2),'traffic','a bus is still solid');
+  cars.current={x:0,z:0,dx:1,dz:0,speed:0,half:2.2,width:.95};
+  ride.advance(time,FRAME);assert(traffic.aboard,'a driver is not a walker');
+  cars.current=null;assert(!traffic.aboard);
+  const left={x:v.x+60,z:v.z,dx:1,dz:0,half:2.2,width:.95};
+  cars.list.push(left);
+  assert(solid.vehicles.includes(left)&&solid.vehicles.includes(v),'cars and buses in one list')
 }
 // Nobody aboard is the player's double, whoever they play as.
 for(const {id} of CHARACTERS){

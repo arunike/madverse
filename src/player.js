@@ -5,6 +5,7 @@ import {paddleRadius,berthRadius,boatWater} from './water-access.js';
 import {travelSpeed,steeringRate} from './travel-speeds.js';
 import {Sailing} from './sailing.js';
 import {sailingWater} from './sailing-chart.js';
+import {Driving} from './car-motion.js';
 import {isAfloat,boatClearance} from './sailing-rules.js';
 import {sailingView} from './sailing-view.js';
 import {bridgeBlocked,bridgeDeck,bridgeFloor} from './park-bridge.js';
@@ -53,10 +54,10 @@ export class Player {
     this.hotdogPose=null;
     this.forward=this.side=this.stuck=0;this.pad=[0,0];this.stickBoost=false;
     this.goal=null;this.warnings={};this.touchDown();
-    this.sail=new Sailing(this);
+    this.sail=new Sailing(this);this.driving=new Driving(this);
   }
   stop(){
-    this.sail.stop();
+    this.sail.stop();this.driving.stop();
     this.centerStick?.();
     this.keys.clear();this.pad=[0,0];this.goal=null;this.stickBoost=false;
     this.forward=this.side=this.speed=this.turn=this.tilt=this.bob=0;
@@ -213,10 +214,12 @@ export class Player {
   turnView(dx,dy){
     const s=this.state;
     if(s.mode==='sail')return this.sail.lookAround(dx,dy);
+    if(s.mode==='car')return this.driving.lookAround(dx,dy);
     s.yaw=(s.yaw+dx+3600)%360;s.pitch=clamp(s.pitch+dy,-76,78);
     this.goal=null;
   }
   moveToPoint(camera,x,y){
+    if(this.state.mode==='car')return;
     if(this.chair){standUp(this);return}
     const ndc=new T.Vector3(x/innerWidth*2-1,1-y/innerHeight*2,.5);
     const d=ndc.unproject(camera).sub(camera.position).normalize(),p=camera.position;
@@ -258,6 +261,7 @@ export class Player {
   }
   tick(dt,runOnFoot=false){
     if(this.state.mode==='sail')return this.sail.tick(dt);
+    if(this.state.mode==='car')return this.driving.tick(dt);
     if(this.state.mode==='hotdog'&&this.hotdogSeat>0){
       // Riding as a passenger: truck pose drives position; passenger can look around freely.
       const held=(...str)=>str.some(v=>this.keys.has(v))?1:0;
@@ -368,6 +372,7 @@ export class Player {
   }
   camera(cam,noMotion,zoom=1){
     if(this.state.mode==='sail')return sailingView(this,cam,noMotion,zoom);
+    if(this.state.mode==='car')return this.driving.camera(cam,zoom);
     const s=this.state,phase=this.distance*Math.PI/.89,bike=s.mode==='bike',recumbent=s.mode==='recumbent',kayak=s.mode==='kayak',hotdog=s.mode==='hotdog',steerMode=bike||recumbent||kayak||hotdog;
     const b=noMotion?0:this.bob;
     if(hotdog){
