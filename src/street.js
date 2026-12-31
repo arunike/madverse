@@ -19,6 +19,7 @@ import {completeSignals,crossing,setSignalClock} from './signals.js';
 import {front as watersFront,watersPoint} from './district-waters-site.js';
 import {isStateRoad,onStateMall,stateHalfWidth,streetCenter} from './state-street.js';
 import {roadAlong,stopApproaches} from './stops.js';
+import {postMcdonalds} from './street-mcdonalds-site.js';
 
 // Local +z is forward. The moving bikes share their geometry with the ones
 // parked in racks. A rider rig assigns the rotating wheels and pedals to bones.
@@ -529,6 +530,7 @@ function gather(w){
     }
     add(kind,x,at,a,side)
   }
+  postMcdonalds(w);
   lots(w,tiles);
   completeSignals(tiles,add);
   if(w.buildings.some(b=>b[0]===37751511))for(const side of [-1,1])

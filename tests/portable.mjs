@@ -1,5 +1,6 @@
 /** Offline release smoke test. Pass the package directory as an argument.
- * Set PACKAGE_URL to compare the inline JS with a running production server. */
+ * Set PACKAGE_URL to compare the inline JS with a running production server.
+ * INSIDE=college START=second-floor begins upstairs in the library. */
 import {existsSync,readFileSync} from 'node:fs';
 import {inflateRawSync,crc32} from 'node:zlib';
 import {join,resolve} from 'node:path';
@@ -90,8 +91,8 @@ try{
   const page=await context.newPage();
   const pool=process.env.POOL==='1';
   const race=!pool&&process.env.RACE==='1';
-  const location=pool?'union':race?'':process.env.INSIDE||'';
-  const indoorLink=race?'?race=terrace&quality=performance':pool?'?start=stiftskeller&inside=union&pool=1&quality=performance':location?'?start=rathskeller&quality=performance&mode=walk&inside='+encodeURIComponent(location):'';
+  const location=pool?'union':race?'':process.env.INSIDE||'',start=process.env.START||'rathskeller';
+  const indoorLink=race?'?race=terrace&quality=performance':pool?'?start=stiftskeller&inside=union&pool=1&quality=performance':location?'?start='+encodeURIComponent(start)+'&quality=performance&mode=walk&inside='+encodeURIComponent(location):'';
   let url=pathToFileURL(path).href+indoorLink;
   const trace=process.env.RT==='on';
   const errors=[],requests=[];
@@ -219,7 +220,7 @@ try{
       await page.waitForSelector('#hud.inside #serving:visible');
       console.log('Held and tasted',key,'offline.')
     }else if(location==='college'||location==='redgym'){
-      assert.equal(await page.textContent('#area'),location==='college'?'College Library':'Entrance Hall');
+      assert.equal(await page.textContent('#area'),start==='second-floor'?'Quiet study · 2191':location==='college'?'College Library':'Entrance Hall');
       await page.keyboard.down('w');
       await page.waitForTimeout(500);
       await page.keyboard.up('w')

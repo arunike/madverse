@@ -1,9 +1,10 @@
 import * as T from 'three';
+import {uploadInstances} from './foliage-upload.js';
 
 // Keep enough margin to reuse a patch across a short camera movement.
 // For unit quaternions the maximum displacement under a rotation is
 // 2 * sqrt(1 - dot²) times the distance to the point, including roll.
-const travel=1.2,alignment=.999;
+const travel=.75,alignment=.999;
 const turn=2*Math.sqrt(1-alignment*alignment);
 
 // An 8 or 16 metre patch has a large bounding sphere compared to a leaf.
@@ -20,14 +21,7 @@ function keeper(buffer){
       let k=index*stride;
       for(let j=next*stride;j<(next+1)*stride;j++)buffer.array[j]=data[k++]
     },
-    flush(n){
-      if(n){
-        // A frustum-culled patch may still have an unsubmitted update.
-        // Include the current visible prefix in its entirety.
-        buffer.clearUpdateRanges();buffer.addUpdateRange(0,n*stride);
-        buffer.needsUpdate=true
-      }
-    }
+    flush(first,end){uploadInstances(buffer,first,end)}
   }
 }
 
@@ -37,32 +31,49 @@ export function patchView(mesh,kind,q){
   const data=keeper(lawn?mesh.instanceMatrix:geometry.attributes.leafOrigin.data);
   const tint=lawn?keeper(mesh.instanceColor):null;
   const count=lawn?mesh.count:geometry.instanceCount;
-  const selected=Uint32Array.from({length:count},(_,i)=>i);
+  const selected=new Uint32Array(count);
   const offset=lawn?12:0;
+  // Bound the actual origins, including heights on sloping ground.
+  const d=data.data,box=new T.Box3(),p=new T.Vector3();
+  for(let i=0,k=offset;i<count;i++,k+=16){
+    selected[i]=i;
+    box.expandByPoint(p.fromArray(d,k))
+  }
+  const center=box.getCenter(p),extent=box.getSize(new T.Vector3()).multiplyScalar(.5);
+  let ordered=true;
   // Bound the entire curved blade, including contact projection, wind,
   // slope, the screen's jitter guard band and the last live tuft vertex.
   const radius=(lawn?1.35:.67)+travel;
-  const reach=(lawn?7.45+1.54*q:kind===3?9.56:Infinity)+travel;
-  let visible=count;
+  // At 91% of even the longest strip reach in meadow.js the whole
+  // tuft has life < .060, already below the shader's .063 cutoff.
+  const reach=(lawn?.91*(7.45+1.54*q):kind===3?9.56:Infinity)+travel;
   const set=n=>{if(lawn)mesh.count=n;else geometry.instanceCount=n};
-  return {
-    source:data.data,count,kind,
+  const patch={
+    source:data.data,count,kind,compacted:false,
     apply(view){
-      const d=data.data;
-      let next=0,changed=false;
+      const state=view?(view.region?.(center,extent,radius,reach)??0):1;
+      patch.compacted=!!view;
+      if(state<0){set(0);return}
+      if(state>0&&ordered){set(count);return}
+      // Shrinking a draw leaves the unused slots intact. Re-expanding
+      // can reuse those slots too if their source IDs still match.
+      let next=0,first=-1,end=0;
       for(let i=0,k=offset;i<count;i++,k+=16){
-        if(view&&!view.sees(d[k],d[k+1],d[k+2],radius,reach*reach))continue;
-        if(next>=visible||selected[next]!==i){
+        if(state===0&&!view.sees(d[k],d[k+1],d[k+2],radius,reach*reach))continue;
+        if(selected[next]!==i){
           selected[next]=i;
           data.copy(i,next);if(tint)tint.copy(i,next);
-          changed=true
+          if(first===-1)first=next;
+          end=next+1
         }
         next++
       }
-      if(changed){data.flush(next);if(tint)tint.flush(next)}
-      set(visible=next)
+      if(end){data.flush(first,end);if(tint)tint.flush(first,end)}
+      set(next);
+      if(end)ordered=next===count
     }
-  }
+  };
+  return patch
 }
 export class GroundView{
   constructor(){
@@ -75,16 +86,50 @@ export class GroundView{
   }
   render(cells,cam,mirror){
     // A resize or zoom can reveal new instances without moving the camera.
-    if(!this.changed&&mirror===this.mirror&&this.projection.equals(cam.projectionMatrix)&&
+    const reuse=mirror===this.mirror&&this.projection.equals(cam.projectionMatrix)&&
       cam.position.distanceToSquared(this.eye)<travel*travel&&
-      Math.abs(cam.quaternion.dot(this.look))>alignment)return;
+      Math.abs(cam.quaternion.dot(this.look))>alignment;
+    if(reuse&&!this.changed)return;
     this.changed=false;
-    this.eye.copy(cam.position);
-    this.look.copy(cam.quaternion);
-    this.projection.copy(cam.projectionMatrix);
-    this.frustum.setFromProjectionMatrix(this.mat.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
-    this.mirror=mirror;
-    for(const node of cells.values())node?.userData.patch?.apply(this)
+    // Streaming a neighbouring cell does not invalidate existing patches.
+    // Use the same padded frustum for new arrivals until the next refresh.
+    if(!reuse){
+      this.eye.copy(cam.position);
+      this.look.copy(cam.quaternion);
+      this.projection.copy(cam.projectionMatrix);
+      this.frustum.setFromProjectionMatrix(this.mat.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+      this.mirror=mirror
+    }
+    for(const node of cells.values()){
+      const patch=node?.userData.patch;
+      if(patch&&(!reuse||!patch.compacted))patch.apply(this)
+    }
+  }
+  // -1 outside both views, +1 fully inside one, 0 for per-instance tests.
+  // For rejection use the largest possible turn margin across the box.
+  // For full coverage, ignore that margin entirely.
+  region({x,y,z},{x:a,y:b,z:c},radius,reach){
+    const eye=this.eye,dx=Math.abs(eye.x-x),dy=Math.abs(eye.y-y),dz=Math.abs(eye.z-z),my=Math.abs(eye.y+y);
+    const near=Math.max(0,dx-a)**2+Math.max(0,dz-c)**2;
+    const far=(dx+a)**2+(dz+c)**2;
+    const limit=reach*reach;
+    let reg=near+Math.max(0,dy-b)**2<=limit+1e-6;
+    let mir=this.mirror&&near+Math.max(0,my-b)**2<=limit+1e-6;
+    if(!reg&&!mir)return -1;
+    const d2=far+(dy+b)**2,m2=far+(my+b)**2;
+    let full=reg&&d2<limit-1e-6,echo=mir&&m2<limit-1e-6;
+    const hi=radius+turn*Math.sqrt(this.mirror?Math.max(d2,m2):d2);
+    for(let i=0;i<6;i++){
+      const {normal:n,constant}=this.frustum.planes[i];
+      const extent=Math.abs(n.x)*a+Math.abs(n.y)*b+Math.abs(n.z)*c+1e-6;
+      const side=x*n.x+z*n.z+constant,up=y*n.y;
+      reg=reg&&side+up+extent+hi>=0;
+      mir=mir&&side-up+extent+hi>=0;
+      if(!reg&&!mir)return -1;
+      full=full&&side+up-extent+radius>=0;
+      echo=echo&&side-up-extent+radius>=0
+    }
+    return full||echo?1:0
   }
   sees(x,y,z,radius,maxD2){
     const eye=this.eye,dx=eye.x-x,dy=eye.y-y,dz=eye.z-z;
@@ -97,7 +142,7 @@ export class GroundView{
     const mirrorD2=this.mirror?planar+(eye.y+y)**2:0;
     let reflected=this.mirror&&mirrorD2<=maxD2;
     if(!regular&&!reflected)return false;
-    const pad=radius+turn*Math.sqrt(Math.max(d2,mirrorD2));
+    const pad=radius+turn*Math.sqrt(Math.max(regular?d2:0,reflected?mirrorD2:0));
     for(let i=0;i<6&&(regular||reflected);i++){
       const plane=this.frustum.planes[i],n=plane.normal;
       const gap=x*n.x+z*n.z+plane.constant+pad;
