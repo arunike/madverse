@@ -346,6 +346,7 @@ export class Light {
       leafVel:{value:new T.Vector2(0,0)}
     };
     this.aim(BAKED_SUN[this.afternoon?'afternoon':'morning']);
+    this.distantSun=this.sun.clone();
     this.distant=new DistantShadow(world,this.u);
     this.solid=material(this.u,objVert,objFrag);
     this.depth=material({},`
@@ -391,8 +392,12 @@ export class Light {
     foliageYear.value.set(scene.bare,scene.green,scene.fresh,1-scene.litter);
     keyLight.value.set(1-scene.power,+scene.moonlit,scene.moonlit?1:scene.cloud,scene.fog);
     dusk.value.set(scene.dusk.x,scene.dusk.z,scene.dusk.strength,0);
-    // Both shadow maps depend on the sun and on the leaves.
-    if(!this.sun.equals(before)||scene.bare!==bare){this.distant.cell=null;this.last=null}
+    // Rebuild the near shadow map when the sun or foliage changes, and keep
+    // the distant cascade cached until the sun moves by roughly a degree.
+    if(scene.bare!==bare||this.sun.distanceToSquared(this.distantSun)>.0003){
+      this.distant.cell=null;this.distantSun.copy(this.sun)
+    }
+    if(!this.sun.equals(before)||scene.bare!==bare)this.last=null
   }
   // Swap all three resources together. Geometry, route, actor positions
   // and uniform wrappers stay live while a different environment loads.
@@ -420,7 +425,7 @@ export class Light {
     // Keep decoded images for a return visit but release the inactive
     // GPU copies. The opposite sun also invalidates both shadow maps.
     for(const t of prior)t?.dispose();
-    this.distant.cell=null;this.last=null
+    this.distant.cell=null;this.last=null;this.distantSun.copy(this.sun)
   }
   setQuality(q){
     this.distant.setQuality(q);
