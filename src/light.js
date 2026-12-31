@@ -71,7 +71,7 @@ ${climateField}
 ${climateSky}
 // skyTurn rotates the environment so its sun, the directional light and all
 // the reflected highlights agree. Only elevation is stretched.
-vec3 skybox(vec3 ray){
+vec3 clearSky(vec3 ray){
   float late=lowSun();
   float u=skyTurn.x+atan(ray.x,-ray.z)*.1591549431;
   float v=atan(max(0.,ray.y)*skyTurn.y,max(.000001,length(ray.xz)))*.63661977;
@@ -90,8 +90,9 @@ vec3 skybox(vec3 ray){
     a=mix(a,vec3(.974,.814,.663),horizon*.213);
   }
   a=mix(a,mix(vec3(.812,.864,.916),vec3(.991,.821,.659),late),.327*(1.-smoothstep(.0,.14,v)));
-  return climateSkyAt(a,ray);
+  return a;
 }
+vec3 skybox(vec3 ray){return climateSkyAt(clearSky(ray),ray);}
 vec3 fogged(vec3 c,vec3 pos){
   vec3 ray=pos-cameraPosition;
   float d=max(0.,length(ray)-7.);

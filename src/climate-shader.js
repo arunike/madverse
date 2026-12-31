@@ -50,19 +50,25 @@ vec3 litRoom(float seed){
 vec3 beamLight(vec3 p){
   float sum=0.;
   for(int i=0;i<${BEAMS};i++){
-    if(beamAt[i].w<.01)continue;
     vec3 ray=p-beamAt[i].xyz;
-    float d=length(ray);
-    vec3 toward=ray/max(d,.05);
-    float cone=smoothstep(.84,.985,dot(toward,beamTo[i]))*(1.-.8*smoothstep(.0,.13,toward.y));
-    float face=dot(lampSide,lampSide)>.1?.35+.65*max(0.,-dot(lampSide,toward)):.7;
-    sum+=beamAt[i].w*cone*face*(1.-smoothstep(14.,46.,d))/(1.+.0045*d*d);
+    float d=length(ray)+.05;
+    ray/=d;
+    float cone=sat(dot(ray,beamTo[i])*6.9-5.8)*(1.-.8*sat(ray.y*7.7));
+    float face=.7-.3*dot(lampSide,ray);
+    sum+=beamAt[i].w*cone*cone*face*sat(1.44-d*.0313)/(1.+.0045*d*d);
   }
   return sum*vec3(1.05,.98,.84);
 }
+// A long shader works its headlights out first. A loop at its end takes
+// some compilers seconds longer.
+#ifdef HEADLIGHTS_FIRST
+vec3 headlights=vec3(0.);
+#else
+#define headlights beamLight(p)
+#endif
 vec3 climateLit(vec3 c,vec3 p){
   vec3 result=c*climateTone();
-  if(climate.y>.004)result+=climate.y*(nightGlow+c*(lampLight(p)+beamLight(p)));
+  if(climate.y>.004)result+=climate.y*(nightGlow+c*(lampLight(p)+headlights));
   return result;
 }
 float snowOn(vec3 n,vec3 p){
@@ -98,7 +104,29 @@ vec3 seasonTurf(vec3 turf){
   return mix(turf,vec3(1.12,1.,.7)*value,.85*foliageYear.x);
 }
 `;
+// The sky in windows, paint and metal. Reflections are too soft for stars or
+// the folds of a cloud, and every glossy shader has to compile this.
 export const climateSky=`
+vec3 nightAir(vec3 ray){
+  float up=sat(ray.y);
+  // Madison lights the haze low over the isthmus.
+  return mix(vec3(.071,.086,.15),vec3(.018,.028,.069),smoothstep(0.,.62,up))+vec3(.16,.105,.062)*exp(-up*7.);
+}
+vec3 cityCloud(vec3 ray){return mix(vec3(.212,.19,.178),vec3(.125,.117,.128),smoothstep(.02,.6,ray.y));}
+vec3 throughFog(vec3 sky,vec3 ray){
+  if(dusk.z>.001)sky=mix(sky,atmosphere(sky,ray),dusk.z);
+  // Fog has no horizon.
+  float thick=1.-exp(-keyLight.w*420./(max(0.,ray.y)*2.4+.35));
+  return mix(sky,atmosphere(vec3(.79,.83,.86),ray),thick);
+}
+vec3 climateSkyAt(vec3 clear,vec3 ray){
+  vec3 sky=mix(clear,mix(vec3(.702,.735,.768),vec3(.67,.696,.727),smoothstep(.01,.35,ray.y)),smoothstep(0.,.85,climate.x));
+  if(climate.y>.004)sky=mix(sky,mix(nightAir(ray),cityCloud(ray),climate.x*.94),climate.y);
+  return throughFog(sky,ray);
+}
+`;
+// The sky itself, for the dome and the lake. Goes after `common`.
+export const openSky=`
 float starField(vec3 ray){
   vec3 q=ray*104.,cell=floor(q);
   float seed=hash12(cell.xy+cell.z*vec2(17.13,41.71));
@@ -107,11 +135,7 @@ float starField(vec3 ray){
   return (1.-smoothstep(.05,.21,distance(q,at)))*(.3+.7*fract(seed*61.7));
 }
 vec3 nightSky(vec3 ray){
-  float up=sat(ray.y);
-  vec3 c=mix(vec3(.071,.086,.15),vec3(.018,.028,.069),smoothstep(0.,.62,up));
-  // Madison lights the haze low over the isthmus.
-  c+=vec3(.16,.105,.062)*exp(-up*7.);
-  c+=vec3(.8,.86,1.)*starField(ray)*smoothstep(.03,.24,up);
+  vec3 c=nightAir(ray)+vec3(.8,.86,1.)*starField(ray)*smoothstep(.03,.24,sat(ray.y));
   float facing=dot(ray,sun)*step(.001,keyLight.y);
   float disc=smoothstep(.99992,.99996,facing);
   c+=keyLight.y*(vec3(.92,.93,.89)*disc*(.8+.2*softNoise(ray.xy*230.))
@@ -125,13 +149,13 @@ vec3 cloudDeck(vec3 ray){
   vec3 level=vec3(.702,.735,.768);
   return mix(level,deck,smoothstep(.01,.35,ray.y));
 }
-vec3 climateSkyAt(vec3 clear,vec3 ray){
-  vec3 sky=clear;
+vec3 openSky(vec3 ray){
+  vec3 sky=clearSky(ray);
   if(climate.x>.004)sky=mix(sky,cloudDeck(ray),smoothstep(0.,.85,climate.x));
-  if(climate.y>.004)sky=mix(sky,mix(nightSky(ray),mix(vec3(.212,.19,.178),vec3(.125,.117,.128),smoothstep(.02,.6,ray.y))*(.86+.28*softNoise(ray.xz/(max(0.,ray.y)+.3)*2.1)),climate.x*.94),climate.y);
-  if(dusk.z>.001)sky=mix(sky,atmosphere(sky,ray),dusk.z);
-  // Fog has no horizon.
-  float thick=1.-exp(-keyLight.w*420./(max(0.,ray.y)*2.4+.35));
-  return mix(sky,atmosphere(vec3(.79,.83,.86),ray),thick);
+  if(climate.y>.004){
+    float folds=.86+.28*softNoise(ray.xz/(max(0.,ray.y)+.3)*2.1);
+    sky=mix(sky,mix(nightSky(ray),cityCloud(ray)*folds,climate.x*.94),climate.y);
+  }
+  return throughFog(sky,ray);
 }
 `;

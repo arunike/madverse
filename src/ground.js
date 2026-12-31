@@ -25,7 +25,7 @@ void main(){
   groundLens=clamp(projectionMatrix[1][1]*.625,1.,8.);
   gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
 }`;
-const frag=common+relief+physicallyBased+closeSurface+`
+const frag='#define HEADLIGHTS_FIRST\n'+common+relief+physicallyBased+closeSurface+`
 uniform sampler2D groundMap;
 uniform sampler2D grassMap;
 ${walkPreamble}
@@ -57,6 +57,7 @@ void main(){
       if(vP.z<end)discard;
     }
   #endif
+  headlights=beamLight(vP);
   vec4 m=texture2D(groundMap,vUv);
   vec2 p=vP.xz;
   vec2 dpx=dFdx(p),dpy=dFdy(p);

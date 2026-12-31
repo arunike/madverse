@@ -4,6 +4,7 @@ import {PaddleWake,wakeSurface} from './paddle-wake.js';
 import {FloatingLeaves} from './shallows-leaves.js';
 import {gravel,convergence,shallowWater} from './shallows.js';
 import {specular,raySurface} from './ray-shader.js';
+import {openSky} from './climate-shader.js';
 import {common,material} from './light.js';
 import {buildHorizon,shoreField} from './horizon.js';
 import {waterline} from './waterfront.js';
@@ -38,10 +39,10 @@ void main(){
   vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);
   gl_Position=p.xyww;
 }`;
-const skyFrag=common+`
+const skyFrag=common+openSky+`
 varying vec3 ray;
 void main(){
-  gl_FragColor=vec4(skybox(normalize(ray)),1.);
+  gl_FragColor=vec4(openSky(normalize(ray)),1.);
 }`;
 // A camera-centered ring mesh resolves centimetre-scale waves beside the
 // landing. The outer rings run to the far clip plane at lake level. All
@@ -134,7 +135,7 @@ export const waterSlope=`
   micro+=wake.xy;
   vec3 n=normalize(vec3(micro.x-swell.x,1.,micro.y-swell.y));
 `;
-const waterFrag=common+specular+shallowWater+shoreLookup+`
+const waterFrag=common+openSky+specular+shallowWater+shoreLookup+`
 uniform mat4 mirrorVP;
 uniform sampler2D soundings;
 uniform vec4 soundingsUV;
@@ -167,7 +168,7 @@ void main(){
   float footprint=max(length(dx),length(dz));
   float rough=smoothstep(.038,.201,footprint);
   vec3 flatRay=vec3(-view.x,view.y,-view.z);
-  vec3 sky=skybox(normalize(mix(R,flatRay,.29*rough)));
+  vec3 sky=openSky(normalize(mix(R,flatRay,.29*rough)));
   vec3 env=sky;
   if(hasMirror>.01 && d<165. && reflectionPoint.w>.01){
     // Project a short stretch of the reflected ray with the same inverted
