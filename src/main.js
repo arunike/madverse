@@ -1274,6 +1274,7 @@ function update(){
     queued=requestAnimationFrame(update);
     return
   }
+  banners?.follow(game.stream);
   if(view==='photo'){
     const rayChanged=photoSession.field!==game.rays.generation;
     const pose=flying()?game.drone:state.mode==='sail'?{...state,yaw:state.yaw+player.sail.look}:state.mode==='car'?{...state,yaw:player.driving.viewYaw}:state.mode==='moto'?{...state,yaw:player.ride.viewYaw}:state;

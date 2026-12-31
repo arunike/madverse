@@ -12,10 +12,17 @@ import {designs,paintBanners} from './landmark-banner-art.js';
 const DAY=864e5;
 export function bannerFor(date){
   const {year,month,day}=madisonParts(date);
-  return designs[Date.UTC(year,month-1,day)/DAY%designs.length]
+  // Days before 1970 count down from zero.
+  return designs.at(Date.UTC(year,month-1,day)/DAY%designs.length)
 }
 
 const BASCOM=-17672451;
+const hallIn=world=>world.buildings.find(b=>b[0]===BASCOM);
+// The stream names each loaded block of buildings by its place in the grid.
+export function hallBlock(world,step){
+  const hall=hallIn(world);
+  return 'b'+Math.floor(hall.x/step)+'_'+Math.floor(hall.z/step)
+}
 // UW gives about 7 by 16 feet for each panel. Photographs show slightly more
 // once it hangs, and place the hem just above the balustrade.
 export const PANEL={width:2.38,bottom:8.33,top:13.72,depth:-.34};
@@ -93,14 +100,24 @@ void main(){
 
 export class BascomBanners{
   constructor(scene,world,light){
-    const hall=world.buildings.find(b=>b[0]===BASCOM);
+    Object.assign(this,{world,light});
     this.canvas=document.createElement('canvas');
     this.scale=light.compact?2:4;
     this.texture=new T.CanvasTexture(this.canvas);
     this.texture.anisotropy=8;
-    this.mesh=bannerGeometry(hall[3]).mesh(material({...light.u,banners:{value:this.texture}},vertex,fragment));
+    this.mesh=bannerGeometry(hallIn(world)[3]).mesh(material({...light.u,banners:{value:this.texture}},vertex,fragment));
     this.mesh.name='Bascom Hall banners';
     scene.add(this.mesh)
+  }
+  // Bascom Hall unloads at a distance that depends on quality and height.
+  follow(stream){
+    if(!stream)return;
+    this.block??=hallBlock(this.world,stream.blocks.step);
+    const visible=stream.active.has(this.block);
+    if(visible===this.mesh.visible)return;
+    this.mesh.visible=visible;
+    // The still shadow map was drawn with the previous state.
+    this.light.last=null
   }
   hang(date){
     const design=bannerFor(date);
