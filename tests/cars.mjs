@@ -14,7 +14,9 @@ import {parkAlongStreets} from '../src/street-parking.js';
 import {CAR,beside,blockBody,gapTo,overlaps} from '../src/car-shape.js';
 import {streets} from '../src/streets.js';
 import {bridgeDeck} from '../src/park-bridge.js';
+import {overpasses} from '../src/overpasses.js';
 import {onGrade} from '../src/life-traffic.js';
+import {RoadShadows} from '../src/life-traffic-shadow.js';
 
 const load=name=>gunzipSync(readFileSync('public/world/'+name+'.gz'));
 const world=new Campus(JSON.parse(load('campus')),new Int16Array(load('height').buffer));
@@ -471,6 +473,51 @@ assert(cars.list.length<=16);
   const up=state.foot;state.foot=world.floor(state.x,state.z);
   assert.equal(cars.find(),null,'out of reach from below');
   state.foot=up;assert.equal(cars.take(),'left');assert(Math.abs(state.foot-deck)<.05);
-  assert(out());cars.unblock(mine);cars.list.splice(cars.list.indexOf(mine),1);state.mode='walk'
+  assert(out());cars.unblock(mine);cars.list.splice(cars.list.indexOf(mine),1);state.mode='walk';
+  // Grazing the guardrail on any road bridge keeps the car level on the deck instead of
+  // rolling or plunging when an outer wheel steps past the deck edge.
+  const roadBridges=overpasses.filter(o=>o.style==='divided'||o.style==='street');
+  assert.equal(roadBridges.length,3);
+  for(const o of roadBridges){
+    let contacts=0;
+    for(const side of [-1,1]){
+      const sx=o.x-(o.l-1.5)*o.c-side*(o.r-2.2)*o.s,sz=o.z-(o.l-1.5)*o.s+side*(o.r-2.2)*o.c;
+      const st={...state,x:sx,z:sz,foot:bridgeDeck(sx,sz),mode:'car'};
+      const p=new Player(world,st,{step(){}},()=>{});
+      const v={...CAR,x:sx,z:sz,dx:o.c,dz:o.s,foot:st.foot,mesh,seed:1,distance:0,braking:0};
+      p.driving.begin(v);
+      p.keys=new Set(['KeyW',side>0?'KeyD':'KeyA']);
+      for(let i=0;i<60*6;i++){
+        const u=(st.x-o.x)*o.c+(st.z-o.z)*o.s;
+        if(u>o.l-.5)break;
+        p.tick(FRAME);
+        const top=bridgeDeck(v.x,v.z);
+        if(top===null||Math.abs(v.foot-top)>.51)continue;
+        if(Math.abs((v.z-o.z)*o.c-(v.x-o.x)*o.s)>o.r-1)contacts++;
+        onGrade(world,v);
+        assert(Math.abs(Math.atan(v.roll))*180/Math.PI<5,'rolled at guardrail on '+o.style);
+        assert(Math.abs(Math.atan(v.pitch))*180/Math.PI<10,'pitched at guardrail on '+o.style);
+        assert(Math.abs(mesh.position.y-v.foot)<.25,'plunged below deck on '+o.style)
+      }
+    }
+    assert(contacts>50,'reached guardrail on '+o.style);
+    // Driving underneath stays on the lower roadway and never snaps to the deck above.
+    const low=world.floor(o.x,o.z),under={...CAR,x:o.x,z:o.z,dx:-o.s,dz:o.c,foot:low,mesh,seed:1,distance:0,braking:0};
+    onGrade(world,under);
+    assert(Math.abs(mesh.position.y-low)<.25,'underpass stays below '+o.style)
+  }
+  // Vehicle shadows on South Spooner Street bridge stay on the deck in the right lane
+  // rather than dropping vertices 5-6 m down to the underpass below.
+  const spooner=roadBridges.find(o=>o.style==='street');
+  for(const sun of [new T.Vector3(.5,.5,.5),new T.Vector3(.95,.25,.1)]){
+    const shadows=new RoadShadows(new T.Group(),{u:{},sun:sun.normalize()});
+    for(const aside of [3,4,spooner.r-.85]){
+      const sx=spooner.x-aside*spooner.s,sz=spooner.z+aside*spooner.c,foot=bridgeDeck(sx,sz);
+      const v={...CAR,x:sx,z:sz,dx:spooner.c,dz:spooner.s,foot,pitch:0,roll:0,seed:1,bus:false};
+      shadows.place(world,v,1);
+      for(let i=0;i<77;i++)assert(Math.abs(shadows.position.getY(i)-foot)<.25,'shadow plunged off Spooner deck');
+      shadows.count=0
+    }
+  }
 }
 console.log(`Cars: ${parked.length} at the curb, driving, braking, walls, people, traffic and handovers passed`);
