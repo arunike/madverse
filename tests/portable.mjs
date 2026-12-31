@@ -248,7 +248,15 @@ try{
       assert.deepEqual(requests,[]);
       assert.deepEqual(errors,[]);
       console.log('Verified offline start, timer and return to free sailing.')
-    }else assert.equal(await page.locator('#area').textContent(),'Memorial Union Terrace');
+    }else{
+      assert.equal(await page.locator('#area').textContent(),'Memorial Union Terrace');
+      // The motorcycle waits in the nearest lane and rides at the limit.
+      await page.keyboard.press('7');
+      await page.waitForSelector('#limit:visible');
+      await page.keyboard.down('w');
+      await page.waitForFunction(()=>+document.querySelector('#speed b').textContent>20);
+      await page.keyboard.up('w')
+    }
     await page.keyboard.press('2');
     await page.waitForSelector('#speed:visible');
     await page.keyboard.press('r');
@@ -286,6 +294,6 @@ try{
     console.log('Running offline workers',workers);
     assert.deepEqual(requests,[],'Unexpected resources requested while offline');
     assert.deepEqual(errors,[],'Browser errors');
-    console.log('Verified offline launch, walk, bike, map travel, light switching, About downloads and photo capture.')
+    console.log('Verified offline launch, walk, motorcycle, bike, map travel, light switching, About downloads and photo capture.')
   }
 }finally{await browser.close()}

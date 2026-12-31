@@ -74,7 +74,7 @@ export function nearestDoor(places,p,range=Infinity){
   return result
 }
 export function entrance(p,sites=INDOORS){
-  if(p.mode==='kayak'||p.mode==='sail')return;
+  if(p.mode==='kayak'||p.mode==='sail'||p.mode==='car')return;
   let closest=3.63,match;
   for(const site of sites){
     const i=nearestDoor(site.entries,p,closest);

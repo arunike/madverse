@@ -65,7 +65,8 @@ export function sitDown(player,chair,r=player.inside){
   return true
 }
 export function standUp(player){
-  if(!player.chair)return false;
+  // Nobody leaves a moving bus by standing up.
+  if(!player.chair||player.chair.moving)return false;
   const {returnTo}=player.chair;
   player.chair=null;
   Object.assign(player.state,returnTo);

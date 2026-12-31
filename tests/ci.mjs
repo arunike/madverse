@@ -38,6 +38,8 @@ test('shared paths select both sides; multiple inputs deduplicate work',()=>{
     assert.ok(plan.world,file);
     includes(plan.node,'rooms friends room-profiles')
   }
+  for(const file of ['src/motorcycle-seat.js','src/cockpit-gloves.js','src/character-limbs.js'])
+    includes(select([file]).node,'motorcycle motorcycle-cockpit motorcycle-sound');
   const plan=select(['src/travel-speeds.js','src/world-chat.js','src/hud.css','tests/jump.mjs']);
   includes(plan.node,'jump guide riding-speeds player-profile');
   includes(plan.browser,'launch-pad-dom vehicle-layout recumbent kayak chat-bubbles');
@@ -45,6 +47,8 @@ test('shared paths select both sides; multiple inputs deduplicate work',()=>{
   assert.ok(!plan.film&&!plan.world&&!plan.portable);
   for(const file of ['src/main.js','src/runtime.js','index.html','vite.config.js','package-lock.json'])
     assert.ok(select([file]).portable,file);
+  for(const file of ['src/ride.js','src/streets.js','src/life.js','src/life-traffic-flow.js','scripts/road-rules.mjs','tests/riding.mjs'])
+    includes(select([file]).node,'street-guard ride ride-traffic');
   // A paddled route depends on the lake chart, the guide, the map and the boat.
   for(const file of ['src/water-access.js','src/water-route.js','src/guide.js','src/atlas.js','src/player.js','src/sailing-traffic.js','src/lake.js'])
     includes(select([file]).node,'kayak-guide');

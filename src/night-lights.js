@@ -15,6 +15,7 @@ const LAMPS={
   'mall-light':{reach:1.107,height:4.34,power:.86,glow:1.5}
 };
 const BIKE_LAMP={height:.96,ahead:.62,drop:-.13,power:.8};
+const OWN_LAMPS={bike:BIKE_LAMP,recumbent:BIKE_LAMP,moto:{height:.81,ahead:1.05,drop:-.05,power:1.1}};
 const CAR_LAMP={height:.68,across:.68,drop:-.045,power:1.1},BUS_LAMP={...CAR_LAMP,height:.86,across:.8};
 
 // The fixtures over the Terrace stage, in the frame of bandstand.js.
@@ -59,8 +60,8 @@ export function lampHeads(tiles){
   return heads
 }
 export class NightLights{
-  constructor(scene,world,light,life){
-    Object.assign(this,{world,life,u:light.u});
+  constructor(scene,world,light,life,cars){
+    Object.assign(this,{world,life,cars,u:light.u});
     this.glow=new NightGlow(scene,light);
     this.x=this.z=Infinity;this.still=[];this.signals=[]
   }
@@ -76,15 +77,21 @@ export class NightLights{
       .map(o=>[o.x,o.y+o.height,o.z,o.glow,WARM,clamp((GLOW_RANGE-away(o))/40)]);
     this.signals=[...this.life.street.tiles.near(x,z,SIGNAL_RANGE)].filter(o=>o.kind==='traffic_signals'&&away(o)<SIGNAL_RANGE)
   }
-  update(camera,state){
+  // Traffic, and the cars the player took. A car left at the curb is dark.
+  running(){
+    const traffic=this.life.traffic.group.visible?this.life.traffic.flow?.units??[]:[];
+    return [...traffic,...this.cars.list.filter(c=>!c.solid)].filter(v=>v.mesh?.visible)
+  }
+  // `inside` is true while the player looks out of the car they drive.
+  update(camera,state,inside){
     if(this.u.climate.value.y<.004){this.glow.mesh.visible=false;return}
     if(!this.heads)this.begin();
     const eye=camera.position;
     if(Math.hypot(eye.x-this.x,eye.z-this.z)>STRIDE)this.gather(eye.x,eye.z);
-    const cars=this.life.traffic.group.visible?this.life.traffic.flow?.units.filter(v=>v.mesh?.visible)??[]:[];
+    const cars=this.running();
     this.aim(eye,state,cars);
     // Moving lights first: they matter most when there are too many to show.
-    this.glow.show([...this.carGlows(eye,cars),...this.signalGlows(eye),...this.still])
+    this.glow.show([...this.carGlows(eye,inside?cars.filter(v=>v!==this.cars.current):cars),...this.signalGlows(eye),...this.still])
   }
   aim(eye,state,cars){
     const beams=cars.map(v=>({v,d:Math.hypot(v.x-eye.x,v.z-eye.z)})).filter(o=>o.d<BEAM_RANGE)
@@ -93,8 +100,9 @@ export class NightLights{
         return {x:v.x+v.dx*(v.half+.15),y:v.mesh.position.y+lamp.height,z:v.z+v.dz*(v.half+.15),
           dx:v.dx,dz:v.dz,drop:lamp.drop,power:lamp.power*clamp((BEAM_RANGE-d)/20)}
       });
-    if(state.mode==='bike'||state.mode==='recumbent'){
-      const dx=Math.sin(state.yaw*RAD),dz=-Math.cos(state.yaw*RAD),{ahead,height,drop,power}=BIKE_LAMP;
+    const own=OWN_LAMPS[state.mode];
+    if(own){
+      const dx=Math.sin(state.yaw*RAD),dz=-Math.cos(state.yaw*RAD),{ahead,height,drop,power}=own;
       const x=state.x+dx*ahead,z=state.z+dz*ahead;
       beams.unshift({x,y:this.world.floor(x,z)+height,z,dx,dz,drop,power})
     }
