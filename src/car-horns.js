@@ -46,8 +46,8 @@ export class Horns{
     }
     return this.cars.roomAhead(car,false)<BLOCKED_AHEAD
   }
-  update(time,dt){
-    const car=this.cars.current;
+  /** `car` is what the player drives or rides. */
+  update(time,dt,car){
     if(!car||Math.abs(car.speed)>STILL){
       if(car)car.excused=false;
       return this.reset()

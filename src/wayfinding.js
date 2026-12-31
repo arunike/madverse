@@ -6,7 +6,7 @@ import { material, common, objVert } from './light.js';
 // Curated curb positions beside named intersections in the local road data.
 // Each blade's angle follows its own street, including skewed junctions.
 // These are modeled installations. The road survey gives no post locations.
-const corners=[
+export const corners=[
   [-53.8,87,'Observatory Dr',1.4,'N Park St',90.9],
   [-54.4,121.3,'Langdon St',.6,'N Park St',91],
   [-59.3,304.3,'Lathrop Dr',1.8,'N Park St',95.2],
@@ -21,7 +21,7 @@ const corners=[
   [-191.6,416.8,'University Ave',1.5,'N Brooks St',90.5],
   [-339.2,413.9,'University Ave',1.5,'N Mills St',90],
   [-328.3,532.4,'W Johnson St',1.1,'N Mills St',89],
-  [-484.1,104.8,'Observatory Dr',21.8,'N Charter St',108],
+  [-484.8,105.1,'Observatory Dr',21.8,'N Charter St',108],
   [-501.6,207.7,'Linden Dr',.5,'N Charter St',90],
   [-483.5,412.2,'University Ave',.4,'N Charter St',50.2],
   [-471.8,528.5,'W Johnson St',-1.1,'N Charter St',90.5],
@@ -34,14 +34,14 @@ const corners=[
   [-735.4,525.2,'Engineering Dr',19.1,'N Randall Ave',93.7],
   [-1137.4,749.5,'Hoyt St',5.4,'N Breese Ter',91.7],
   [-1138,922.2,'Chadbourne Ave',0,'N Breese Ter',90],
-  [-1136.7,398.4,'University Ave',5.3,'N Breese Ter',91.1],
+  [-1136.5,397.6,'University Ave',5.3,'N Breese Ter',91.1],
   [-1053.5,410.4,'University Ave',1,'Engineering Dr',90.7],
   [-785,213.3,'Linden Dr',-.8,'Lorch St',90.9],
   [-852.8,210.8,'Linden Dr',3.1,'Henry Mall',91.1],
-  [-1033.1,198.7,'Linden Dr',-2.3,'Babcock Dr',90.7],
-  [-1039,68.1,'Observatory Dr',2.2,'Babcock Dr',90],
+  [-1032.1,196.9,'Linden Dr',-2.3,'Babcock Dr',90.7],
+  [-1040,69.3,'Observatory Dr',2.2,'Babcock Dr',90],
   [-1027.6,-46.4,'Tripp Cir',.8,'Babcock Dr',90.7],
-  [-1301.5,65,'Observatory Dr',.6,'Elm Dr',90],
+  [-1302.1,65.4,'Observatory Dr',.6,'Elm Dr',90],
   [-1499.1,52.4,'Observatory Dr',1.1,'Willow Dr',89.3],
   [-1387.2,170.6,'Linden Dr',1.4,'Farm Pl',90.7],
 ];

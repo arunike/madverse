@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {clamp,RAD} from './geo.js';
 import {rgb} from './mesh.js';
+import {roadUnder} from './park-bridge.js';
 import {carPaint} from './life-motor.js';
 import {TrafficFlow} from './life-traffic-flow.js';
 import {motorGeometry} from './life-traffic-model.js';
@@ -11,7 +12,7 @@ import {Buses} from './bus-fleet.js';
 export function onGrade(w,v,mesh=v.mesh){
   const {x,z,dx,dz,bus}=v;
   const a=bus?3.12:1.35,b=bus?1.052:.81;
-  const h=(s,t)=>w.altitude(x+s*dx+t*dz,z+s*dz-t*dx);
+  const h=(s,t)=>roadUnder(w,v,x+s*dx+t*dz,z+s*dz-t*dx);
   const fl=h(a,b),fr=h(a,-b),rl=h(-a,b),rr=h(-a,-b);
   const pitch=(fl+fr-rl-rr)/(4*a),roll=(fl+rl-fr-rr)/(4*b);
   const y=(fl+fr+rl+rr)*.25+.009;
@@ -67,6 +68,8 @@ export class Traffic{
   }
   // Cars that the player has driven or left, and their former drivers.
   others=()=>[];
+  // The body of the player's motorcycle, for drivers who mean to go around it.
+  motorcycle=()=>undefined;
   // Someone in a vehicle is in nobody's way: the vehicle is the road user.
   riders=[];
   get aboard(){return this.riders.some(riding=>riding())}
@@ -76,7 +79,7 @@ export class Traffic{
       let vx=dt>0?(x-this.last.x)/dt:0,vz=dt>0?(z-this.last.z)/dt:0;
       // Faster than this is a jump on the map. Drivers see a motorcycle at every speed it has.
       if(Math.hypot(vx,vz)>(moto?Math.max(30,1.3*moto.speed||0):13))vx=vz=0;
-      users.push({x,z,vx,vz,radius:moto?moto.radius??1.1:.589})
+      users.push({x,z,vx,vz,radius:moto?moto.radius??1.1:.589,mine:!!moto,car:moto&&this.motorcycle()})
     }
     this.last.set(x,y,z);
     for(const [agent,{mesh}] of actors){

@@ -9,9 +9,9 @@ import {enough} from './bus-driver.js';
 // middle. Outside the feet are on the ground.
 const FLOOR=.36,OUTSIDE=1.6,INSIDE=.72;
 const LEGS=.45,SEATED_EYE=.766,EYES_AHEAD=.17,STANDING_EYE=1.71;
-const ROOF=3.4,REACH=2.6,PACE=1.7,TURN=3.4,SETTLE=.45,VIEW=-5;
+const ROOF=3.5,REACH=2.6,PACE=1.7,TURN=3.4,SETTLE=.45,VIEW=-5;
 // The driver holds the doors for someone close by, but not forever.
-const WAITING=6,LONGEST_WAIT=15,OPEN=.95,LOST=40;
+const WAITING=6,LONGEST_WAIT=15,OPEN=.95,LOST=40,AT_SIGN=2;
 // In a row of resting buses the last one opens its doors this far from the pole.
 const ROW=50;
 // Longer than any red light. A bus that has not moved by then is blocked.
@@ -37,7 +37,7 @@ const curb=(line,o)=>doors(line,o.left).flatMap(([side,z])=>
 /** The real buses: get on at a stop, ride, get off at a stop. The bus keeps to
  * its route and its times. A rider is a visitor in a chair that moves. */
 export class BusRide{
-  bus=null;goal=null;near=null;known=new Map();
+  bus=null;goal=null;near=null;known=new Map();hinted=new WeakMap();
   frame=new Object3D();point=new Vector3();
   constructor(game,notice=()=>{}){
     this.game=game;this.notice=notice;
@@ -57,12 +57,16 @@ export class BusRide{
     if(!this.known.has(calls))this.known.set(calls,calls.filter(o=>curb(line,o).some(p=>this.clear(p))));
     return this.known.get(calls)
   }
-  // The stop where a bus stands with its doors open.
-  at(bus,open=0){
-    const {run,door,s}=bus,far=o=>Math.abs(o.s-s);
+  // The stop where a bus stands with its doors open, one without a curb too.
+  call({run,door,s},open){
+    const far=o=>Math.abs(o.s-s);
     if(!(door>open)||!run.calls.length)return null;
     const stop=run.calls.reduce((a,o)=>far(o)<far(a)?o:a);
-    return far(stop)<ROW&&this.stops(run).includes(stop)?stop:null
+    return far(stop)<ROW?stop:null
+  }
+  at(bus,open=0){
+    const stop=this.call(bus,open);
+    return this.stops(bus.run).includes(stop)?stop:null
   }
   // The same for the rider. A bus at the end of its trip opens the doors as
   // the first thing on its next one.
@@ -97,6 +101,29 @@ export class BusRide{
     const stop=this.at(bus,open);
     if(!stop||stop===this.stops(bus.run).at(-1)||bus.over||!(bus.alpha>.5))return null;
     return doors(bus).map(door=>({door,stop,away:this.toDoor(bus,door)})).sort((a,b)=>a.away-b.away)[0]
+  }
+  // Whether the visitor stands at the sign of a stop. A long bus may open its
+  // doors some metres from it.
+  atSign(o){
+    const {x,z}=this.game.state,sign=o?.stop.sign;
+    return !!sign&&dist(sign.x,sign.z,x,z)<AT_SIGN
+  }
+  // Whether a bus drives off the map after this stop. Nobody gets on there.
+  leaves({run},stop){return !!stop&&run.leaves&&stop.s>=this.stops(run).at(-1)?.s}
+  /** Says once why there is no button beside a bus with open doors. */
+  hint(){
+    const {mode,speed}=this.game.state;
+    if(this.bus||this.find())return;
+    for(const bus of this.buses){
+      const {run,alpha,over}=bus,stop=this.call(bus,OPEN);
+      if(!stop||over||!(alpha>.5)||this.hinted.get(bus)===stop)continue;
+      const beside=doors(bus).some(door=>this.toDoor(bus,door)<REACH);
+      const text=this.leaves(bus,stop)?
+        beside&&`The ${run.label} leaves the map here · No ride on this bus`:
+        mode==='walk'&&this.atSign(stop)&&speed<.3&&'Get on at the open door';
+      if(!text)continue;
+      this.hinted.set(bus,stop);this.notice(text,3200);return
+    }
   }
   /** A bus the visitor can get on now. */
   find(){
@@ -263,9 +290,18 @@ export class BusRide{
     this.idle=0;this.seated=false
   }
   wait(dt){
-    const {state,player}=this.game,near=state.mode==='walk'&&!player.inside&&
-      this.buses.find(bus=>this.door(bus,0)?.away<WAITING);
-    this.held=near?(this.held||0)+dt:0;
-    if(near)near.hold=this.held<LONGEST_WAIT
+    const {state,player}=this.game,walking=state.mode==='walk'&&!player.inside;
+    let near=null,least=Infinity;
+    for(const bus of this.buses){
+      // The card at the stop says it as well.
+      bus.ends=this.leaves(bus,this.call(bus,0));
+      if(!bus.door||bus.waited===undefined)bus.waited=bus.coming=0;
+      const o=walking&&this.door(bus,0);
+      // The driver goes on waiting for someone who comes from the sign to the door.
+      if(o&&o.away<least&&(o.away<WAITING||this.atSign(o.stop)||o.away<bus.coming+.5)){near=bus;least=o.away}
+    }
+    if(!near)return;
+    near.coming=Math.min(near.coming||Infinity,least);near.waited+=dt;
+    near.hold=near.waited<LONGEST_WAIT
   }
 }

@@ -11,6 +11,8 @@ import {body,place,pull} from '../src/bus-chassis.js';
 import {People} from '../src/people.js';
 import {Traffic} from '../src/life-traffic.js';
 import {Buses} from '../src/bus-fleet.js';
+import {Street} from '../src/street.js';
+import {corners} from '../src/wayfinding.js';
 
 const nobody=new Map(),DT=.1;
 
@@ -28,11 +30,26 @@ const over=(x,z)=>{
     if(code>0&&code<4)most=Math.min(most,closest(p,x,z).dist-width/2);
   return most
 };
+// Signals, lamps and street names at the curb. The poles at the stops have a test of their own.
+const posts=new Map(),cell=(x,z)=>(x>>4)+','+(z>>4);
+{
+  const {tiles}=new Street(new T.Scene(),world,light);
+  const all=[...tiles.cells.values()].flat().filter(o=>o.kind!=='bus_stop'&&o.kind!=='car');
+  for(const {kind,x,z} of [...all,...corners.map(([x,z,name])=>({kind:name,x,z}))])
+    for(const i of [-16,0,16])for(const j of [-16,0,16]){
+      const k=cell(x+i,z+j);if(!posts.has(k))posts.set(k,[]);posts.get(k).push({kind,x,z})
+    }
+}
 const [x0,z0,x1,z1]=world.bounds;let wheels=0,off=0;
 for(const l of net.lines){
   const b=place(body(l.kind),l,0);
   for(let s=0;s<=l.length;s++){
     pull(b,s);
+    for(const o of b.boxes)for(const {kind,x,z} of posts.get(cell(o.x,o.z))??[]){
+      const u=x-o.x,v=z-o.z;
+      assert.ok(Math.abs(u*o.dx+v*o.dz)>o.half||Math.abs(v*o.dx-u*o.dz)>o.width+.1,
+        `the ${l.key} drives through ${kind} at ${x|0},${z|0}`)
+    }
     const axles=[[b.fx,b.fz,b.dx,b.dz],[b.rx,b.rz,b.dx,b.dz]];
     if(l.long)axles.push([b.tx,b.tz,b.ex,b.ez]);
     for(const [x,z,u,v] of axles)for(const e of [-1.15,1.15]){

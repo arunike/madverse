@@ -216,6 +216,7 @@ function road(start,way,length){
   const light={solid:new T.ShaderMaterial(),u:{},sun:new T.Vector3(.62,.64,.47)},camera=new T.PerspectiveCamera(70,1.8,.07,10500);
   const life=Object.assign(Object.create(CampusLife.prototype),{street:{update(){}}}),scene=new T.Scene();
   life.people=new People(scene,w,light);life.traffic=new Traffic(scene,w,light,{uniforms:{wisconsin:{value:null}}});
+  life.traffic.buses={update(){},share(){},near:[],solid:()=>[]};   // the buses have tests of their own
   const look=(x,z,yaw,v,q)=>{
     const [s,p]=rider(x,z,yaw,'moto',()=>life.around(),'racer');let people=0,cars=0;p.ride.street=net.find(s.x,s.z,s.yaw,s.foot,null);
     for(let i=0;i<90;i++){

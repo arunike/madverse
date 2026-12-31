@@ -40,7 +40,7 @@ Far from the visitor a bus is where the stored day has it. Within 250 meters it 
 - After dark the signs and the cabin are lit, and `src/night-lights.js` adds the headlights and tail lamps.
 - A bus that waits behind a visitor's car honks like the cars do.
 - Nobody walks, rides or drives through a bus, and motorcycles brake for it. One on a bridge is in nobody's way below.
-- With the visitor on board a bus keeps to its route and its times. It also stops where the visitor has asked for it, or waits at the curb, when the stored bus passes that stop. The driver holds the doors up to 15 seconds for someone within 6 meters, and makes up for it on the way. After a pause of the page the bus goes on from where it was, late. The ride ends at the last stop with a curb inside the map. Nobody can get on there or after it, although the doors open.
+- With the visitor on board a bus keeps to its route and its times. It also stops where the visitor has asked for it, or waits at the curb, when the stored bus passes that stop. The driver holds the doors up to 15 seconds for someone within 6 meters of a door, right at the sign or on the way from it, and makes up for it on the way. After a pause of the page the bus goes on from where it was, late. The ride ends at the last stop with a curb inside the map. Nobody can get on there or after it, although the doors open. The card and a short message say so.
 - Walkers and cyclists do not see the buses yet. A bus stops for those in front of it, but now and then one walks or rides into its side.
 
 If a file with bus data cannot be loaded there are no buses, and the streets keep the plain stop poles of the map.

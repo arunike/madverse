@@ -25,7 +25,7 @@
 #bus-card .clock b{font-size:14px;font-weight:720}
 #bus-voice{position:absolute;overflow:hidden;clip-path:inset(50%);width:1px;height:1px;margin:0}
 #hud:is(.inside,.flying,.fishing,.sail,.kayak) #bus-card,
-body:has(dialog[open],#photo:not([hidden])) #bus-card{display:none}
+body:has(dialog[open],#photo:not([hidden]),.clock-menu.open) #bus-card{display:none}
 /* Below the route bar where the two would meet. */
 @media(max-width:1190px){
   #hud:has(#nav:not([hidden])) #bus-card{top:calc(var(--top) + 125px)}

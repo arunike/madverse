@@ -99,8 +99,10 @@ export class Buses{
   /** What night-lights.js has to know: the front body, and the one with the
    *  tail lamps. */
   lamps(){
-    return this.near.filter(b=>b.fade>.02&&b.skin).map(b=>({...b.boxes[0],bus:true,back:b.boxes.at(-1),
-      ride:{z:b.fade},braking:b.braking,ridden:b.ridden}))
+    return this.near.filter(b=>b.fade>.02&&b.skin).map(b=>{
+      const [front,back=front]=b.boxes.map((o,i)=>({...o,slope:b.stand.bodies[i].pitch}));
+      return {...front,back,bus:true,ride:{z:b.fade},braking:b.braking,ridden:b.ridden}
+    })
   }
   // The bus with the visitor in it stays. It only runs late now.
   clear(){
@@ -283,10 +285,11 @@ export class Buses{
       let fade=Math.min(b.alpha,clamp((sight-Math.hypot(b.x-x,b.z-z))/15));
       if(!b.ridden)for(const o of b.boxes)for(const p of [camera.position,this.last]){
         // A drone over its roof or a bridge above or below it is not inside.
-        const u=p.x-o.x,v=p.z-o.z,up=p.y-b.y;
-        if(up>3.6||up<-1)continue;
-        const out=Math.max(Math.abs(u*o.dx+v*o.dz)-o.half,Math.abs(v*o.dx-u*o.dz)-o.width);
-        fade=Math.min(fade,clamp((out+.13)*2.76))
+        const u=p.x-o.x,v=p.z-o.z,up=p.y-o.y;
+        if(up>3.5||up<-1)continue;
+        const along=Math.abs(u*o.dx+v*o.dz)-o.half,across=Math.abs(v*o.dx-u*o.dz)-o.width;
+        const out=Math.min(0,Math.max(along,across))+Math.hypot(Math.max(0,along),Math.max(0,across));
+        fade=Math.min(fade,clamp((out+.13)*3.1))
       }
       b.fade=fade;if(fade<=0)continue;
       b.doors={right:b.left?0:b.door,left:b.left?b.door:0};

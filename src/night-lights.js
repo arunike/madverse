@@ -98,9 +98,9 @@ export class NightLights{
   aim(eye,state,cars){
     const beams=cars.map(v=>({v,d:Math.hypot(v.x-eye.x,v.z-eye.z)})).filter(o=>o.d<BEAM_RANGE)
       .sort((a,b)=>a.d-b.d).map(({v,d})=>{
-        const lamp=v.bus?BUS_LAMP:CAR_LAMP;
-        return {x:v.x+v.dx*(v.half+.15),y:(v.mesh?.position.y??v.y)+lamp.height,z:v.z+v.dz*(v.half+.15),
-          dx:v.dx,dz:v.dz,drop:lamp.drop,power:lamp.power*clamp((BEAM_RANGE-d)/20)}
+        const lamp=v.bus?BUS_LAMP:CAR_LAMP,{slope=0}=v;   // metres up per metre, of a bus
+        return {x:v.x+v.dx*(v.half+.15),y:(v.mesh?.position.y??v.y)+lamp.height+slope*v.half,z:v.z+v.dz*(v.half+.15),
+          dx:v.dx,dz:v.dz,drop:lamp.drop+slope,power:lamp.power*clamp((BEAM_RANGE-d)/20)}
       });
     const own=OWN_LAMPS[state.mode];
     if(own){
@@ -120,7 +120,7 @@ export class NightLights{
       // The tail of a long bus is on another body. Its riders see no glow around it.
       if(v.ridden)continue;
       const facing=(eye.x-v.x)*v.dx+(eye.z-v.z)*v.dz,front=facing>0,o=front?v:v.back??v,end=front?v.half:-o.half;
-      const {height,across,tail=height+.12}=v.bus?BUS_LAMP:CAR_LAMP,y=(v.mesh?.position.y??o.y)+(front?height:tail);
+      const {height,across,tail=height+.12}=v.bus?BUS_LAMP:CAR_LAMP,y=(v.mesh?.position.y??o.y)+(front?height:tail)+(o.slope??0)*end;
       const seen=clamp(Math.abs(facing)/Math.max(1,Math.hypot(eye.x-v.x,eye.z-v.z))*1.7-.2)*(v.ride?.z??1);
       for(const side of [-across*v.width,across*v.width])
         glows.push([o.x+o.dx*end-o.dz*side,y,o.z+o.dz*end+o.dx*side,

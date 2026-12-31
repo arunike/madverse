@@ -332,6 +332,58 @@ for(const minutes of [41,42,43,44]){
   const [seen]=traffic.buses.people(eyes(),1/60,active,moto);
   assert(Math.abs(seen.vx-40)<.1&&seen.radius===1.1&&!traffic.buses.me)
 }
+// Open doors without a button: the game says why, once for each bus.
+{
+  delete game.cars;traffic.group.visible=false;state.mode='walk';state.speed=0;
+  const l=net.lines.find(l=>l.route==='R'&&l.stops.some(o=>/State at W Johnson/.test(o.stop.name)));
+  const edge=l.stops.find(o=>/State at W Johnson/.test(o.stop.name));
+  said.length=0;before(l,edge,43200);player.relocate(at(l,edge));
+  until(()=>{ride.hint();return said.length},90,'a word about the end of the map');
+  assert.match(said[0],/^The R\d? leaves the map here/);assert(!ride.find()&&!ride.board());
+  assert(ride.buses.some(b=>b.ends&&b.door===1),'for the card as well');
+  for(let i=0;i<60;i++){tick();ride.hint()}assert.equal(said.length,1);
+  // At the sign, some metres from the door: the driver waits and the game shows the way.
+  said.length=0;const door=at(loop,mills),far=at(loop,mills,-2.9,7);
+  const stay=()=>{
+    let open=0;before(loop,mills,43200);player.relocate(far);
+    until(()=>{ride.hint();const here=ride.buses.some(b=>ride.at(b,.95)?.stop===mills.stop);
+      if(here)open+=FRAME;return open&&!here},90,'the bus came and went');
+    return open
+  };
+  const alone=stay();assert.deepEqual(said,[]);
+  mills.stop.sign={x:far.x,z:far.z};const waited=stay();
+  assert.deepEqual(said,['Get on at the open door']);
+  assert(waited>13&&waited<17&&waited>alone+2,`held the doors for ${waited} and not ${alone}`);
+  before(loop,mills,43200);player.relocate(far);until(()=>said.length>1||(ride.hint(),said.length>1),90,'the hint again');
+  // On a bike nobody gets on, so the game does not send anyone to the door.
+  said.length=0;before(loop,mills,43200);state.mode='bike';
+  until(()=>{ride.hint();return ride.buses.some(b=>ride.at(b,.95)?.stop===mills.stop)},90,'the bus for the bike');
+  ride.hint();assert.deepEqual(said,[]);
+  state.mode='walk';tick();ride.hint();assert.equal(said.length,1);
+  player.relocate(door);tick();assert(ride.find(),'and there is the button');
+  delete mills.stop.sign
+}
+// Two buses stand at Marsh at Lot 76. The driver of the nearer one waits, also after the other one did.
+{
+  const stop=net.stop.get('2076'),sign=stop.sign={x:-2387.75,z:-216.16};   // where bus-stops.js puts it
+  const here=key=>ride.buses.find(b=>b.line.key===key&&ride.at(b,.95)?.stop===stop);
+  for(const [second,key] of [[26160,'80 long loop'],[61736,'80 long loop']]){
+    go(second);player.relocate({...sign,yaw:0,pitch:0});let open=0,other=0;
+    until(()=>{const b=here(key);if(b)open+=FRAME;else if(!open)other+=ride.buses.some(b=>ride.at(b,.95)?.stop===stop)*FRAME;return open&&!b},200,key);
+    assert(open>13&&other>15,`held the doors for ${open} s after ${other} s at another bus`)
+  }
+  // It also waits for someone on the way from the sign to a door far from it.
+  go(31732);player.relocate({...sign,yaw:0,pitch:0});let bus;
+  until(()=>bus=here('80 short loop'),120,'a bus behind the place of another one');
+  const {away}=ride.door(bus,0);assert(away>12,away+' m to walk');
+  for(let t=0;t<4;t+=FRAME)tick();
+  until(()=>{
+    const {door}=ride.door(bus,0)??assert.fail('the doors shut in front of the visitor'),p=ride.world(bus,[door[0]*1.6,0,door[1]]);
+    const d=Math.hypot(p.x-state.x,p.z-state.z),k=Math.min(1,2.23*FRAME/d);
+    state.x+=(p.x-state.x)*k;state.z+=(p.z-state.z)*k;return ride.find()===bus
+  },12,'the way to the door');
+  delete stop.sign
+}
 // The view from behind draws the visitor as well. They still count once.
 {
   const {buses:fleet}=traffic,you=new T.Object3D(),crowd=new T.Group();

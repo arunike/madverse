@@ -78,7 +78,7 @@ test('large buildings light the ground outside their walls, houses do not',()=>{
 });
 test('buses light the road and show their tail lamps, long ones on the rear body',()=>{
   const body=(x,z,dx,dz,half)=>({x,z,dx,dz,half,width:1.27,y:3});
-  const bus=(more={})=>({fade:1,skin:{},braking:1,ridden:false,
+  const bus=(more={},pitch=0)=>({fade:1,skin:{},braking:1,ridden:false,stand:{bodies:[{pitch},{pitch}]},
     boxes:[body(0,0,1,0,5),body(-9,1,.98,.199,4)],...more});
   const lamps=near=>Buses.prototype.lamps.call({near});
   assert.equal(lamps([bus({fade:0}),bus({skin:null})]).length,0,'Light from a bus that is not drawn');
@@ -93,5 +93,9 @@ test('buses light the road and show their tail lamps, long ones on the rear body
   assert.ok(front.length===2&&front.every(g=>Math.abs(g[0]-5)<.01));
   const [end,side]=[-9-.98*4,1-.199*4];
   assert.ok(rear.length===2&&rear.every(g=>Math.hypot(g[0]-end,g[2]-side)<1.3&&g[4][0]>g[4][1]*5),'Red, at the end of the rear body');
-  assert.equal(lights.carGlows({x:30,z:0},lamps([bus({ridden:true})])).length,0,'No glow around the bus one rides in')
+  assert.equal(lights.carGlows({x:30,z:0},lamps([bus({ridden:true})])).length,0,'No glow around the bus one rides in');
+  // On a hill the lamps at the front rise and those at the rear sink with the bus.
+  const hill=lamps([bus({},.1)]),up=(eye,now,flat)=>lights.carGlows(eye,now)[0][1]-lights.carGlows(eye,flat)[0][1];
+  assert.ok(Math.abs(up({x:30,z:0},hill,running)-.5)<1e-9&&Math.abs(up({x:-40,z:0},hill,running)+.4)<1e-9);
+  const before=beam.y;lights.aim({x:20,z:0},{mode:'walk'},hill);assert.ok(Math.abs(beam.y-before-.5)<1e-9)
 });

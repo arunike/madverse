@@ -132,10 +132,20 @@ for(const [file,name] of [['hotdog-vehicle','Hotdog mobile'],['people','People']
   const fleet=buses(t,{world,group});let time=0,b;scene.add(group);
   while(!(b?.alpha===1)&&time<30){fleet.step(time+=DT,DT,nobody,eyes(aside.x,aside.z));b=fleet.near.find(b=>b.duty===d)}
   fleet.coaches={createBody:()=>({pose(){}}),update(){}};
-  for(const [up,fade] of [[3.65,1],[3.8,1],[5.5,1],[3.4,0],[1.7,0]]){
+  for(const [up,fade] of [[3.55,1],[3.65,1],[3.8,1],[5.5,1],[3.4,0],[1.7,0]]){
     fleet.draw({position:{x:b.x,y:b.y+up,z:b.z}},'high');
     assert.equal(b.fade,fade,`a bus ${up} m under the camera`)
   }
+  // It is solid beside a camera that rests 20 cm from its side, end or corner.
+  const [o]=b.boxes,beside=(across,along)=>{
+    const u=o.half+along,v=o.width+across;
+    fleet.draw({position:{x:o.x+o.dx*u-o.dz*v,y:o.y+1.5,z:o.z+o.dz*u+o.dx*v}},'high');return b.fade
+  };
+  for(const [across,along] of [[.2,-2],[-.5,.2],[.142,.142]])assert.equal(beside(across,along),1);
+  assert.ok(beside(-.2,-2)===0&&beside(.02,-2)<1);
+  // The rear of a long bus on a hill counts from its own road.
+  const rear={...o,x:o.x-o.dx*30,z:o.z-o.dz*30,y:o.y-.8};b.boxes.push(rear);
+  fleet.draw({position:{x:rear.x,y:rear.y+3.7,z:rear.z}},'high');assert.equal(b.fade,1);b.boxes.pop()
   const under=ride(eyes(aside.x,aside.z,9),p);assert.ok(under.most>15&&under.s<950,'drives over the pilot');
   // cars stop for a drone just above the road, and so do buses
   assert.ok(ride(eyes(p.x,p.z,1.7),aside).most>15)

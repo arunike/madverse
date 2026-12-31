@@ -1,13 +1,13 @@
 import {
   createElement,Footprints,PersonRunning,Bike,ChevronDown,ArrowRight,MapPin,Gamepad2,Info,
-  Volume2,VolumeX,Maximize,Minimize,Settings,Sun,Moon,Check,ArrowUp,X,Map,Keyboard,
+  Radio,Power,SkipBack,SkipForward,Volume2,VolumeX,Maximize,Minimize,Settings,Sun,Moon,Check,ArrowUp,X,Map,Keyboard,
   Camera,BellRing,Pause,ZoomIn,Play,House,ChevronRight,ChevronLeft,Armchair,
   Landmark,Trees,Sailboat,Castle,BookOpen,FlaskConical,Bell,Telescope,Flower2,Mic,MicOff,Headphones,HeadphoneOff,
   Waves,TreePine,Coffee,Trophy,BusFront,MousePointer2,RotateCcw,Compass,Navigation,
   Smartphone,SlidersHorizontal,CircleHelp,Leaf,Aperture,Kayak,GitPullRequest,ArrowUpRight,
   DoorOpen,ShoppingBag,Utensils,Wallet,Plus,Minus,UserRound,UsersRound,Copy,Link2,Bird,LogOut,MessageCircle,Hand,Drone,ArrowDown,ChevronsUp,Shirt,PersonStanding,CarFront,Motorbike,Megaphone,Bug,Download,Image
 } from 'lucide';
-import {TALK_LABEL} from './voice-keys.js';
+import {MIC_LABEL} from './voice-keys.js';
 import {RecumbentIcon} from './ride-icons.js';
 import {activityPanel,loadActivityPictures} from './activities.js';
 import {BIKES,bikeOf,figures} from './motorcycle-garage.js';
@@ -17,7 +17,7 @@ import {climateOptions} from './climate-panel.js';
 import {bugReportPanel} from './bug-report.js';
 
 const icons={Footprints,PersonRunning,Bike,ChevronDown,ArrowRight,MapPin,Gamepad2,Info,
-  Volume2,VolumeX,Maximize,Minimize,Settings,Sun,Moon,Check,ArrowUp,X,Map,Keyboard,
+  Radio,Power,SkipBack,SkipForward,Volume2,VolumeX,Maximize,Minimize,Settings,Sun,Moon,Check,ArrowUp,X,Map,Keyboard,
   Camera,BellRing,Pause,ZoomIn,Play,House,ChevronRight,ChevronLeft,Armchair,
   Landmark,Trees,Sailboat,Castle,BookOpen,FlaskConical,Bell,Telescope,Flower2,Mic,MicOff,Headphones,HeadphoneOff,
   Waves,TreePine,Coffee,Trophy,BusFront,MousePointer2,RotateCcw,Compass,Navigation,
@@ -132,10 +132,12 @@ function controls(touch){
     ${line('Change mode','Tap a travel icon')}
     ${line('See yourself from behind','Tap the standing person')}
     ${line('Drive a car','Stand by a car and tap Drive')}
+    ${line('Drive at the posted limit / faster','Push the stick up / past the stick')}
+    ${line('Vehicle radio','Tap Radio, then Add music')}
     ${line('Find a landmark','Tap the minimap')}
     ${line('Games & activities','Tap the gamepad')}
     ${line('Invite friends','Tap the two people')}
-    ${line('Proximity voice','Tap Open mic or Voice pill · Hold to talk')}
+    ${line('Proximity voice','Tap Mic off / Mic on (nearby players within 35 m)')}
     ${line('Field goals','Tap Kick field goals at Camp Randall')}
     ${line('Bowling','Tap Bowl at the Sett at Union South')}
     ${line('Cornhole','Tap Play cornhole on the Alumni Park lawn')}
@@ -165,11 +167,13 @@ function controls(touch){
     ${line('Get on the motorcycle',key('7'))}
     ${line('See yourself from behind',key('C'))}
     ${line('Get in or out of a car',key('Enter'))}
+    ${line('Drive at the posted limit / faster',key('W')+' / '+key('W','Shift'))}
+    ${line('Vehicle radio / change song',key('8')+' / '+key('[',']'))}
     ${line('Brake / bell or horn',key('Space')+' / '+key('R'))}
     ${line('Map / photo',key('M')+' / '+key('P'))}
     ${line('Launch or land a drone',key('U'))}
     ${line('Friends / wave',key('V')+' / '+key('Y'))}
-    ${line('Voice: hold to talk / open mic',key(TALK_LABEL)+' / '+key('Shift',TALK_LABEL))}
+    ${line('Open / close mic (proximity voice)',key(MIC_LABEL))}
     ${line('Field goals at Camp Randall',key('Enter'))}
     ${line('Bowling at Union South',key('Enter'))}
     ${line('Cornhole in Alumni Park',key('Enter'))}
@@ -193,16 +197,17 @@ function controls(touch){
 function optionRow(name,sub,action,enabled){
   return `<button class="option" data-do="${action}" role="switch" aria-checked="${enabled}"><span>${name}<small>${sub}</small></span><i></i></button>`
 }
-function volumeRow(id,name,value,max=100){
+function volumeRow(id,name,hint,value,max=100){
   const pct=Math.round((Number.isFinite(value)?value:1)*100);
   return `<label class="volume-row" for="${id}"><span>${name}<output data-volume-out="${id}">${pct}%</output></span>
-    <input type="range" id="${id}" min="0" max="${max}" step="5" value="${pct}" aria-label="${name} volume"></label>`
+    <small id="${id}-hint">${hint}</small>
+    <input type="range" id="${id}" aria-describedby="${id}-hint" min="0" max="${max}" step="5" value="${pct}" aria-label="${name} volume"></label>`
 }
 function pauseRow(name,action,image){
   return `<button class="pause-item" data-do="${action}">${icon(image)}${name}${icon('ChevronRight',17)}</button>`
 }
 export const worldPrivacy='Nearby players see your nickname, character, location, activity and anything you hold. Campus chat is public. Keep personal details private.';
-export function page(key,{origin,settings,audio,touch,area,character,race,flock,moto}){
+export function page(key,{origin,settings,audio,touch,area,character,race,flock,moto,canStartHunt}){
   switch(key){
     case 'flock':return [flock.hunt.complete?'Flock reunited':'Find the flock',flock.info()];
     case 'regatta':return [race.run.course.name,race.info()];
@@ -215,7 +220,8 @@ export function page(key,{origin,settings,audio,touch,area,character,race,flock,
     case 'gestures':return ['Gestures','<section id="gestures"></section>'];
     case 'friends':return ['Friends','<section id="friends"></section>'];
     case 'character':return ['Your player',characterPanel(character)];
-    case 'activities':return ['Games & activities',activityPanel()];
+    case 'activities':return ['Games & activities',(canStartHunt?
+      `<button type="button" class="pause-item" data-do="start-prop-hunt">${icon('UsersRound')}Start Prop Hunt · 2–12 players within 60 m${icon('ChevronRight',17)}</button>`:'')+activityPanel()];
     case 'locations':return ['Starting point',`<div class="choices">${PLACES.map(p=>`
       <button data-start="${p.id}" aria-pressed="${p===origin}"><i>${icon(p.icon,21)}</i>${p.name}${p===origin?icon('Check',18,2.5):''}</button>`).join('')}</div>`];
     case 'bikes':return ['Motorcycles',`<div class="choices bikes">${BIKES.map(b=>`
@@ -238,9 +244,9 @@ export function page(key,{origin,settings,audio,touch,area,character,race,flock,
       </label>
       ${climateOptions(settings)}
       <small id="sunlight-status" role="status"></small>
-      ${optionRow('Sound','Lake, birds, footsteps, bike and motorcycle','sound',audio.enabled)}
-      ${volumeRow('bg-volume','Background sound',settings.bgVolume,100)}
-      ${volumeRow('voice-volume','Voice chat',settings.voiceVolume,200)}
+      ${optionRow('Master sound','Turning this off also mutes voice chat and your mic.','sound',audio.enabled)}
+      ${volumeRow('bg-volume','Game sounds','Lake, birds, footsteps and vehicles. Set to 0% to hear only voices.',settings.bgVolume,100)}
+      ${volumeRow('voice-volume','Voice chat','Other players’ voices only. Your microphone stays unchanged.',settings.voiceVolume,200)}
       ${optionRow('Summer piers','Add the swim platform and seasonal boat slips','piers',settings.summerPiers)}
       ${optionRow('Reduce motion','Steady camera and no falling leaves','motion',settings.reduce)}
       <button class="primary" data-do="close">Done</button>`];

@@ -91,7 +91,7 @@ function whereabouts(v,second,b){
 function words(v,second,b){
   const w=whereabouts(v,second,b),late=v.minute*60<second-60;
   if(w?.here)return {now:true,when:'here now',
-    more:v.end?'last stop':v.here&&v.minute*60>second+20?'leaves '+clock(v):''};
+    more:v.end?'last stop':b?.ends?'leaves the map here':v.here&&v.minute*60>second+20?'leaves '+clock(v):''};
   if(!w)return {when:v.here?clock(v):'',
     more:[!v.here&&elsewhere(v),late&&!v.to&&'running late'].filter(Boolean).join(', ')};
   if(v.here&&!late)return {when:clock(v),more:w.away<6?w.text:''};
@@ -230,7 +230,7 @@ export class StopCard{
       .map(box).filter(o=>o.width&&o.left<right&&o.right>left);
     const over=max(...near('.location,#clock-toggle').map(o=>o.bottom+8-top));
     if(over>0)card.style.marginTop=over+'px';
-    const low=min(...near('.modes,#hint.visible,#chat-preview').map(o=>o.top));
+    const low=min(...near('.modes,#hint.visible,#chat-preview,#world-chat').map(o=>o.top));
     while(rows.length>1&&box(card).bottom>low)rows.pop().style.display='none';
     card.hidden=box(card).bottom>low
   }

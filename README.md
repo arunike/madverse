@@ -316,7 +316,7 @@ The regular bike cruises at 16 mph and reaches 23 mph with Shift. The recumbent 
 | Selective focus | In photo mode, click a subject or use L to focus at the center. L again restores full depth of field. |
 | Pause / controls / fullscreen | Esc / H / F |
 
-On a touch screen, drag the left stick to move or steer. Drag past the stick to go faster. Tap **Run** to switch between walking and running, indoors or outside. Swipe the scene to look around or tap the ground to move. The minimap opens the larger map. Tap any travel icon to switch modes. Tap the double arrow to jump. Tap the drone to launch it, then fly with the stick and the up and down buttons. On the motorcycle, push the stick up to ride at the posted limit and pull it down to brake. Push it past its rim for full throttle, or pull it past its rim to brake hard.
+On a touch screen, drag the left stick to move or steer. Drag past the stick to go faster. Tap **Run** to switch between walking and running, indoors or outside. Swipe the scene to look around or tap the ground to move. The minimap opens the larger map. Tap any travel icon to switch modes. Tap the double arrow to jump. Tap the drone to launch it, then fly with the stick and the up and down buttons. In a car, push the stick up to drive at the posted limit and past its rim to go faster. On the motorcycle, push the stick up to ride at the posted limit and pull it down to brake. Push it past its rim for full throttle, or pull it past its rim to brake hard.
 
 ### Choose your character
 
@@ -338,9 +338,29 @@ The buses drive the real routes of Metro Transit at the times of its printed sch
 
 ### Drive a car
 
-Walk up to a parked car, or one that has stopped in traffic, and press **Enter**. In traffic you ask first. The driver says yes, gets out, waves and walks to the curb. Drive with **WASD**, hold **Shift** to go faster, brake with **Space**, sound the horn with **R** and press **Enter** again to get out. **C** switches between the view from behind and the driver’s seat. The car brakes by itself for people in its way. Wait too long at a green light and everyone behind you honks until you move or the light turns red. Then they go around you, one at a time, where there is room. In Public Campus and Friend Rooms, the first player to reserve a car gets the wheel. Joining multiplayer ends any solo ride. Parked cars return to their original spaces after a shared ride. Traffic is simulated locally, so NPC positions can differ across devices. Older servers only support solo driving.
+Walk up to a parked car, or one that has stopped in traffic, and press **Enter**. In traffic you ask first. The driver says yes, gets out, waves and walks to the curb. Hold **W** to drive at the posted limit, or **W** and **Shift** to go faster. The sign beside your speed shows the limit. It says 25 mph where the map lists none, such as State Street and parking lots. Steer with **A** and **D**, back up with **S**, brake with **Space**, sound the horn with **R** and press **Enter** again to get out. **C** switches between the view from behind and the driver’s seat. The car brakes by itself for people in its way. Wait too long at a green light and everyone behind you honks until you move or the light turns red. Then they go around you, one at a time, where there is room. They do the same behind your motorcycle. Drive through a red light, by car or motorcycle, and cross traffic brakes hard to miss you. Whoever had to brake honks. In Public Campus and Friend Rooms, the first player to reserve a car gets the wheel. Joining multiplayer ends any solo ride. Parked cars return to their original spaces after a shared ride. Traffic is simulated locally, so NPC positions can differ across devices. Older servers only support solo driving.
 
 Which curb spaces are taken is a guess, because the map has no parking survey.
+
+### Listen while driving
+
+In a car, on a motorcycle or in the hot dog truck, tap **Radio** or press **8**.
+All three share **Lake Drive 88.7 FM**. Choose **Add music** or drop audio
+files onto the radio. The first song starts playing. More files join the queue.
+Open **Queue** to play or remove a song. Use **[** and **]** to skip backward
+or forward even with the panel closed. Power turns the radio off and back on.
+The main sound switch mutes the radio too. Getting out, opening the map or
+hiding the tab pauses playback.
+
+Only you hear the music. Files you pick stay in this tab until you clear the
+queue or reload. Madison's [student radio](https://wsum.org/the-station/training/)
+inspired the feature. The station name and frequency are fictional.
+
+For a private offline copy with music built in, put your own MP3, M4A, OGG,
+WAV or FLAC files directly in one folder outside the project. After `npm run build`, run
+`node scripts/standalone.mjs test-results/Radio.html --radio /path/to/music`.
+The HTML includes the audio files. Share it only if you have permission to
+redistribute them. Ordinary builds and the source archive omit personal music.
 
 ### Play Prop Hunt
 
@@ -502,7 +522,6 @@ node tests/motorcycle-racer.mjs
 node tests/motorcycle-cruiser.mjs
 node tests/motorcycle-cockpit.mjs
 node tests/motorcycle-mirrors.mjs
-node tests/motorcycle-sound.mjs
 npx playwright install chromium
 node tests/motorcycle-livery.mjs
 npm run test:portable
@@ -510,7 +529,7 @@ npm run test:portable
 
 The first check validates building geometry at all three detail levels. The portable check opens the packaged game with network access disabled, verifies the bundled assets, starts a session and exercises the controls. Use `npm run test:portable -- ../release` for a custom output folder. Set `CHROME` to a local Chromium executable if needed. The remaining tests in `tests/` include development and screenshot tools. Some use a Vite server on port 5174 and the developer-only `survey.html` page.
 
-`tests/street-guard.mjs` rides at random and fails if a wheel ever leaves the street. Use `node tests/street-guard.mjs 2000` for a longer run. With the dev server on port 5174, `node tests/riding-ui.mjs` checks getting on and off the motorcycle and choosing one. The motorcycle tests run over all of them, or over one with `BIKE=sport`.
+`tests/street-guard.mjs` rides at random and fails if a wheel ever leaves the street. Use `node tests/street-guard.mjs 2000` for a longer run. The motorcycle tests run over all of them, or over one with `BIKE=sport`.
 
 Use `node tests/directory.mjs --all` to check search, labels and land routes to the academic stops. With the dev server on port 5174, `node tests/directory-ui.mjs` exercises the map controls on desktop and touch screens.
 
@@ -549,7 +568,7 @@ Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright
 - `public/world/bus-lines.gz` is gzip-compressed JSON with the driving lines of the buses in the same coordinate system, and the stops, lights and stop signs along them. Streets and stop poles come from OpenStreetMap. Stop numbers and the order of streets come from Metro Transit.
 - `public/world/bus-times.gz` contains Metro Transit’s scheduled times as printed on its [public timetable pages](https://www.cityofmadison.com/metro/routes-schedules), effective December 6, 2026, with the calendar of class days, breaks and holidays. The times are not derived from OpenStreetMap. The distances of the stops along the lines are. Run `node scripts/bus-lines.mjs` after changes to `scripts/bus/lines.json` or `scripts/bus/times.json` to write both files.
 - `public/world/bus-class.gz` and seven files like it each store how all buses drive on one kind of day. They are computed from the lines and times with `node scripts/bus-plan.mjs`.
-- `src/road-rules.js` lists the public streets and alleys that the motorcycle may use, with their speed limits. `scripts/road-rules.mjs` makes it from OpenStreetMap and a few corrections that each link their source. Where sources disagree about a limit, the game shows the lower one.
+- `src/road-rules.js` lists the public streets and alleys that the motorcycle may use, with their speed limits. The limits hold for the car too. `scripts/road-rules.mjs` makes it from OpenStreetMap and a few corrections that each link their source. Where sources disagree about a limit, the game shows the lower one.
 - `src/geo.js` reads the database. The Python scripts document extraction, reprojection, interpolation, filtering and simplification. The processed files are sufficient for normal builds. The original regional OSM extract, survey point clouds, elevation raster and raw sound recordings are separate inputs for those optional processing tools.
 
 The terrain and some roof and canopy heights use public-domain U.S. Geological Survey 3DEP elevation data, including a subset of the 2017 Dane County lidar survey. Survey gaps, interpolation and later construction affect accuracy. Landmark details are hand-modeled, many facades are generated, and activity, weather and reflections are simulated. Most buildings have exterior visits only. Entrances, surfaces and routes may differ from current campus conditions. Use official resources for real-world navigation and accessibility planning.
@@ -599,6 +618,8 @@ The game uses Three.js and custom WebGL 2 shaders. A link can add `&quality=high
 
 **Settings → Ray tracing** adds nearby reflections and diffuse light in WebGL 2. Try [the Terrace on High with ray tracing](https://odysa.github.io/madverse/?start=terrace&quality=high&rt=on). Links accept `rt=on`, `rt=off` or `rt=auto`. Auto enables tracing on Balanced and High with hardware acceleration and the full texture set. On slower GPUs, turn it off first if riding feels sluggish.
 
+The ray worker builds the static campus acceleration structure with WebAssembly SIMD. Browsers without SIMD or with WebAssembly blocked use JavaScript. Append `&wasm=off` to a link with `?rt=on` to compare the same scene. The game needs no Rust installation. To regenerate the embedded worker module after changing `devtool/wasm/bvh.rs`, install the Rust target `wasm32-unknown-unknown`, run `node scripts/build-ray-wasm.mjs`, then `node tests/ray-kernel.mjs`.
+
 When the outdoor scene first opens, the game checks whether the graphics driver can link the detailed facade shader. If the driver rejects it, the same walls, entrances and window meshes use simpler shading and reflections. Run `node tests/facade-fallback.mjs` against the development server to simulate this failure and verify two districts.
 
 The main view uses rasterization. Secondary rays intersect actual triangles in a local bounding volume hierarchy, including some objects outside the view. A worker builds the static structure near the camera. Smaller trees in that hierarchy track moving visitors, vehicles, boats and the player’s kayak. The static budgets are 24,000, 51,000 and 86,000 triangles within 32, 44 or 54 metres, depending on quality. Samples are filtered and reused across frames. Glass, shiny paint and water combine these hits with conventional reflections. Small objects may be missing, reflections can lag and distant views rely on approximations. This is a hybrid renderer with one local light bounce.
@@ -625,7 +646,7 @@ City buses follow Metro Transit’s published timetable on Madison’s own clock
 
 Photography is available with **P** or the camera icon. Entering the camera stops time, so a walker, a sailboat, the trees and their reflections keep the same pose. You can still move, aim and adjust focus. Leaving the camera resumes the world. After the camera or a pause, buses are where the clock says. Only the bus you are riding goes on from where it was, late. Tap a subject to focus the lens, or tap **Focus** to start with the center of the scene. Drag to change the view. Choose **ƒ/1.8** again to turn the effect off. The processor uses the depth buffer to approximate an optical circle of confusion. Focus is most noticeable on a nearby subject at 3× or higher magnification. This effect is off by default. Saving freezes the world for the duration of capture. Hardware-accelerated Balanced and High renders combine four subpixel samples for the saved frame. The zoomed view adds detail to a narrow part of the map around the lens. The image excludes interface elements, the bike cockpit and the opening illustration.
 
-Use `node tests/aperture.mjs` to compare unfiltered foreground and lens depth, or `node tests/canopy.mjs` for a geometry budget around the shore. Run `node tests/sunlight-ui.mjs` and `MOBILE=1 node tests/sunlight-ui.mjs` to exercise the lighting controls and preferences. Run `node tests/sunlight.mjs` for side-by-side lighting changes and to verify that the camera, meter, local and distant shadows agree with each preset. To inspect zoom-dependent streaming and shared links, run `node tests/lens.mjs capitol` and `node tests/share.mjs`. To check signal phases and the movement of the cars, use `node tests/roadside-signals.mjs` and `node tests/life-traffic.mjs`. The buses have checks of their own: `node tests/bus-plan.mjs` for the stored days, `node tests/bus-late.mjs` and `node tests/bus-street.mjs` for buses among people and cars, `node tests/bus-coach.mjs`, `node tests/bus-body.mjs` and `node tests/bus-stops.mjs` for their shapes, signs and stops, and `node tests/bus-board.mjs` for the card at a bus stop against the printed trips of all eight kinds of day. With the Vite server, `node tests/bus-card-layout.mjs` checks that the card covers no control on small and wide screens.
+Use `node tests/aperture.mjs` to compare unfiltered foreground and lens depth, or `node tests/canopy.mjs` for a geometry budget around the shore. Run `node tests/sunlight-ui.mjs` and `MOBILE=1 node tests/sunlight-ui.mjs` to exercise the lighting controls and preferences. Run `node tests/sunlight.mjs` for side-by-side lighting changes and to verify that the camera, meter, local and distant shadows agree with each preset. To inspect zoom-dependent streaming and shared links, run `node tests/lens.mjs capitol` and `node tests/share.mjs`. To check signal phases and the movement of the cars, use `node tests/roadside-signals.mjs` and `node tests/life-traffic.mjs`. The buses have checks of their own: `node tests/bus-plan.mjs` for the stored days, `node tests/bus-late.mjs` and `node tests/bus-street.mjs` for buses among people and cars, `node tests/bus-coach.mjs`, `node tests/bus-body.mjs` and `node tests/bus-stops.mjs` for their shapes, signs and stops, and `node tests/bus-board.mjs` for the card at a bus stop against the printed trips of all eight kinds of day.
 
 At a new destination, the game prepares buildings in every direction within the selected draw distance before you can move. A quick turn should reveal the campus immediately. Hidden terrain and trees still stream in the background. `node tests/arrival.mjs` checks the starting views, directory pins, shop counters, exit doors and vehicle cameras at all quality levels.
 

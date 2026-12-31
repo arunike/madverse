@@ -459,10 +459,14 @@ const JUMPABLE={bench:.49,picnic_table:.81,waste_basket:1.07,bicycle_parking:1.0
   bicycle_rental:1.05,'mall-pot':.48};
 // Room for people to pass a lamp post on a walk.
 const LAMP_CLEARANCE=.4;
+// Buses turn close around two corners of Highland Avenue. The signal and the
+// lamp there stand farther back: x, z and the way to go.
+const SET_BACK=[[-2351.8,-13.3,0,-2.2],[-2345,1014.4,0,3]];
 function gather(w){
   const tiles=new Grid(52),banners=new Grid(38);
   let serial=482;
   const add=(kind,x,z,a,side=0,color)=>{
+    for(const [p,q,u,v] of SET_BACK)if(dist(x,z,p,q)<.2){x+=u;z+=v}
     const y=w.altitude(x,z),wide=kind==='bench'||kind==='picnic_table',
       rack=kind==='bicycle_parking'||kind==='bicycle_rental';
     const r=kind==='utility-pole'?.164:kind==='mall-pot'?.555:kind==='mall-light'?.167:rack?.436:kind==='picnic_table'?.64:wide?.277:kind==='waste_basket'?.287:.099;

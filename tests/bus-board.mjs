@@ -205,6 +205,8 @@ for(const [zoned,time,first] of [['2027-03-14T00:30-06:00','12:30 am','12:40 am'
   const home=leg.s[leg.from];
   const row='80 Memorial Union (round trip) | ';
   assert.equal(see(s,{s:home,door:1,late:62}),row+'Here now | another right behind it');
+  // Nobody gets on where a bus drives off the map.
+  assert.match(see(s,{s:home,door:1,ends:true}),/Here now \| leaves the map here/);
   // Gone, although by the clock it could still be here. The next one pulls up.
   assert.equal(see(s-70,{s:home+90,late:60}),row+'12:09 pm | arriving, then 12:13 pm');
   // Two minutes behind, it still counts for the stops ahead.
