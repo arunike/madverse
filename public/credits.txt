@@ -25,6 +25,23 @@ public/world/. A hosted build supplies these under world/ relative to the
 game page. Keep this offer, the attribution and the license URL with any
 redistributed database copies. The README explains how to read the data.
 
+LIVE WEATHER
+
+Weather data by Open-Meteo.com, available under CC BY 4.0. The game requests it
+only when Season or Weather is set to Auto, the usual setting, and sends only campus coordinates.
+The report is simplified to a type of weather, cloud cover, fog and snow depth.
+https://open-meteo.com/
+https://creativecommons.org/licenses/by/4.0/
+
+STREET LAMPS
+
+Lamp positions are adapted from "City Maintained Street Lights - Luminaire" and
+"Utility Maintained Street Lights", City of Madison open data, downloaded
+December 31, 2026. Positions were moved to the curbs of the game's streets, and
+fixture heights are estimates. The City gives no warranty for its data.
+https://data-cityofmadison.opendata.arcgis.com/
+https://www.cityofmadison.com/policy/data
+
 CAMPUS DIRECTORY
 
 UW–Madison Office of the Registrar, Fall 2026 General Assignment Classroom

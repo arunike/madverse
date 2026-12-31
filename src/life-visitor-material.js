@@ -227,7 +227,7 @@ varying vec4 trim;
 #ifndef INDOOR_VISITOR
 // Keep both shadow cascades for walkers. A distant figure only needs
 // one hardware-filtered sample per cascade.
-float walkingShadow(vec3 p,vec3 n){
+float unshadedWalk(vec3 p,vec3 n){
   if(shadeOn<.5)return 1.;
   float slope=1.-max(0.,dot(n,sun));
   vec3 q=(sunVP*vec4(p+n*.028,1.)).xyz*.5+.5;
@@ -257,6 +257,7 @@ float walkingShadow(vec3 p,vec3 n){
   float farLight=edge>=1.?1.:mix(.131+.869*texture(outsideMap,v),1.,edge);
   return mix(nearLight,farLight,fade);
 }
+float walkingShadow(vec3 p,vec3 n){return unshadedWalk(p,n)*directPower();}
 #endif
 
 #ifdef INDOOR_VISITOR
@@ -314,6 +315,7 @@ void layer(inout vec3 color,inout vec3 surface,inout float gloss,float fade){
 }
 
 void main(){
+  exposedSurface=0.;
   vec4 albedo=texture2D(wardrobe,st);
   vec3 n=normalize(normalAt);
   float head=step(.5,piece),cutout=step(1.5,piece);

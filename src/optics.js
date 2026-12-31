@@ -44,7 +44,7 @@ precision highp sampler2DShadow;
 uniform sampler2DShadow shaftDepth;
 uniform mat4 eyeToLight;
 uniform vec3 keyInEye;
-uniform float afternoon;
+uniform float afternoon,directPower;
 ${gatherLocal}
 vec3 throughAir(vec3 p,float seed){
   if(quality<.5)return vec3(0.);
@@ -67,7 +67,7 @@ vec3 throughAir(vec3 p,float seed){
   }
   float phase=.171*smoothstep(.22,.76,cosine)+.39*pow(cosine,6.)+.53*pow(cosine,25.);
   float amount=phase*lengthLit*march/float(taps);
-  return mix(vec3(.0073,.0076,.0079),vec3(.0217,.0173,.0114),afternoon)*amount;
+  return mix(vec3(.0073,.0076,.0079),vec3(.0217,.0173,.0114),afternoon)*amount*directPower;
 }
 vec3 tangentFor(vec3 p,vec2 direction){
   // This pass is smaller than the picture. Step from the pixel of p, since
@@ -138,7 +138,7 @@ uniform sampler2D lightField;
   uniform float localStrength;
 #endif
 uniform vec2 pitch;
-uniform float frameTime,exposure,afternoon,spatialWeight;
+uniform float frameTime,exposure,afternoon,directPower,spatialWeight;
 vec3 tone(vec3 c){
   // The meter brightens shade on wooded paths. Compress highlights
   // per channel so the white sails and sunlit sky retain their shape.
@@ -227,7 +227,7 @@ void main(){
   // sun interrupt it through the sampled depth along the projected ray.
   vec2 sunDelta=sunUV.xy-v;
   float d=length(sunDelta*plane);
-  if(sunUV.z>.04&&d<1.04){
+  if(sunUV.z>.04&&d<1.04&&directPower>.01){
     float occl=0.,seed=randomN(gl_FragCoord.xy);
     for(int i=0;i<10;i++){
       vec2 q=v+sunDelta*((float(i)+seed)*.071);
@@ -235,7 +235,7 @@ void main(){
       vec2 border=min(q,vec2(1.)-q);
       occl+=open*smoothstep(.0,.023,min(border.x,border.y));
     }
-    float power=(1.-smoothstep(.75,1.03,d))*(.012*exp(-d*3.42)+.016*exp(-d*11.7))*min(1.,sunUV.z*3.);
+    float power=(1.-smoothstep(.75,1.03,d))*(.012*exp(-d*3.42)+.016*exp(-d*11.7))*min(1.,sunUV.z*3.)*directPower;
     color+=vec3(1.,.799,.465)*occl*power;
   }
   color=tone(color);
@@ -258,7 +258,7 @@ export class Optics{
       colorBuffer:{value:null},zBuffer:{value:null},lightField:{value:null},
       nearField:{value:null},localStrength:{value:1},
       shaftDepth:light.u.shadows,eyeToLight:{value:new T.Matrix4()},
-      keyInEye:{value:new T.Vector3()},afternoon:{value:0},
+      keyInEye:{value:new T.Vector3()},afternoon:{value:0},directPower:{value:1},
       quality:{value:1},pixel:{value:new T.Vector2()},pitch:{value:new T.Vector2()},
       plane:{value:new T.Vector2()},sunUV:{value:new T.Vector3()},clip:{value:new T.Vector2()},
       frameTime:{value:0},exposure:{value:1},spatialWeight:{value:0},
@@ -374,7 +374,9 @@ export class Optics{
     const t=u.sunUV.value.copy(this.sun).transformDirection(cam.matrixWorldInverse);
     u.keyInEye.value.copy(t);
     u.eyeToLight.value.multiplyMatrices(this.light.u.sunVP.value,cam.matrixWorld);
-    u.afternoon.value=this.light.afternoon?1:0;
+    const {x:lost,z:cool}=this.light.u.keyLight.value;
+    u.directPower.value=1-lost;
+    u.afternoon.value=this.light.afternoon?1-cool:0;
     const vis=-t.z;
     if(vis>0){t.applyMatrix4(cam.projectionMatrix).multiplyScalar(.5).addScalar(.5)}
     t.z=vis;

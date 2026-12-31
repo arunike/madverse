@@ -77,7 +77,8 @@
         if((base!==pages&&base!==site)||![base,base+'index.html'].includes(home.origin+home.pathname))return;
         const other=new URL(base===pages?site:pages);
         const fields={start:'terrace bascom lakeshore mendota steps redgym library science carillon observatory capitol garden boathouse picnic avenue union stadium',
-          mode:'walk bike recumbent kayak sail',light:'morning afternoon'};
+          mode:'walk bike recumbent kayak sail',light:'auto sunrise morning noon afternoon sunset night',
+          season:'auto spring summer fall winter',weather:'auto clear cloudy rain snow fog'};
         for(const [key,values] of Object.entries(fields)){
           const value=home.searchParams.get(key);
           if(values.split(' ').includes(value))other.searchParams.set(key,value)
@@ -221,7 +222,7 @@
     </footer>
   </main>
   <section id="hud" hidden aria-label="Game controls">
-    <div class="location"><img src="/crest.svg" alt=""><div><span>UW–Madison</span><strong id="area">Memorial Union Terrace</strong></div></div>
+    <div class="location"><img src="/crest.svg" alt=""><div><span>UW–Madison</span><strong id="area">Memorial Union Terrace</strong><time id="clock"></time></div></div>
     <div id="compass" aria-hidden="true"><div id="ribbon"></div></div>
     <div id="nav" class="glass" hidden>
       <span id="turn"><i data-icon="ArrowUp"></i></span>

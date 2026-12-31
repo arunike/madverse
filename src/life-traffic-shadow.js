@@ -38,7 +38,7 @@ void main(){
   float tires=1.-smoothstep(.452,1.124,rubber);
   float core=length(max(p-size+vec2(.307,.441),vec2(0.)));
   float ambient=.594*(1.-smoothstep(.115,.672,core));
-  float direct=.504*(.096+.904*daylight)*(1.-smoothstep(-.057,.069,body));
+  float direct=.504*(.06+.94*daylight)*(1.-smoothstep(-.057,.069,body));
   float alpha=1.-(1.-ambient)*(1.-direct)*(1.-.754*tires);
   gl_FragColor=vec4(.032,.031,.04,alpha*info.w);
 }`;

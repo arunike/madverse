@@ -31,6 +31,10 @@ float smith(float nv,float nl,float a){
   return .5/max(.00001,nl*sqrt(nv*nv*(1.-a2)+a2)+nv*sqrt(nl*nl*(1.-a2)+a2));
 }
 vec3 daylight(vec3 base,vec3 n,vec3 p,float shade,float rough,float cavity,float gloss){
+  lampSide=n;
+  float damp=dampness(n);
+  base=snowed(base*(1.-.27*damp),n,p);
+  rough=mix(rough,.3,.72*damp);gloss=mix(gloss,.92,.7*damp);
   vec3 v=normalize(cameraPosition-p);
   vec3 h=normalize(v+sun);
   float nv=max(.033,dot(n,v)),nl=max(0.,dot(n,sun)),nh=max(0.,dot(n,h));

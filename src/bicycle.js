@@ -412,7 +412,7 @@ void main(){
   ao*=.873+.127*smoothstep(.025,.059,grip);
   c*=ao;
   c/=1.+max(vec3(0.),c-.87)*.87;
-  gl_FragColor=vec4(c,1.);
+  gl_FragColor=vec4(climateLit(c,pos),1.);
 }`;
 // Along the sleeve of the gloved hand, in the handlebar's frame.
 const WRIST=[.336,-.174,-.608],ELBOW=[.363,-.361,-.354],SHOULDER=[.381,-.57,-.142];

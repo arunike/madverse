@@ -110,7 +110,7 @@ void main(){
     needGravel=true;
   #endif
   bool needBlocks=m.b>.001&&m.r>.001&&m.g<.999;
-  float leafMask=clamp((1.-m.a)*4.1+detail.z*.72+.061,0.,1.);
+  float leafMask=clamp((1.-m.a)*4.1+detail.z*.72+.061,0.,1.)*(1.-foliageYear.w);
   bool needForest=(m.b>.001&&m.g>.001)||edgeDrift>.001||(d<49.&&m.r<.999&&leafMask>.62);
   bool needLawn=(m.r<.999&&m.g<.999&&m.b<.999)||woodland>.001;
   bool needFineStone=needPave||needGravel||bank>.001||(needAsphalt&&d<135.);
@@ -163,6 +163,7 @@ void main(){
   }
   ${mallFinish}
   ${grassFinish}
+  if(needLawn)lawn=seasonTurf(lawn);
   // Preserve the irregular breaks in the woodland and leaf covering.
   bool needPatch=woodland>.001||edgeDrift>.001||d<26.;
   mat2 patchRot=mat2(.864,.503,-.503,.864)*.186;
@@ -199,7 +200,7 @@ void main(){
     base=recSurface(base,asphalt,gravel,p,detail);
   #endif
   ${walkEdges}
-  base=mix(base,forest*vec3(.98,.876,.786),edgeDrift*.84);
+  base=mix(base,forest*vec3(.98,.876,.786),edgeDrift*.84*(1.-.68*foliageYear.w));
   // Dry leaves collect between exposed roots and where foot traffic has
   // pushed them off the stone. Preserve the contrast of the curled edges
   // while blending the colour into the undergrowth at distance.
@@ -207,7 +208,7 @@ void main(){
   float piles=clamp((.163+.626*rakeMask)*max(edgeDrift,woodland*(1.-.73*clearing))+
     (.311+.319*rakeMask)*leafMask*(1.-m.r)*(1.-m.g)*(1.-m.b),0.,.946);
   piles=max(piles,verge*(.343+.504*rakeMask));
-  piles*=1.-smoothstep(10.,26.,d);
+  piles*=(1.-smoothstep(10.,26.,d))*(1.-foliageYear.w);
   vec2 fallUV=mat2(.489,-.872,.872,.489)*p/1.534+detail.gb*.075;
   vec2 fallU=fallUV;
   if(piles>.032){
@@ -222,7 +223,7 @@ void main(){
     float cover=max(pile,edgeDrift+.151*trail);
     // The close pass has curled blades with true parallax. Reserve the
     // footprint texture for distances where individual detail is subpixel.
-    cover=clamp(cover,0.,1.)*(1.-smoothstep(23.,42.,d))*smoothstep(6.37,14.3,d/groundLens);
+    cover=clamp(cover,0.,1.)*(1.-foliageYear.w)*(1.-smoothstep(23.,42.,d))*smoothstep(6.37,14.3,d/groundLens);
     if(cover>.001){
       mat2 litRot=mat2(.887,.462,-.462,.887)/2.05;
       vec2 litter=litRot*p;
@@ -271,7 +272,17 @@ void main(){
   // The aggregate and compact wheel wear pick up broad soft reflections.
   rough=drive?mix(rough*.827+.09*detail.r,.759,castStone)-.109*wheelGloss:rough;
   float occ=mix(.509+micro.a*.491,1.,.74*(1.-amount));
+  // Plows and feet keep roads and walks mostly clear, with a dusting left
+  // between the wheel tracks. Fresh snow falls faster than they work.
+  float cleared=max(max(m.r,m.g),trail*.62)*(1.-woodland);
+  exposedSurface=1.-cleared*(climate.x>.94&&climate.w<.5?.52:.79);
   vec3 result=daylight(base,normal,vP,sh,rough,occ,shine)*ao;
+  float puddle=climate.w*cleared*smoothstep(.47,.71,softNoise(p*.37)*.6+softNoise(p*1.7)*.4);
+  if(puddle>.01){
+    vec3 eye=normalize(vP-cameraPosition);
+    float skim=pow(1.-sat(-eye.y),3.);
+    result=mix(result*(1.-.3*puddle),atmosphere(vec3(.7,.75,.8),vec3(eye.x,-eye.y,eye.z)),puddle*(.1+.62*skim));
+  }
   // Lit tips of backlit grass catch the low eastern sky long after the
   // individual mesh blades disappear. Mask out hardscape completely.
   float turf=max((1.-m.r)*(1.-m.g)*(1.-m.b),woodland*clearing);

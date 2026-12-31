@@ -240,6 +240,7 @@ void main(){
     vec3 q=(sunVP*vec4(point+n*.022,1.)).xyz*.5+.5;
     q.z-=.000321;
     float sh=shadeOn>.5&&max(abs(q.x-.5),abs(q.y-.5))<.486?texture(shadows,q):1.;
+    sh*=directPower();
     vec3 color=litAt(albedo,n,sh,point);
     if(abs(surface-2.)<.5||abs(surface-6.)<.5)color+=albedo*vec3(.146,.102,.063)*(1.-sh);
     float gleam=.77*sh*pow(max(0.,dot(reflection,sun)),34.);

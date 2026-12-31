@@ -32,6 +32,10 @@ import {Counters} from './counters.js';
 import {VENUES,VENUE_BY_ID} from './dining.js';
 import {Pocket} from './pocket.js';
 import {Runtime} from './runtime.js';
+import {ClimateSession} from './climate-session.js';
+import {climateNote,clockLabel,sceneryLink} from './climate-panel.js';
+import {TIMES,WEATHERS,choice} from './climate.js';
+import {SEASONS} from './seasons.js';
 import {Outdoors} from './audio.js';
 import {travelSpeed} from './travel-speeds.js';
 import {isAfloat} from './sailing-rules.js';
@@ -58,7 +62,8 @@ let seen,stored={};
 try{stored=JSON.parse(seen=localStorage.getItem(prefs))||{}}catch{}
 const link=new URLSearchParams(location.search);
 let pendingPerf=profiling&&link.get('perf')==='1';
-const requestedLight=link.get('light');
+const savedTime=choice(TIMES,stored.time,'auto');
+const savedSeason=choice(SEASONS,stored.season,'auto'),savedWeather=choice(WEATHERS,stored.weather,'auto');
 // Let a visitor sample High from a direct link on one device without
 // overwriting the quality they chose for subsequent ordinary visits.
 let savedQuality=['0','1','2'].includes(stored.quality)?stored.quality:'auto';
@@ -72,12 +77,14 @@ const invited=!!invitation(location.hash);
 if(invited){
   if(link.has('start'))guestDefaults.origin=stored.origin;
   if(link.has('mode'))guestDefaults.mode=stored.mode;
-  if(link.has('light'))guestDefaults.afternoon=stored.afternoon===true;
+  if(link.has('light')){guestDefaults.time=savedTime;guestDefaults.afternoon=stored.afternoon===true}
   if(link.has('piers'))guestDefaults.summerPiers=usualPiers
 }
 const requestQuality=new Map([['auto','auto'],['performance','0'],['balanced','1'],['high','2']]);
 const settings={
-  afternoon:requestedLight==='afternoon'||(requestedLight!=='morning'&&stored.afternoon===true),
+  time:choice(TIMES,link.get('light'),savedTime),
+  season:choice(SEASONS,link.get('season'),savedSeason),
+  weather:choice(WEATHERS,link.get('weather'),savedWeather),
   summerPiers:invitedPiers(location)??usualPiers,
   reduce:stored.reduce??matchMedia('(prefers-reduced-motion:reduce)').matches,
   rays:rayChoice(link.get('rt'))??savedRays,
@@ -86,6 +93,9 @@ const settings={
   character:isCharacter(stored.character)?stored.character:undefined,
   thirdPerson:stored.thirdPerson===true
 };
+const climate=new ClimateSession(settings,()=>updateScenery());
+// Which of the two baked lights suits the sun. Invitations and older saves use it.
+settings.afternoon=climate.read().afternoon;
 const bag=new Pocket(stored.pocket);
 let origin=resolveDestination(link.get('start'),VENUES)||resolveDestination(stored.origin,VENUES)||PLACES[0];
 const MODES=['walk','bike','recumbent','kayak','sail'];
@@ -112,7 +122,7 @@ const initialMode=initialTrip?initialTrip.mode:initialRace?'sail':initialVisit||
   initialFlock?(onLand(linkedMode)?linkedMode:'walk'):
   MODES.includes(linkedMode)?linkedMode:initialCast?'walk':stored.mode;
 const state={
-  ...origin,speed:0,target:null,afternoon:settings.afternoon,mode:MODES.includes(initialMode)?initialMode:'walk',
+  ...origin,speed:0,target:null,afternoon:settings.afternoon,scenery:sceneryLink(settings),mode:MODES.includes(initialMode)?initialMode:'walk',
   visited:new Set(Array.isArray(stored.visited)?stored.visited.filter(place):[])
 };
 const audio=new Outdoors(null,stored.sound!==false);
@@ -339,7 +349,10 @@ async function prepare(startsInside=!!initialVisit){
   if(booting)return booting;
   booting=(async()=>{
     try{
-      game=await new Runtime(canvas,state,settings,audio,toast).prepare(startsInside);
+      followMadison();
+      const runtime=new Runtime(canvas,state,settings,audio,toast);
+      runtime.outlook=climate.read();
+      game=await runtime.prepare(startsInside);
       player=game.player;
       atlas=new Atlas(game.world,{
         destinations:VENUES,onTravel:travel,onGame:id=>startActivity(id,'map'),
@@ -405,30 +418,60 @@ async function prepare(startsInside=!!initialVisit){
   return booting
 }
 let sunlightUpdate,lightChange=0;
-async function changeSunlight(select){
-  const change=++lightChange,enabled=select.value==='afternoon';
+const CLIMATE_FIELDS={season:'season',weather:'weather',sunlight:'time'};
+async function applyScenery(scene){
+  await prepare();
+  if(problem)throw problem;
+  await game.setOutlook(scene)
+}
+function noteScenery(scene){
+  settings.afternoon=state.afternoon=scene.afternoon;
+  state.scenery=sceneryLink(settings)
+}
+async function changeClimate(select){
+  const change=++lightChange,field=CLIMATE_FIELDS[select.id],prior=settings[field];
   const info=$('#sunlight-status');
-  settings.afternoon=enabled;
-  if(info)info.textContent='Changing light…';
+  settings[field]=select.value;
+  if(info)info.textContent='Changing the scene…';
   select.disabled=true;
+  climate.tick();
   try{
-    if(booting){
-      await prepare();
-      if(problem)throw problem;
-      await game.setAfternoon(enabled)
-    }
+    const scene=climate.read();
+    // Before the campus loads, a choice is saved at once.
+    if(booting)await applyScenery(scene);
+    persist(field);
     if(change!==lightChange)return;
-    settings.afternoon=state.afternoon=enabled;
-    persist('afternoon');
+    noteScenery(scene);
+    if(field==='time')persist('afternoon');
     if(info)info.textContent=''
   }catch(error){
     if(change!==lightChange)return;
-    settings.afternoon=state.afternoon=game?.light?.afternoon??false;
-    select.value=state.afternoon?'afternoon':'morning';
+    settings[field]=select.value=prior;
     if(info)info.textContent='Could not load that sky. Check your connection and try again.';
-    console.warn('Lighting change was cancelled.',error)
-  }finally{select.disabled=false}
+    console.warn('Scenery change was cancelled.',error)
+  }finally{select.disabled=false;showClock()}
 }
+// A sky that fails to load on its own is tried again at the next change.
+async function updateScenery(){
+  try{
+    const scene=climate.read();
+    if(booting)await applyScenery(scene);
+    noteScenery(scene)
+  }catch(error){console.warn('Scenery did not update.',error)}
+  showClock()
+}
+function showClock(){
+  const now=new Date();
+  $('#clock').textContent=clockLabel(climate,now);
+  const note=panel.querySelector('#climate-note');
+  if(note)note.textContent=climateNote(climate,now)
+}
+const CLOCK_CHECK=5000;
+// The title page asks no one for the weather. It waits for the campus or Settings.
+let outdoors=false;
+function followMadison(){outdoors=true;climate.tick();showClock()}
+setInterval(()=>{if(!document.hidden&&outdoors)followMadison()},CLOCK_CHECK);
+showClock();
 async function enter(site,i=-1,peer,others){
   if(!site||view==='loading')return false;
   const starting=view==='title';
@@ -981,6 +1024,7 @@ function popup(name,error){
   if(view==='game'){view='pause';stop()}
   panelName=name;
   showPage(name,{origin,settings,audio,touch,area,error,character:game?.character??settings.character??defaultCharacter(),race,flock},!!previous);
+  if(name==='options')followMadison();
   if(name==='friends')friends?.mount();
   if(name==='gestures')friends.gestures.mount();
   if(name==='options')rayOptions()
@@ -1197,7 +1241,7 @@ panel.addEventListener('cancel',e=>{e.preventDefault();dismiss(false,true)});
 // A browser that closes the panel by itself must not leave the game paused.
 panel.addEventListener('close',()=>{if(panelName&&!panel.open)dismiss()});
 panel.addEventListener('change',e=>{
-  if(e.target.id==='sunlight')sunlightUpdate=changeSunlight(e.target);
+  if(Object.hasOwn(CLIMATE_FIELDS,e.target.id))sunlightUpdate=changeClimate(e.target);
   if(e.target.id==='rays'){
     settings.rays=savedRays=e.target.value;persist();game?.apply()
   }

@@ -431,7 +431,7 @@ void main(){
   }
   c*=ao;
   c/=1.+max(vec3(0.),c-.87)*.87;
-  gl_FragColor=vec4(c,1.);
+  gl_FragColor=vec4(climateLit(c,pos),1.);
 }`;
 
 export class Kayak{

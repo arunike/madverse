@@ -33,6 +33,8 @@ import {updateSailing} from './sailing-scene.js';
 import {SailingBoat} from './sailing-boat.js';
 import {Player} from './player.js';
 import {Drone} from './drone.js';
+import {Precipitation} from './precipitation.js';
+import {NightLights} from './night-lights.js';
 import {DroneCatch} from './drone-catch.js';
 import {ThirdPerson} from './third-person.js';
 import {DronePilot} from './drone-pilot.js';
@@ -58,6 +60,8 @@ function softwareRasterizer(){
   return soft
 }
 const AERIAL_REACH=1.9;
+// About three degrees. A smaller step of the sun blends into the last frame.
+const SUN_JUMP=.0027;
 export class Runtime{
   constructor(canvas,state,settings,audio,toast){
     Object.assign(this,{canvas,state,settings,audio,toast});
@@ -110,6 +114,7 @@ export class Runtime{
     light.install(palette);
     light.visitors=visitors;
     light.crowns=loadCrowns(light,crowns);
+    if(this.outlook)light.setScene(this.outlook);
     if(outside)await this.finishOutside(outside);
     if(this.world.summerPiers!==!!this.settings.summerPiers)this.setPiers(this.settings.summerPiers);
     this.ready=true;
@@ -142,6 +147,8 @@ export class Runtime{
     await breathe();
     if(!inside)this.wildlife=new Wildlife(this.scene,world,light);
     this.life=new CampusLife(this.scene,world,light);
+    this.nightLights=new NightLights(this.scene,world,light,this.life);
+    this.precipitation=new Precipitation(this.scene,light);
     this.player=new Player(world,this.state,this.audio,this.toast);
     this.drone=new Drone(world,this.player);
     this.droneCatch=new DroneCatch(this.scene,light);
@@ -214,6 +221,20 @@ export class Runtime{
   async setAfternoon(enabled){
     await this.light.setAfternoon(!!enabled);
     this.optics.temporal.reset();this.optics.rays.reset();
+    this.force=true
+  }
+  // Season, weather and time of day arrive as one scene, see climate.js.
+  async setOutlook(scene){
+    this.outlook=scene;
+    const {light}=this;
+    if(!light?.crowns)return;
+    await light.setAfternoon(scene.afternoon);
+    if(this.outlook!==scene)return;
+    const sun=light.sun.clone(),{climate,foliageYear}=light.u;
+    const before=[...climate.value,...foliageYear.value];
+    light.setScene(scene);
+    const changed=[...climate.value,...foliageYear.value].some((v,i)=>Math.abs(v-before[i])>.05);
+    if(changed||light.sun.distanceToSquared(sun)>SUN_JUMP){this.optics.temporal.reset();this.optics.rays.reset()}
     this.force=true
   }
   setPiers(show){
@@ -373,12 +394,14 @@ export class Runtime{
     const meter=this.optics.u.exposure,target=exposureAt(light,camera.position)*(light.afternoon?1.061:1.);
     const settling=target>meter.value?1.304:2.897;
     meter.value+=((force&&!save)?1:1-Math.exp(-dt*settling))*(target-meter.value);
-    this.leaves.update(x,z,this.settings.reduce);
+    this.leaves.update(x,z,this.settings.reduce||light.u.foliageYear.value.w>0);
+    this.precipitation.update(this.outlook?.falling,q);
     this.regattaMarks?.update(this.time);
     this.flock?.render();
     light.u.time.value=this.time;
     const tables=this.terrace.update(x,z);
     const street=this.life.update(camera,this.time,dt,q,walker);
+    this.nightLights.update(camera,this.state);
     this.lake.update(this.time,camera);
     this.wildlife.update(camera,this.time,dt,q);
     const planted=this.landscape.update(x,z,q,force);

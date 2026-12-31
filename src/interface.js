@@ -11,6 +11,7 @@ import {RecumbentIcon} from './ride-icons.js';
 import {activityPanel,loadActivityPictures} from './activities.js';
 import {characterPanel,mountProfile} from './character-panel.js';
 import {PLACES} from './places.js';
+import {climateOptions} from './climate-panel.js';
 
 const icons={Footprints,PersonRunning,Bike,ChevronDown,ArrowRight,MapPin,Gamepad2,Info,
   Volume2,VolumeX,Maximize,Minimize,Settings,Sun,Check,ArrowUp,X,Map,Keyboard,
@@ -187,12 +188,7 @@ export function page(key,{origin,settings,audio,touch,area,character,race,flock}
           <option value="off" ${settings.rays==='off'?'selected':''}>Off</option>
         </select>
       </label>
-      <label class="quality">Sunlight
-        <select aria-label="Sunlight" id="sunlight">
-          <option value="morning" ${settings.afternoon?'':'selected'}>Morning</option>
-          <option value="afternoon" ${settings.afternoon?'selected':''}>Late afternoon</option>
-        </select>
-      </label>
+      ${climateOptions(settings)}
       <small id="sunlight-status" role="status"></small>
       ${optionRow('Sound','Lake, birds, footsteps and bike','sound',audio.enabled)}
       ${optionRow('Summer piers','Add the swim platform and seasonal boat slips','piers',settings.summerPiers)}
@@ -217,7 +213,7 @@ export function page(key,{origin,settings,audio,touch,area,character,race,flock}
       <p>The outdoor world uses mapped streets, paths, shorelines and building footprints, together with elevation and tree data. Architecture, vegetation, people and weather are artistic reconstructions. The title image is an illustration.</p>
       <p class="note">An independent game, unaffiliated with the University of Wisconsin–Madison. Routes are for play only.</p>
       <div class="sources">Map data © <a target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a target="_blank" rel="noopener noreferrer" href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a><br>
-      Elevation and lidar from USGS 3DEP · Materials from <a target="_blank" rel="noopener noreferrer" href="https://polyhaven.com/">Poly Haven</a> · Made with Three.js</div>
+      Elevation and lidar from USGS 3DEP · Materials from <a target="_blank" rel="noopener noreferrer" href="https://polyhaven.com/">Poly Haven</a> · Live weather by <a target="_blank" rel="noopener noreferrer" href="https://open-meteo.com/">Open-Meteo</a> (<a target="_blank" rel="noopener noreferrer" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · Made with Three.js</div>
       </div>`];
     case 'error':return ['Couldn’t load campus',`<p class="problem"></p><button class="primary" data-do="reload">${icon('RotateCcw')}Try again</button>`];
   }

@@ -448,11 +448,11 @@ float closeShade(vec3 pos,vec3 normal){
   vec3 q=(sunVP*vec4(pos+.014*normal,1.)).xyz*.5+.5;
   q.z-=.000119+.000236*(1.-max(0.,dot(normal,sun)));
   float middle=texture(shadows,q);
-  if(highQuality<.5)return middle;
+  if(highQuality<.5)return middle*directPower();
   vec2 d=vec2(.917,.446)*max(.000459,.834*texel);
   float taps=texture(shadows,q+vec3(d,0.))+texture(shadows,q-vec3(d,0.))+
     texture(shadows,q+vec3(d.y,-d.x,0.))+texture(shadows,q+vec3(-d.y,d.x,0.));
-  return .272*middle+.182*taps;
+  return (.272*middle+.182*taps)*directPower();
 }
 vec3 reflected(vec3 r,float sh,float satin){
   vec3 cloud=skybox(r);
@@ -567,7 +567,7 @@ void main(){
   }
   c*=max(.138,ao);
   c/=1.+max(vec3(0.),c-.87)*.87;
-  gl_FragColor=vec4(c,1.);
+  gl_FragColor=vec4(climateLit(c,pos),1.);
 }`;
 
 // Analytical 2-bone IK in 3D: given hip, ankle, thigh length L1 and shin length L2,

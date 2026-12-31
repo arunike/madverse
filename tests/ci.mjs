@@ -49,6 +49,10 @@ test('shared paths select both sides; multiple inputs deduplicate work',()=>{
   for(const file of ['src/water-access.js','src/water-route.js','src/guide.js','src/atlas.js','src/player.js','src/sailing-traffic.js','src/lake.js'])
     includes(select([file]).node,'kayak-guide');
   for(const file of ['src/kayak.js','src/mesh.js','src/character-limbs.js'])includes(select([file]).node,'paddler');
+  for(const file of ['src/climate.js','src/live-weather.js','src/seasons.js','src/precipitation.js','src/street-lamps.js','src/night-lights.js','src/light.js','src/main.js']){
+    includes(select([file]).node,'climate');
+    includes(select([file]).browser,'climate-ui ray-shaders')
+  }
   // The list, placement and shader of the stop signs share one check.
   for(const file of ['src/stops.js','scripts/stops.mjs','src/street.js','src/life-enamel.js'])
     includes(select([file]).node,'stops');

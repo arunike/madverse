@@ -93,9 +93,11 @@ vec3 roadTree(vec3 backdrop,vec3 ray,vec2 heading,float depth){
   float tileIndex=tree.w<0.?3.:floor(variation*2.99);
   vec2 offset=vec2(mod(tileIndex,2.),1.-floor(tileIndex*.5));
   vec4 texel=textureLod(canopyAtlas,(offset+uv)*.5,clamp(log2(2.34*along/height),1.,4.));
-  vec3 tint=tree.w<0.?vec3(.142,.229,.156):mix(vec3(.696,.241,.061),vec3(.943,.679,.165),variation);
+  vec3 tint=tree.w<0.?vec3(.142,.229,.156):seasonLeaf(mix(vec3(.696,.241,.061),vec3(.943,.679,.165),variation));
   vec3 canopy=texel.rgb*mix(vec3(.303,.266,.212),tint,smoothstep(.189,.328,uv.y));
-  return mix(backdrop,canopy*(.458+uv.y*.643),.867*smoothstep(.071,.649,texel.a));
+  float bare=tree.w<0.?0.:foliageYear.x;
+  canopy=mix(canopy,bareTwigs(canopy),bare)*climateTone();
+  return mix(backdrop,canopy*(.458+uv.y*.643),.867*smoothstep(.071,.649,texel.a)*(1.-.72*bare));
 }
 `;
 const fragment=common+trafficMotion+specular+reflectedFacadeShader+reflectedTrees+`
@@ -124,9 +126,11 @@ vec3 reflections(vec3 ref,float sh){
   return reflected;
 }
 void main(){
+  exposedSurface=0.;
   if(ride.z<.998&&hash12(floor(gl_FragCoord.xy))>ride.z)discard;
   vec3 n=normalize(normalWS),p=vP,b=base;
   vec3 V=normalize(cameraPosition-p),R=reflect(-V,n);
+  lampSide=n;
   float sh=visibility(p,n),F=pow(1.-sat(abs(dot(n,V))),3.);
   float glint=max(0.,dot(R,sun));
   float id=floor(code+.5);
@@ -242,6 +246,8 @@ void main(){
     color=mix(color,surroundings,clearcoat);
   }
   color+=spec*pow(glint,power)*sh*mix(vec3(1.,.932,.82),vec3(1.077,.827,.587),lowSun());
+  // Headlights, brake lamps and lit signs stay as bright as by day.
+  nightGlow=b*emission*(ride.y>.01||b.g>.32?1.35:.7);
   gl_FragColor=vec4(fogged(color,p),opacity);
 }`;
 
