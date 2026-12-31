@@ -73,7 +73,8 @@ export class NightLights{
   gather(x,z){
     this.x=x;this.z=z;
     const away=o=>Math.hypot(o.x-x,o.z-z);
-    this.still=this.heads.filter(o=>away(o)<GLOW_RANGE)
+    // Nearest first, in case there are more lights than can be shown.
+    this.still=this.heads.filter(o=>away(o)<GLOW_RANGE).sort((a,b)=>away(a)-away(b))
       .map(o=>[o.x,o.y+o.height,o.z,o.glow,WARM,clamp((GLOW_RANGE-away(o))/40)]);
     this.signals=[...this.life.street.tiles.near(x,z,SIGNAL_RANGE)].filter(o=>o.kind==='traffic_signals'&&away(o)<SIGNAL_RANGE)
   }
@@ -117,10 +118,10 @@ export class NightLights{
     for(const v of cars){
       const {height,across}=v.bus?BUS_LAMP:CAR_LAMP,y=v.mesh.position.y+height;
       const facing=(eye.x-v.x)*v.dx+(eye.z-v.z)*v.dz,front=facing>0,end=front?v.half:-v.half;
-      const seen=clamp(Math.abs(facing)/Math.max(1,Math.hypot(eye.x-v.x,eye.z-v.z))*1.7-.2)*v.ride.z;
+      const seen=clamp(Math.abs(facing)/Math.max(1,Math.hypot(eye.x-v.x,eye.z-v.z))*1.7-.2)*(v.ride?.z??1);
       for(const side of [-across*v.width,across*v.width])
         glows.push([v.x+v.dx*end-v.dz*side,y+(front?0:.12),v.z+v.dz*end+v.dx*side,
-          front?1.15:.62,front?WHITE:TAIL,seen*(front?1.1:.55+.5*v.braking)])
+          front?1.15:.62,front?WHITE:TAIL,seen*(front?1.1:.55+.5*(v.braking||0))])
     }
     return glows
   }

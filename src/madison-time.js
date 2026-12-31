@@ -61,9 +61,10 @@ function crossing(from,to){
 }
 export function sunTimes(year,month,day){
   const start=madisonDate(year,month,day);
+  const late=madisonDate(year,month,day,11.5).getTime();
   let noon=madisonDate(year,month,day,12);
   for(let m=0;m<150;m+=2){
-    const t=new Date(madisonDate(year,month,day,11.5).getTime()+m*MINUTE);
+    const t=new Date(late+m*MINUTE);
     if(sunAt(t).altitude>sunAt(noon).altitude)noon=t
   }
   return {sunrise:crossing(start,noon),noon,sunset:crossing(noon,new Date(start.getTime()+DAY))}

@@ -84,11 +84,25 @@ These are original courses for Madverse, inspired by [fleet racing on Lake Mendo
 
 ## Ride a motorcycle
 
-[Start on University Avenue](https://odysa.github.io/madverse/?start=avenue&mode=moto) or choose **Moto** wherever you are. You get on in the nearest clear lane within 200 m, and the game names the street. Hold **W** to ride at the posted limit, or **W** and **Shift** for up to 45 mph. **S** brakes and **Space** brakes hard. Once you have stopped, hold **S** again to back up. Steer with **A** and **D**. Dragging the view only looks around. The sign beside your speed shows the limit.
+[Start on University Avenue](https://odysa.github.io/madverse/?start=avenue&mode=moto) or choose **Moto** wherever you are. You get on in the nearest clear lane within 200 m, and the game names the street. Hold **W** to ride at the posted limit, or **W** and **Shift** for full throttle, close to the top speed of the real motorcycle where the street is long enough. Regent Street, eastward from its west end, is. **S** brakes and **Space** brakes hard. Once you have stopped, hold **S** again to back up. Steer with **A** and **D**. Dragging the view only looks around. The sign beside your speed shows the limit.
 
-The motorcycle keeps to about 51 miles of public streets and alleys. State Street, Library Mall, paths, service drives and parking lots are closed to it. It brakes by itself for cars and people in its way. On the map it gets an arrow for now, without a route or **Follow**. After a beer in the game you read a friendly hint to walk instead, and you can still ride.
+The motorcycle keeps to about 51 miles of public streets and alleys. State Street, Library Mall, paths, service drives and parking lots are closed to it. It brakes by itself for cars and people in its way, at dead ends and at the edge of the map. It does not slow down for a bend with an open throttle. That is up to you. On the map it gets an arrow for now, without a route or **Follow**. After a beer in the game you read a friendly hint to walk instead, and you can still ride.
 
-It is an original sport bike without a brand. The dash shows your speed, the gear, the revs, the limit and the time, and the gears change by themselves. The mirrors show an imagined street, so cars do not appear in them. The engine follows the sound switch, and **Reduce motion** keeps the motorcycle upright.
+There are five motorcycles: a lime green sport bike with two cylinders, a candy red touring machine with cases, a tall screen and six cylinders, a red sport bike with four cylinders in a V, a white, blue and red sport bike with four in a row, and a dark red cruiser with a lot of chrome and a big twin. Each has its own shape, handlebars, dash, sound and way of riding. They have the power, gears, brakes and top speed of the real ones, as far as makers and road tests tell:
+
+| Motorcycle | Power at the crank | 0–60 mph | Top speed |
+| --- | --- | --- | --- |
+| Kawasaki Ninja 650 KRT | 67 hp | 3.5 s | 120 mph |
+| Honda Gold Wing Tour | 125 hp | 4.2 s (estimate) | 112 mph |
+| Ducati Panigale V4 R | 206 hp | 3.1 s (estimate) | 186 mph (estimate) |
+| BMW S 1000 RR | 205 hp | 3.2 s | 188 mph |
+| Harley-Davidson Fat Boy | 103 hp | 3.9 s (estimate) | 118 mph |
+
+Ducati writes the power of its American version as 208.4 hp, in metric horsepower. The 197 mph it is known for belong to the European version, which has about 10 hp more. The 4.2 s of the Gold Wing are those of the one with an automatic. Nobody has timed the manual one you ride here. All times count from the first foot on, as on a drag strip.
+
+Every dash shows your speed, the gear, the revs, the limit and the time, and the gears change by themselves. The mirrors show the street behind you, with the cars on it. People who walk there are missing unless you have just passed them. On **Performance** and on slow computers the mirrors show an imagined street. The engine follows the sound switch, and **Reduce motion** keeps the motorcycle upright and the view steady.
+
+Press **7** or tap **Moto** once more to choose a motorcycle, also on the title screen. While you ride, the pause menu names the one you are on and opens the same list. All of them follow the same rules. Your choice stays in this browser. A link can name one too, like `?start=avenue&mode=moto&bike=tourer`. The others are `sport`, `vfour`, `racer` and `cruiser`.
 
 ## Go fishing
 
@@ -254,7 +268,7 @@ In a kayak, **Set route** draws a course over water to a landing near the select
 
 A landmark card on the map has a link button. It copies a public starting location, or selects the link for manual copying if the clipboard is unavailable. Shared links contain the chosen landmark, travel mode and sunlight setting. A shared game URL can preselect a starting point and travel mode. Use `?start=lakeshore&mode=bike` for the lakeside ride or `?start=capitol` for the eastward view along State Street. Try `?start=avenue&mode=walk` for the sidewalk beside the University Avenue bus lane. Visitors can change either choice before starting. Find landmark IDs in `src/places.js`. For classroom stops, use the link button on the map card.
 
-Choose **Settings → Season**, **Weather** and **Time of day** to change the scene without leaving the current view. Each has fixed choices and **Auto (Madison now)**. Auto time follows the clock and the calculated sun position in Madison. Auto weather and season use the calendar and live conditions from [Open-Meteo](https://open-meteo.com/), and fall back to a clear sky if the report can’t be loaded. The clock under the place name always shows Madison time. New visits start with all three on Auto. After dark, street lamps stand where the [City of Madison’s open data](https://data-cityofmadison.opendata.arcgis.com/) records them. Their heights, the lit windows and the light around buildings are estimates.
+Choose **Settings → Season**, **Weather** and **Time of day** to change the scene without leaving the current view. Each has fixed choices and **Auto (Madison now)**. Auto time follows the clock and the calculated sun position in Madison. Auto weather and season use the calendar and live conditions from [Open-Meteo](https://open-meteo.com/), and fall back to a clear sky if the report can’t be loaded. The downloaded file never asks for the report. The clock under the place name always shows Madison time. New visits start with all three on Auto. After dark, street lamps stand where the [City of Madison’s open data](https://data-cityofmadison.opendata.arcgis.com/) records them. Their heights, the lit windows and the light around buildings are estimates.
 
 Links accept `light=` (`sunrise`, `morning`, `noon`, `afternoon`, `sunset`, `night` or `auto`), `season=` (`spring`, `summer`, `fall`, `winter` or `auto`) and `weather=` (`clear`, `cloudy`, `rain`, `snow`, `fog` or `auto`). For example, `?start=lakeshore&mode=bike&light=afternoon` shares the ride under the lower western sun. Season dates, leaf color and snow cover are estimates. The two baked sets of light, tree and sky data load on demand, and the one closest to the sun’s direction is used.
 
@@ -278,7 +292,7 @@ The regular bike cruises at 16 mph and reaches 23 mph with Shift. The recumbent 
 | Toggle running on foot | R or click Run, then move as usual |
 | Jump, on foot | Space. Land on benches, tables, planters and the Terrace stage, or clear a railing. |
 | Walk / bike / recumbent / kayak / sail | 1 / 2 / 3 / 4 / 5 or B to cycle |
-| Motorcycle | 7 |
+| Motorcycle / choose another | 7 / 7 again |
 | Set sail / stop / tack / change view | W / Space or S / T / C |
 | Trim in / ease out / auto trim / lean out | Z / X / R / Shift |
 | Brake / bike bell or motorcycle horn | Space / R |
@@ -296,7 +310,7 @@ The regular bike cruises at 16 mph and reaches 23 mph with Shift. The recumbent 
 | Selective focus | In photo mode, click a subject or use L to focus at the center. L again restores full depth of field. |
 | Pause / controls / fullscreen | Esc / H / F |
 
-On a touch screen, drag the left stick to move or steer. Drag past the stick to go faster. Tap **Run** to switch between walking and running, indoors or outside. Swipe the scene to look around or tap the ground to move. The minimap opens the larger map. Tap any travel icon to switch modes. Tap the double arrow to jump. Tap the drone to launch it, then fly with the stick and the up and down buttons. On the motorcycle, push the stick up to ride at the posted limit and pull it down to brake. Pull it past its rim to brake hard.
+On a touch screen, drag the left stick to move or steer. Drag past the stick to go faster. Tap **Run** to switch between walking and running, indoors or outside. Swipe the scene to look around or tap the ground to move. The minimap opens the larger map. Tap any travel icon to switch modes. Tap the double arrow to jump. Tap the drone to launch it, then fly with the stick and the up and down buttons. On the motorcycle, push the stick up to ride at the posted limit and pull it down to brake. Push it past its rim for full throttle, or pull it past its rim to brake hard.
 
 ### Choose your character
 
@@ -318,9 +332,13 @@ Two buses run west along University Avenue all day. They stop at North Park Stre
 
 ### Drive a car
 
-Walk up to a parked car, or one that has stopped in traffic, and press **Enter**. In traffic you ask first. The driver says yes, gets out, waves and walks to the curb. Drive with **WASD**, hold **Shift** to go faster, brake with **Space**, sound the horn with **R** and press **Enter** again to get out. **C** switches between the view from behind and the driver’s seat. The car brakes by itself for people in its way. Wait too long at a green light and everyone behind you honks until you move or the light turns red. Then they go around you, one at a time, where there is room. Cars are for solo play. If you join other players, you get out first.
+Walk up to a parked car, or one that has stopped in traffic, and press **Enter**. In traffic you ask first. The driver says yes, gets out, waves and walks to the curb. Drive with **WASD**, hold **Shift** to go faster, brake with **Space**, sound the horn with **R** and press **Enter** again to get out. **C** switches between the view from behind and the driver’s seat. The car brakes by itself for people in its way. Wait too long at a green light and everyone behind you honks until you move or the light turns red. Then they go around you, one at a time, where there is room. In Public Campus and Friend Rooms, the first player to reserve a car gets the wheel. Joining multiplayer ends any solo ride. Parked cars return to their original spaces after a shared ride. Traffic is simulated locally, so NPC positions can differ across devices. Older servers only support solo driving.
 
 Which curb spaces are taken is a guess, because the map has no parking survey.
+
+### Play Prop Hunt
+
+Join Public Campus on foot outdoors. Press **Start** on the Prop Hunt card or **Join** within 60 m of the host. Registration lasts 20 seconds for 2–12 players. One random seeker waits 25 seconds while everyone else hides. Press **Change prop** to switch between a Terrace chair, a lamp and a planter. Use **C** for a third-person view. The seeker has two minutes to find everyone. **Tag** checks the nearest prop within 3.5 m and has a two-second cooldown. Stay on foot inside the arena. Leaving the area or disconnecting takes you out of the game.
 
 ### Fly a drone
 
@@ -407,6 +425,8 @@ AFLOAT=1 URL=http://127.0.0.1:5227/ node tests/friends-live.mjs
 BROWSER=firefox DIRECT=1 URL=http://127.0.0.1:5227/ node tests/room-link.mjs
 ```
 
+For multiplayer cars, apply `drizzle/0003_room_cars.sql` once before deploying the Friend Room Worker. Update the Go world service for public cars and Prop Hunt.
+
 For the production UI test, run `npm run preview:rooms -- --port 5243` and then `PAGES_URL=http://127.0.0.1:5243/ WORKER_URL=http://127.0.0.1:5243/ node tests/room-published.mjs`. Without those overrides the test creates a temporary room on the public service. It checks explicit joining, both views of the map, meeting by pin, waving and leaving. It keeps the invite code out of the logs.
 
 `npm run build:rooms` also prepares `dist-rooms/client`, `dist-rooms/server/index.js` and the SQL in `dist-rooms/drizzle`. For a Worker deployment, bind the database to `DB`, apply the migrations in order and serve the client as static assets. The game works on a static host with a separate Worker URL. Keep secrets and local databases out of the client build and source archive.
@@ -461,17 +481,27 @@ node tests/irradiance.mjs
 node tests/road-rules.mjs
 node tests/ride.mjs
 node tests/ride-traffic.mjs
+node tests/ride-fast.mjs
+node tests/motorcycle-performance.mjs
 node tests/street-guard.mjs
 node tests/motorcycle.mjs
+node tests/motorcycle-garage.mjs
+node tests/motorcycle-sport.mjs
+node tests/motorcycle-tourer.mjs
+node tests/motorcycle-vfour.mjs
+node tests/motorcycle-racer.mjs
+node tests/motorcycle-cruiser.mjs
 node tests/motorcycle-cockpit.mjs
+node tests/motorcycle-mirrors.mjs
 node tests/motorcycle-sound.mjs
 npx playwright install chromium
+node tests/motorcycle-livery.mjs
 npm run test:portable
 ```
 
 The first check validates building geometry at all three detail levels. The portable check opens the packaged game with network access disabled, verifies the bundled assets, starts a session and exercises the controls. Use `npm run test:portable -- ../release` for a custom output folder. Set `CHROME` to a local Chromium executable if needed. The remaining tests in `tests/` include development and screenshot tools. Some use a Vite server on port 5174 and the developer-only `survey.html` page.
 
-`tests/street-guard.mjs` rides at random and fails if a wheel ever leaves the street. Use `node tests/street-guard.mjs 2000` for a longer run. With the dev server on port 5174, `node tests/riding-ui.mjs` checks getting on and off the motorcycle.
+`tests/street-guard.mjs` rides at random and fails if a wheel ever leaves the street. Use `node tests/street-guard.mjs 2000` for a longer run. With the dev server on port 5174, `node tests/riding-ui.mjs` checks getting on and off the motorcycle and choosing one. The motorcycle tests run over all of them, or over one with `BIKE=sport`.
 
 Use `node tests/directory.mjs --all` to check search, labels and land routes to the academic stops. With the dev server on port 5174, `node tests/directory-ui.mjs` exercises the map controls on desktop and touch screens.
 
@@ -589,7 +619,7 @@ The visual tests in `tests/` use a running Vite development server. Set `URL` to
 
 ## Art, audio and licenses
 
-The indoor crowd and two sailing loops were generated with Sound. The dining hall sound starts on entry with audio enabled. The hull splashes follow boat speed and the sail flutters as the wind comes out of it. The game fetches boat sounds only while sailing with audio enabled. The optional `scripts/ambient_loops.py` records the loop and level processing used on the source recordings. No audio processing tools are needed to play or build the game. The motorcycle’s engine, wind and horn have no recordings. `src/motorcycle-sound.js` makes them while you ride.
+The indoor crowd and two sailing loops were generated with Sound. The dining hall sound starts on entry with audio enabled. The hull splashes follow boat speed and the sail flutters as the wind comes out of it. The game fetches boat sounds only while sailing with audio enabled. The optional `scripts/ambient_loops.py` records the loop and level processing used on the source recordings. No audio processing tools are needed to play or build the game. The motorcycle’s engine, wind and horn have no recordings. `src/motorcycle-loops.js` works out each engine from its cylinders, pipes and gears, in small pieces after you get on. `src/motorcycle-noises.js` adds the starter, the chain and the gearbox, and `src/motorcycle-sound.js` plays them by revs and load.
 
 `art-source/` contains original image sheets for branches, gardens, perennials, finishes, surfaces, woods, leaves and sky. The build uses the ready-to-run files in `public/art/` and `public/sound/`. To repack the natural atlas run `node scripts/texture-pack.mjs`. Rebuild individual leaf and twig projections with `node scripts/bake-shoots.mjs`. Use `node scripts/beds.mjs` for the fall flower beds and `node scripts/web-textures.mjs woods` for the horizon and reflections. To bake the nearby treeline, run `node scripts/treeline.mjs` after preparing the other assets. It starts its own loopback Vite process and renders the in-game species from four directions. The 4K daylight environment uses `node scripts/skylight.mjs` with a CC0 Poly Haven source. `python3 scripts/materials.py` retrieves the corresponding normal, displacement and material data for `node scripts/bake-maps.mjs`. Rebuild the base materials with `node scripts/bake-art.mjs`. Compile the stone and understory models with `python3 scripts/nature-assets.py` followed by `node scripts/woodland.mjs`. Set `MENDOTA_DATA` to a writable folder for the external inputs. These two Python asset downloaders require NumPy and Requests. These optional utilities accept `CHROME_PATH` and use a local Chromium installation. The material and audio scripts describe additional processing of external inputs.
 

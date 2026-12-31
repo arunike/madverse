@@ -16,7 +16,6 @@ export class ClimateSession{
   }
   async tick(now=Date.now()){
     if(this.follows&&await this.live.refresh(now)){this.changed();return}
-    const moving=this.follows||this.settings.time==='auto';
-    if(moving&&now-this.taken>=TICK)this.changed()
+    if(this.settings.time==='auto'&&now-this.taken>=TICK)this.changed()
   }
 }

@@ -1,15 +1,18 @@
 // Street lamps, their map of light, and the lamps on traffic signals. No browser.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {paintLamps} from '../src/lamp-field.js';
+import {CELL,paintLamps} from '../src/lamp-field.js';
 import {postRoadLamps,HEAD} from '../src/road-lamps.js';
 import {STREET_LAMPS} from '../src/street-lamps.js';
 import {lampHeads,windowSpill} from '../src/night-lights.js';
 import {litLenses} from '../src/signals.js';
 import {Grid} from '../src/geo.js';
 
-const lamp={x:60,z:60,y:5,height:8,power:1};
-const sample=({pixels,width},x,z)=>[...pixels.slice(4*(Math.floor(z/3)*width+Math.floor(x/3)),4*(Math.floor(z/3)*width+Math.floor(x/3))+4)];
+const lamp={x:60,z:62,y:5,height:8,power:1};
+const sample=({pixels,width},x,z)=>{
+  const at=4*(Math.floor(z/CELL)*width+Math.floor(x/CELL));
+  return [...pixels.slice(at,at+4)]
+};
 
 test('a pool of light is brightest under its lamp and points back at it',()=>{
   const field=paintLamps([lamp],[0,0,120,120],()=>5);
@@ -21,6 +24,15 @@ test('a pool of light is brightest under its lamp and points back at it',()=>{
   assert.ok(Math.abs(under[3]*63.75/255-5)<.3,'The ground height is kept');
   const pair=paintLamps([lamp,{...lamp,x:75}],[0,0,120,120],()=>5);
   assert.ok(sample(pair,67,61)[1]>sample(field,67,61)[1])
+});
+
+test('no lamp lights the horizon past the edge of the map',()=>{
+  const {pixels,width,depth}=paintLamps([{...lamp,x:2,z:2},{...lamp,x:118,z:118}],[0,0,120,120],()=>5);
+  assert.ok(pixels[4*(width+1)+1]>0,'Light just inside the edge');
+  for(let k=0;k<width*depth;k++){
+    const column=k%width,row=Math.floor(k/width);
+    if(!column||!row||column===width-1||row===depth-1)assert.equal(pixels[4*k+1],0)
+  }
 });
 
 // A straight street along x, 10 m wide.

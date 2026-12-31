@@ -408,7 +408,8 @@ void main(){
     base=mix(base,vec3(.79,.82,.86),.52*climate.z);
   }else if(kind<2.5){
     vec4 leaf=texture2D(woods,vUv);
-    if(leaf.a<.34+foliageYear.x*.5*smoothstep(.35,.6,softNoise(vUv*vec2(170.,120.))))discard;
+    float gaps=foliageYear.x>.01?foliageYear.x*.5*smoothstep(.35,.6,softNoise(vUv*vec2(170.,120.))):0.;
+    if(leaf.a<.34+gaps)discard;
     base*=mix(leaf.rgb,leaf.rgb*vec3(.81,.98,1.05),.58);
     base*=.92+smoothstep(.04,.74,fract(vUv.y*2.))*.25;
     base=bareTwigs(seasonLeaf(base));

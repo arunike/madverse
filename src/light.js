@@ -376,14 +376,14 @@ export class Light {
     this.u.skyTurn.value.set(photo.turn+turned,photo.stretch*T.MathUtils.clamp(stretch,.35,2.6))
   }
   setScene(scene){
-    const {climate,foliageYear,keyLight,dusk}=this.u;
+    const {climate,foliageYear,keyLight,dusk}=this.u,before=this.sun.clone(),bare=foliageYear.value.x;
     this.aim(scene.key);
     climate.value.set(scene.cloud,scene.night,scene.snow,scene.wet);
     foliageYear.value.set(scene.bare,scene.green,scene.fresh,1-scene.litter);
     keyLight.value.set(1-scene.power,+scene.moonlit,scene.moonlit?1:scene.cloud,scene.fog);
     dusk.value.set(scene.dusk.x,scene.dusk.z,scene.dusk.strength,0);
-    // A sun that moved invalidates both shadow maps.
-    this.distant.cell=null;this.last=null
+    // Both shadow maps depend on the sun and on the leaves.
+    if(!this.sun.equals(before)||scene.bare!==bare){this.distant.cell=null;this.last=null}
   }
   // Swap all three resources together. Geometry, route, actor positions
   // and uniform wrappers stay live while a different environment loads.

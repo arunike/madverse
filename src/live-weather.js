@@ -4,7 +4,7 @@ const FRESH=15*6e4,RETRY=2*6e4,PATIENCE=9000;
 // An old report says little about the sky right now.
 const STALE=2*36e5;
 const query=new URLSearchParams({...MADISON,timezone:'America/Chicago',temperature_unit:'fahrenheit',
-  current:'temperature_2m,weather_code,cloud_cover,precipitation,snow_depth,visibility'});
+  current:'temperature_2m,weather_code,cloud_cover,snow_depth,visibility'});
 const SOURCE='https://api.open-meteo.com/v1/forecast?'+query;
 
 // WMO 4677 codes, as listed in the Open-Meteo documentation.
@@ -31,8 +31,8 @@ export class LiveWeather{
     if(this.pending||now<this.next)return false;
     this.pending=true;
     try{
-      // The downloaded edition makes no requests without a connection.
-      if(globalThis.navigator?.onLine===false)throw Error('Offline');
+      // The downloaded edition never makes requests, even with a connection.
+      if(globalThis.location?.protocol==='file:'||globalThis.navigator?.onLine===false)throw Error('Offline');
       const reply=await this.fetcher(SOURCE,{signal:AbortSignal.timeout(PATIENCE),credentials:'omit',referrerPolicy:'no-referrer'});
       if(!reply.ok)throw Error('Weather service returned '+reply.status);
       this.report=readReport(await reply.json());

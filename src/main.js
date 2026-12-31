@@ -13,6 +13,7 @@ import {PLACES} from './places.js';
 import {shoreName} from './waterfront-place.js';
 import {dist,closest} from './geo.js';
 import {Friends} from './room-ui.js';
+import {holdToTalk,TALK_CODE} from './voice-keys.js';
 import {worldAvailable,worldEndpoint} from './world.js';
 import {invitation,invitedPiers} from './room-meet.js';
 import {standUp} from './indoor-chair.js';
@@ -44,6 +45,7 @@ import {DronePanel} from './drone-panel.js';
 import {RidePanel} from './ride-panel.js';
 import {defaultCharacter,isCharacter} from './characters.js';
 import {markCharacter,readName} from './character-panel.js';
+import {bikeOf,isBike} from './motorcycle-garage.js';
 import {playerProfile,validName} from './profile.js';
 import {Guide} from './guide.js';
 import {Atlas} from './atlas.js';
@@ -64,7 +66,8 @@ let seen,stored={};
 try{stored=JSON.parse(seen=localStorage.getItem(prefs))||{}}catch{}
 const link=new URLSearchParams(location.search);
 let pendingPerf=profiling&&link.get('perf')==='1';
-const savedTime=choice(TIMES,stored.time,'auto');
+// Saves from before the time of day had more than two choices.
+const savedTime=choice(TIMES,stored.time??(stored.afternoon===true?'afternoon':undefined),'auto');
 const savedSeason=choice(SEASONS,stored.season,'auto'),savedWeather=choice(WEATHERS,stored.weather,'auto');
 // Let a visitor sample High from a direct link on one device without
 // overwriting the quality they chose for subsequent ordinary visits.
@@ -79,7 +82,10 @@ const invited=!!invitation(location.hash);
 if(invited){
   if(link.has('start'))guestDefaults.origin=stored.origin;
   if(link.has('mode'))guestDefaults.mode=stored.mode;
+  if(link.has('bike'))guestDefaults.bike=stored.bike;
   if(link.has('light')){guestDefaults.time=savedTime;guestDefaults.afternoon=stored.afternoon===true}
+  if(link.has('season'))guestDefaults.season=savedSeason;
+  if(link.has('weather'))guestDefaults.weather=savedWeather;
   if(link.has('piers'))guestDefaults.summerPiers=usualPiers
 }
 const requestQuality=new Map([['auto','auto'],['performance','0'],['balanced','1'],['high','2']]);
@@ -94,7 +100,8 @@ const settings={
   nickname:validName(stored.nickname)?stored.nickname:'',
   character:isCharacter(stored.character)?stored.character:undefined,
   thirdPerson:stored.thirdPerson===true,
-  driverView:stored.driverView===true
+  driverView:stored.driverView===true,
+  bike:bikeOf(isBike(link.get('bike'))?link.get('bike'):stored.bike).id
 };
 const climate=new ClimateSession(settings,()=>updateScenery());
 // Which of the two baked lights suits the sun. Invitations and older saves use it.
@@ -128,10 +135,12 @@ const initialMode=initialTrip?initialTrip.mode:initialRace?'sail':initialVisit||
   initialFlock?(onLand(linkedMode)?linkedMode:'walk'):
   allModes.includes(linkedMode)?linkedMode:initialCast?'walk':stored.mode;
 const state={
-  ...origin,speed:0,target:null,afternoon:settings.afternoon,scenery:sceneryLink(settings),mode:allModes.includes(initialMode)?initialMode:'walk',
+  ...origin,speed:0,target:null,afternoon:settings.afternoon,scenery:sceneryLink(settings),mode:allModes.includes(initialMode)?initialMode:'walk',bike:settings.bike,
   visited:new Set(Array.isArray(stored.visited)?stored.visited.filter(place):[])
 };
 const audio=new Outdoors(null,stored.sound!==false);
+// The motorcycle in the save as this tab last knew it.
+let savedBike=stored.bike;
 // Every open tab writes this save, so a tab catches up before a change or a save.
 // The saved bag wins as a whole: tabs buy, eat and earn on top of it and save at once.
 function catchUp(){
@@ -142,14 +151,17 @@ function catchUp(){
     if(text===seen)return;
     save=JSON.parse(seen=text)||{}
   }catch{return}
-  const {visited,reduce,pocket,nickname,character}=save;
+  const {visited,reduce,pocket,nickname,character,bike}=save;
   if(Array.isArray(visited))for(const id of visited.filter(place))state.visited.add(id);
   if(typeof reduce==='boolean'){settings.reduce=reduce;motion()}
-  // The last chosen name and outfit stay saved. A game in play keeps its own.
+  // The last chosen name, outfit and motorcycle stay saved. A game in play keeps its own.
   for(const to of view==='title'&&!panelName?[settings,guestDefaults]:[guestDefaults]){
     if(validName(nickname))to.nickname=nickname;
-    if(isCharacter(character))to.character=character
+    if(isCharacter(character))to.character=character;
+    // A link decides for its own tab. A newer choice of another tab still stays saved.
+    if(isBike(bike)&&(!link.has('bike')||to===guestDefaults&&bike!==savedBike))to.bike=bike
   }
+  savedBike=bike;state.bike=settings.bike;
   if(Number.isSafeInteger(pocket?.balance)&&JSON.stringify(pocket)!==JSON.stringify(bag.save())){
     Object.assign(bag,new Pocket(pocket));counters?.draw()
   }
@@ -163,7 +175,7 @@ function persist(changed){
     const text=JSON.stringify({...settings,rays:savedRays,quality:savedQuality,
       origin:origin.id,mode:state.mode==='hotdog'?'walk':state.mode,...guestDefaults,
       sound:audio.enabled,pocket:bag.save(),visited:[...state.visited]});
-    localStorage.setItem(prefs,text);seen=text
+    localStorage.setItem(prefs,text);seen=text;savedBike={...settings,...guestDefaults}.bike
   }catch{/* exploration works even with site storage disabled */}
 }
 let view='title',panelName='',previous='',area=origin.name;
@@ -181,7 +193,7 @@ const invitations=gameIds.map(id=>{
   return {id,button:$('#'+id+'-near'),path:[x,z,...(approaches[id]||[x,z])]}
 });
 let lastDraw=0,lastTick=0,lastInfo=0,queued=0,toastTimer,hintTimer,touch=isTouch;
-let discovery=0,landing=null;
+let discovery=0,landing=null,viewHinted=false;
 const active=()=>view==='game'||view==='photo';
 const flying=()=>!!game?.drone?.flying;
 const flash=$('#toast'),hint=$('#hint');
@@ -212,7 +224,8 @@ function firstWalk(){
 function sound(){
   const b=action('sound');b.setAttribute('aria-pressed',String(audio.enabled));
   b.title=audio.enabled?'Mute sound':'Enable sound';b.innerHTML=icon(audio.enabled?'Volume2':'VolumeX');
-  panel.querySelector('[data-do="sound"]')?.setAttribute('aria-checked',String(audio.enabled))
+  panel.querySelector('[data-do="sound"]')?.setAttribute('aria-checked',String(audio.enabled));
+  friends?.voice?.syncAudioState()
 }
 function motion(){
   document.body.classList.toggle('still',settings.reduce);
@@ -233,6 +246,9 @@ function mode(to){
   if(prev==='car'&&to!=='car'&&!game.cars.leave(!active())){
     toast('No room to open a door here',2400,'CarFront');return
   }
+  if(prev==='car'&&to!=='car')game.cars.shared?.release();
+  // Have the chosen motorcycle ready early. The view from its seat asks again if that fails.
+  if(to==='moto')bikeOf(state.bike).load().catch(()=>{});
   if(prev!==to){
     friends?.gestures.reset();
     if(to!=='sail')race?.stop();
@@ -256,7 +272,13 @@ function mode(to){
         cancelGuide();
         if(isAfloat(prev)){player.stop();state.speed=0}
         if(to==='kayak'&&prev==='sail'){player.eye=.86;state.pitch=-5}
-        if(player.launchWater())toast(to==='sail'?'Ready to sail · Lake Mendota':'Launched onto Lake Mendota',2600,'Waves');
+        const launched=player.launchWater();
+        if(to==='sail'){
+          const hintView=!isTouch&&!viewHinted&&!linkedMode;
+          if(hintView)viewHinted=true;
+          if(launched)toast(hintView?'Ready to sail · Press C to switch 1st / 3rd-person view':'Ready to sail · Lake Mendota',hintView?3800:2600,'Waves');
+          else if(hintView)toast('Press C to switch 1st / 3rd-person view',3400,'Camera')
+        }else if(launched)toast('Launched onto Lake Mendota',2600,'Waves');
         if(state.target)atlas.routeTo(state.target,state);
         game.force=true
       }else{
@@ -293,6 +315,7 @@ function unlock(){if(document.pointerLockElement)document.exitPointerLock?.()}
 function stop(){
   friends?.chat?.close();
   friends?.gestures.reset();
+  friends?.voice?.setPtt(false);
   game?.snack?.quiet();
   game?.fishing?.suspend();
   cancelGuide();
@@ -560,9 +583,13 @@ function boardHotdog(){
   player.hotdogView=role==='driver'?'third':'first';
   mode('hotdog');
   game.force=true;
+  const hintView=!isTouch&&!viewHinted&&!linkedMode;
+  if(hintView)viewHinted=true;
   toast(role==='driver'
-    ?'Hot Dog Mobile · Z door · C view · Space horn · Enter exit'
-    :'Riding as Passenger · Z door · C view · Enter exit',4200,'Utensils');
+    ?(hintView?'Hot Dog Mobile · Press C to switch 1st / 3rd-person view · Z door · Enter exit'
+      :'Hot Dog Mobile · Z door · C view · Space horn · Enter exit')
+    :(hintView?'Riding as Passenger · Press C to switch 1st / 3rd-person view · Z door · Enter exit'
+      :'Riding as Passenger · Z door · C view · Enter exit'),4200,'Utensils');
   return true;
 }
 function exitHotdog(){
@@ -806,8 +833,7 @@ function preferView(outside){
   persist();
   $('#view-button').setAttribute('aria-pressed',String(outside))
 }
-// Other players' games have no such car or bus in the same place, so cars and
-// buses are for solo play.
+// A solo ride has no server reservation. Leave it before joining.
 const sharing=()=>!!friends?.room&&!friends.room.closed;
 function leaveVehicle(){
   const {bus,cars}=game,used=bus?.riding||cars?.boarding||state.mode==='car';
@@ -817,7 +843,7 @@ function leaveVehicle(){
   cars.reset();
   if(state.mode==='car')mode('walk');
   refreshBus();refreshCar();
-  toast('Cars and buses are for solo play',3200,'UsersRound');
+  toast('Parked before joining multiplayer',3200,'UsersRound');
   return true
 }
 function stayAboard(){
@@ -868,12 +894,16 @@ function useBus(){
 }
 const carButton=$('#car-near'),SLOW_TO_LEAVE=1;
 // A bus at the door comes first, so Enter never has two meanings.
-const canTakeCar=()=>view==='game'&&!sharing()&&!flying()&&!game.bus.riding&&!game.bus.near&&!game.interior&&!game.fishing.busy&&!game.snack?.active&&!guide.active&&
+const canTakeCar=()=>view==='game'&&(!sharing()||friends.room.carsSupported&&friends.room.status==='live'&&friends.room.hunt?.players[friends.room.id]===undefined)&&!flying()&&!game.bus.riding&&!game.bus.near&&!game.interior&&!game.fishing.busy&&!game.snack?.active&&!guide.active&&
   indoors.action.hidden&&!nearbyGame()&&!nearHotdog();
 function refreshCar(){
   const {cars}=game,driving=state.mode==='car';
   if(!cars)return;
-  const found=cars.near=!driving&&canTakeCar()?cars.find():null;
+  if(cars.shared?.sync(friends?.room,canTakeCar())==='lost'){
+    if(state.mode==='car')mode('walk');
+    toast('Car unavailable · Try another car',2200,'CarFront')
+  }
+  const found=cars.near=!cars.shared?.claim&&!driving&&canTakeCar()?cars.find():null;
   const label=driving?player.speed<SLOW_TO_LEAVE?'Get out':'':found?found.kind==='traffic'?'Ask for this car':'Drive':'';
   carButton.hidden=!label;
   if(label&&carButton.dataset.label!==label){
@@ -890,6 +920,11 @@ function useCar(){
   }
   if(!canTakeCar()||!game.cars.find())return false;
   counters.servings.pack();player.stop();hintOff();
+  if(sharing()){
+    if(!game.cars.shared.claim&&!game.cars.shared.request(friends.room,game.cars.find()))
+      toast('Car unavailable',1800,'CarFront');
+    return true
+  }
   const kind=game.cars.take();
   refreshCar();
   return !!kind
@@ -1059,6 +1094,7 @@ function physics(now){
     const {drone}=game,homing=drone.homing;
     // Leave the return paused while a photo is framed.
     if(!homing||view==='game')drone.tick(Math.min(.38,(now-lastTick)/1000));
+    if(state.mode==='moto')player.ride.wait((now-lastTick)/1000);
     lastTick=now;
     if(homing&&!drone.homing)pilot.returning(false);
     if(drone.homing?.done&&view==='game')land();
@@ -1159,7 +1195,7 @@ function popup(name,error){
   previous=panelName==='pause'&&name!=='pause'&&name!=='error'?'pause':'';
   if(view==='game'){view='pause';stop()}
   panelName=name;
-  showPage(name,{origin,settings,audio,touch,area,error,character:game?.character??settings.character??defaultCharacter(),race,flock},!!previous);
+  showPage(name,{origin,settings,audio,touch,area,error,character:game?.character??settings.character??defaultCharacter(),race,flock,moto:state.mode==='moto'},!!previous);
   if(name==='options')followMadison();
   if(name==='friends')friends?.mount();
   if(name==='gestures')friends.gestures.mount();
@@ -1262,9 +1298,15 @@ function pickCharacter(id){
   if(list){list.open=false;list.querySelector('summary').focus()}
   if(game?.ready)game.force=true
 }
+function pickBike(id){
+  if(!isBike(id))return;
+  settings.bike=state.bike=id;persist('bike');
+  if(game?.ready)game.force=true;
+  dismiss()
+}
 function dispatch(what){
   if(view==='loading')return;
-  if(what!=='sound'&&audio.enabled&&!audio.ctx)audio.init();
+  if(what!=='sound'&&audio.enabled&&audio.ctx?.state!=='running')audio.init();
   switch(what){
     case 'play':travel();break;
     case 'online':if(view==='title'&&!$('#play-online').disabled)popup('online');break;
@@ -1307,7 +1349,7 @@ function dispatch(what){
     case 'wave':friends?.gestures.play('wave');break;
     case 'market':if(counters&&(view==='game'||view==='pause'))counters.show();break;
     case 'home':dismiss(true);stop();screen('title');break;
-    case 'character':case 'help':case 'activities':case 'locations':case 'about':case 'options':case 'pause':popup(what);break;
+    case 'character':case 'help':case 'activities':case 'locations':case 'about':case 'options':case 'pause':case 'bikes':popup(what);break;
     case 'touch':case 'keyboard':
       touch=what==='touch';showPage('help',{touch},!!previous);break;
     case 'piers':
@@ -1327,7 +1369,9 @@ function dispatch(what){
     case 'close':if(panelName!=='character'||saveName())dismiss(false,true);break;
     case 'sound':audio.toggle();sound();persist();break;
     case 'full':full();break;
-    case 'walk':case 'bike':case 'recumbent':case 'kayak':case 'sail':case 'moto':mode(what);break;
+    case 'walk':case 'bike':case 'recumbent':case 'kayak':case 'sail':mode(what);break;
+    // On the motorcycle, the same button and key offer the others.
+    case 'moto':if(state.mode==='moto'&&(view==='title'||view==='game')&&!flying())popup('bikes');else mode('moto');break;
     case 'map':openMap();break;
     case 'photo':photo();break;
     case 'run':
@@ -1368,6 +1412,7 @@ document.addEventListener('click',e=>{
   if(b?.dataset.outing)startActivity(b.dataset.outing);
   if(b?.dataset.quick)startActivity(b.dataset.quick,'quick');
   if(b?.dataset.character)pickCharacter(b.dataset.character);
+  if(b?.dataset.bike)pickBike(b.dataset.bike);
   if(b?.dataset.start){
     clearLaunchHints();
     origin=place(b.dataset.start);$('#origin').textContent=origin.name;
@@ -1421,6 +1466,7 @@ window.addEventListener('keydown',e=>{
     if(key==='Escape'&&!e.isComposing){e.preventDefault();if(!e.repeat)dismiss(false,true);return}
     if((key==='KeyO'||key==='KeyI')&&panelName==='market'&&!e.repeat)dismiss(false,true);
     if(key==='Digit6'&&panelName==='activities'&&!e.repeat)dismiss(false,true);
+    if(key==='Digit7'&&panelName==='bikes'&&!e.repeat)dismiss(false,true);
     if(key==='KeyN'&&panelName==='gestures'&&!e.repeat)dismiss(false,true);
     if(key==='KeyV'&&panelName==='friends'&&!e.repeat&&!(e.target instanceof HTMLInputElement))dismiss(false,true);
     if((key==='KeyH'||e.key==='?')&&panelName==='help'&&!e.repeat)dismiss(false,true);
@@ -1434,7 +1480,7 @@ window.addEventListener('keydown',e=>{
     if(friends.chat.view.contains(e.target)){
       // Leave text editing and IME selection alone. Only steering keys
       // reach the normal movement handler while driving.
-      if((state.mode!=='hotdog'&&state.mode!=='moto')||!key.startsWith('Arrow')||e.shiftKey)return
+      if((state.mode!=='hotdog'&&state.mode!=='moto'&&state.mode!=='car')||!key.startsWith('Arrow')||e.shiftKey)return
     }
   }
   if(view==='map'){
@@ -1445,6 +1491,7 @@ window.addEventListener('keydown',e=>{
   if(key==='Slash'&&!e.shiftKey&&!e.repeat&&view==='game'&&friends?.chat){
     e.preventDefault();dispatch('chat');return
   }
+  if(view==='game'&&holdToTalk(e,friends?.voice))return;
   if(flying()&&view==='game'&&!motionKeys.has(key)&&!FLIGHT_KEYS.has(key)&&e.key!=='?')return;
   if(!flying()&&game?.fishing?.key(e))return;
   if((key==='Enter'||key==='Space')&&e.target.closest('button,a[href]'))return;
@@ -1488,7 +1535,7 @@ window.addEventListener('keydown',e=>{
     else if(key==='Digit3')mode('recumbent');
     else if(key==='Digit4')mode('kayak');
     else if(key==='Digit5')mode('sail');
-    else if(key==='Digit7')mode('moto');
+    else if(key==='Digit7')dispatch('moto');
     else mode(MODES[(MODES.indexOf(state.mode)+1)%MODES.length]);
     return
   }
@@ -1531,18 +1578,21 @@ window.addEventListener('keydown',e=>{
   }
 });
 window.addEventListener('keyup',e=>{
+  if(e.code===TALK_CODE)friends?.voice?.setPtt(false);
   game?.fishing?.keyUp(e);
   if(player?.keys.has(e.code)){physics(performance.now());player.keys.delete(e.code)}
 });
 window.addEventListener('storage',()=>flock?.refresh());
 window.addEventListener('pageshow',()=>flock?.refresh());
 window.addEventListener('blur',()=>{
+  friends?.voice?.setPtt(false);
   if(view==='game'&&race?.run&&!race.run.finished)popup('pause');
   else{cancelGuide();player?.stop()}
 });
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&view==='game'&&race?.run&&!race.run.finished)popup('pause');
   friends?.gestures.reset();
+  friends?.voice?.syncAudioState();
   audio.fade();player?.stop();lastTick=lastDraw=performance.now();
   if(profiling)game?.perf?.resetPacing();
   photoSession.reset();

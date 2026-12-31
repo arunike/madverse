@@ -278,7 +278,7 @@ void main(){
   float cleared=max(max(m.r,m.g),trail*.62)*(1.-woodland);
   exposedSurface=1.-cleared*(climate.x>.94&&climate.w<.5?.52:.79);
   vec3 result=daylight(base,normal,vP,sh,rough,occ,shine)*ao;
-  float puddle=climate.w*cleared*smoothstep(.47,.71,softNoise(p*.37)*.6+softNoise(p*1.7)*.4);
+  float puddle=climate.w<.004?0.:climate.w*cleared*smoothstep(.47,.71,softNoise(p*.37)*.6+softNoise(p*1.7)*.4);
   if(puddle>.01){
     vec3 eye=normalize(vP-cameraPosition);
     float skim=pow(1.-sat(-eye.y),3.);

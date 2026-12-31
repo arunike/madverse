@@ -102,7 +102,19 @@ test('a session only asks for weather it needs and keeps the sun moving',async()
   assert.deepEqual([calls,changes],[1,2]);
   assert.equal(session.read(new Date(20*MINUTE)).weather,'fog');
   assert.match(clockLabel(session),/ in Madison · fog, 28°F$/);
-  assert.match(climateNote(session),/Open-Meteo/)
+  assert.match(climateNote(session),/Open-Meteo/);
+  settings.time='morning';
+  await session.tick(25*MINUTE);
+  assert.equal(changes,2,'A fixed time needs no new shadows')
+});
+test('the downloaded edition never asks for the weather',async()=>{
+  const {location}=globalThis;
+  globalThis.location={protocol:'file:'};
+  try{
+    const live=new LiveWeather(()=>assert.fail('A request left the page'));
+    await live.refresh(0);
+    assert.equal(live.failed,true)
+  }finally{if(location)globalThis.location=location;else delete globalThis.location}
 });
 
 test('unknown choices fall back and links stay short',()=>{

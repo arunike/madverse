@@ -2,7 +2,8 @@ import * as T from 'three';
 
 // All lamps share one map of the light on the ground. Every surface reads it
 // once, so hundreds of lamps cost no more than one.
-const CELL=3,ALTITUDE=63.75,BRIGHTEST=1.6;
+export const CELL=4;
+const ALTITUDE=63.75,BRIGHTEST=1.6;
 // How far a pool spreads for its height, and where it is too faint to matter.
 const REACH=3.9,EDGE=.72;
 
@@ -39,11 +40,12 @@ export function paintLamps(lamps,[x,z,X,Z],altitude){
       }
   }
   for(let k=0;k<power.length;k++){
-    const light=power[k],p=4*k;
-    if(!light)continue;
+    const light=power[k],p=4*k,column=k%width,row=Math.floor(k/width);
+    // The horizon and the open lake read the edge of the map, so it stays dark.
+    if(!light||!column||!row||column===width-1||row===depth-1)continue;
     pixels[p]=127.5*(1+east[k]/light);pixels[p+2]=127.5*(1+south[k]/light);
     pixels[p+1]=255*Math.sqrt(Math.min(1,light/BRIGHTEST));
-    pixels[p+3]=Math.min(255,Math.max(0,altitude(x+(k%width+.5)*CELL,z+(Math.floor(k/width)+.5)*CELL))*255/ALTITUDE)
+    pixels[p+3]=Math.min(255,Math.max(0,altitude(x+(column+.5)*CELL,z+(row+.5)*CELL))*255/ALTITUDE)
   }
   return {pixels,width,depth,rect:[x,z,1/(width*CELL),1/(depth*CELL)]}
 }

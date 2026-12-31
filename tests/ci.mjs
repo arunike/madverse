@@ -26,7 +26,7 @@ test('docs, films, Go, private rooms and packaging stay separate',()=>{
   for(const file of ['server/meeting.js','drizzle/0000_rooms.sql','src/friend-room.js','src/room-link.js']){
     const plan=select([file]);
     includes(plan.node,'rooms friends room-profiles player-profile presence room-activities room-snack room-dropout');
-    assert.deepEqual({...plan,node:''},none)
+    assert.deepEqual({...plan,node:''},{...none,browser:'voice-rtc'})
   }
   for(const file of ['scripts/standalone.mjs','tests/portable.mjs','scripts/package.mjs'])
     assert.deepEqual(select([file]),{...none,portable:true})
@@ -39,7 +39,10 @@ test('shared paths select both sides; multiple inputs deduplicate work',()=>{
     includes(plan.node,'rooms friends room-profiles')
   }
   for(const file of ['src/motorcycle-seat.js','src/cockpit-gloves.js','src/character-limbs.js'])
-    includes(select([file]).node,'motorcycle motorcycle-cockpit motorcycle-sound');
+    includes(select([file]).node,'motorcycle motorcycle-garage motorcycle-sport motorcycle-cockpit motorcycle-mirrors motorcycle-sound');
+  for(const file of ['src/motorcycle-sport.js','src/motorcycle-tourer.js','src/motorcycle-cruiser.js','src/motorcycle-engine.js','src/motorcycle-frame.js'])
+    includes(select([file]).node,'motorcycle motorcycle-garage motorcycle-sport motorcycle-tourer ride ride-traffic');
+  assert.ok(!select(['tests/motorcycles.mjs']).world);
   const plan=select(['src/travel-speeds.js','src/world-chat.js','src/hud.css','tests/jump.mjs']);
   includes(plan.node,'jump guide riding-speeds player-profile');
   includes(plan.browser,'launch-pad-dom vehicle-layout recumbent kayak chat-bubbles');
@@ -49,6 +52,9 @@ test('shared paths select both sides; multiple inputs deduplicate work',()=>{
     assert.ok(select([file]).portable,file);
   for(const file of ['src/ride.js','src/streets.js','src/life.js','src/life-traffic-flow.js','scripts/road-rules.mjs','tests/riding.mjs'])
     includes(select([file]).node,'street-guard ride ride-traffic');
+  // What a rider at 200 mph needs far ahead.
+  for(const file of ['src/ride-ahead.js','src/people.js','src/life.js','src/life-traffic.js','src/roadside.js','src/street.js','src/motorcycle-racer.js','src/motorcycle-cockpit.js'])
+    includes(select([file]).node,'ride-fast');
   // A paddled route depends on the lake chart, the guide, the map and the boat.
   for(const file of ['src/water-access.js','src/water-route.js','src/guide.js','src/atlas.js','src/player.js','src/sailing-traffic.js','src/lake.js'])
     includes(select([file]).node,'kayak-guide');
