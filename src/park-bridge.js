@@ -30,6 +30,12 @@ export function bridgeFloor(x,z,ground,lastFloor=ground){
   if(top===null||Math.abs(lastFloor-top)>.51)return ground;
   return Math.max(ground,top);
 }
+// The road below a point of a vehicle. A car that the player has driven knows its own height, `foot`,
+// and may stand on an overpass.
+export function roadUnder(world,{foot},x,z){
+  const ground=world.altitude(x,z);
+  return foot===undefined?ground:bridgeFloor(x,z,ground,foot);
+}
 // The east end terminates at second-floor doors. A visitor standing on
 // the span must return to Bascom Hill to rejoin the outdoor walking paths.
 // Extend the exit slightly onto the hill to give bicycles room to turn.

@@ -17,7 +17,7 @@ const suites={
   flock:{node:'flamingo-hunt flamingo-flock flamingo-map flamingo-trail',browser:'flamingo-layout'},
   lake:{node:'regatta regatta-log regatta-marks sailing sailing-geometry sailing-traffic fishing-sim fishing-view fishing-water fishing-trip fishing-tactics',
     browser:'regatta-map sailing-layout'},
-  travel:{node:'jump drone third-person cars bus-ride characters riding-speeds ride ride-fast street-guard guide kayak-guide launch-touch sound-recovery',
+  travel:{node:'jump drone third-person cars car-red-light bus-ride characters riding-speeds ride ride-fast street-guard guide kayak-guide launch-touch sound-recovery',
     browser:'launch-pad-dom vehicle-layout riding-ui'},
   // A motorcycle at up to 200 mph needs people, cars, curbs and the street far ahead.
   fast:{node:'ride-fast'},

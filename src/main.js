@@ -473,7 +473,7 @@ async function prepare(startsInside=!!initialVisit){
       if(game.cars){
         const talk=new CarTalk(hud);
         Object.assign(game.cars,{talk,board:()=>mode('car'),say:(text,where)=>talk.say(text,where),
-          honked:({first})=>{if(first)toast('Someone behind you honks',1900,'CarFront')}})
+          honked:({first,red})=>{if(first)toast(red?'You ran a red light · Someone had to brake for you':'Someone behind you honks',red?2600:1900,'CarFront')}})
       }
       indoors.actions.append(...invitations.map(g=>g.button),hotdogBtn,busButton,carButton);
       friends.roomName=id=>findSite(id)?.name;

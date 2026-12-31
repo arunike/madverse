@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {common,material} from './light.js';
+import {roadUnder} from './park-bridge.js';
 
 const columns=6,rows=10,maxVehicles=36;
 const shared=`
@@ -85,7 +86,7 @@ export class RoadShadows{
     for(let i=0;i<=rows;i++)for(let j=0;j<=columns;j++){
       const A=left+width*j/columns,B=back+length*i/rows;
       const X=x+A*dz+B*dx,Z=z-A*dx+B*dz;
-      this.position.setXYZ(index,X,w.altitude(X,Z)+.023,Z);
+      this.position.setXYZ(index,X,roadUnder(w,v,X,Z)+.023,Z);
       this.uv.setXY(index,A,B);
       this.footprint.setXYZW(index++,u,h,height,fade)
     }

@@ -131,6 +131,7 @@ function controls(touch){
     ${line('Change mode','Tap a travel icon')}
     ${line('See yourself from behind','Tap the standing person')}
     ${line('Drive a car','Stand by a car and tap Drive')}
+    ${line('Drive at the posted limit / faster','Push the stick up / past the stick')}
     ${line('Find a landmark','Tap the minimap')}
     ${line('Games & activities','Tap the gamepad')}
     ${line('Invite friends','Tap the two people')}
@@ -164,6 +165,7 @@ function controls(touch){
     ${line('Get on the motorcycle',key('7'))}
     ${line('See yourself from behind',key('C'))}
     ${line('Get in or out of a car',key('Enter'))}
+    ${line('Drive at the posted limit / faster',key('W')+' / '+key('W','Shift'))}
     ${line('Brake / bell or horn',key('Space')+' / '+key('R'))}
     ${line('Map / photo',key('M')+' / '+key('P'))}
     ${line('Launch or land a drone',key('U'))}
