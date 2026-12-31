@@ -1,3 +1,4 @@
+import {track} from './posthog.js';
 import './style.css';
 import './hud.css';
 import {profiling} from '../devtool/perf/enabled.js';
@@ -95,6 +96,7 @@ const FLIGHT_KEYS=new Set(['KeyU','KeyP','KeyM','KeyF','KeyH','KeyV','Escape','E
 const isWheeled=m=>m==='bike'||m==='recumbent';
 // Only a venue explicitly named in this public link selects a room view.
 let initialVisit=findSite(link.get('inside'),invited?null:link.get('start'));
+if(initialVisit?.arrival?.stop)origin=resolveDestination(initialVisit.arrival.stop,VENUES);
 let initialCast=!initialVisit&&link.get('fish')==='1';
 let initialSeat=!initialVisit&&!initialCast&&origin.id==='terrace'&&link.get('sit')==='1';
 let initialRace=!invited&&!initialVisit&&!initialSeat&&!initialCast&&COURSES.find(c=>c.id===link.get('race'));
@@ -270,6 +272,7 @@ function mode(to){
 }
 function unlock(){if(document.pointerLockElement)document.exitPointerLock?.()}
 function stop(){
+  friends?.chat?.close();
   friends?.gestures.reset();
   game?.snack?.quiet();
   game?.fishing?.suspend();
@@ -320,6 +323,7 @@ async function joinWorld(){
   })
 }
 function screen(to,{unavailable=false}={}){
+  if(to!=='game')friends?.chat?.close();
   photoSession.reset();
   view=to;title.hidden=to!=='title';hud.hidden=to!=='game';
   $('#photo').hidden=to!=='photo';$('#tools').hidden=to==='photo';
@@ -473,7 +477,7 @@ async function enter(site,i=-1,peer,others){
   }finally{
     loading.hidden=true;loading.style.removeProperty('--progress');
     if(!starting||arrived)screen('game');
-    if(!starting&&!arrived)toast(peer?'No clear spot nearby':'Could not open the door. Try again.',3200,'DoorOpen')
+    if(indoors.notice||!starting&&!arrived)toast(indoors.notice||(peer?'No clear spot nearby':'Could not open the door. Try again.'),3200,'DoorOpen')
   }
 }
 const hotdogBtn=document.createElement('button');
@@ -547,7 +551,8 @@ function playLocal(id){
     const session=localGames[id]??=new Session({game,audio,mute:()=>dispatch('sound'),
       reduce:()=>settings.reduce,leave:()=>screen('game')});
     if(import.meta.env.DEV)game[id]=session;
-    session.open()
+    session.open();
+    track('minigame_opened',{game:id})
   }catch(err){
     localGames[id]?.close(false);
     delete localGames[id];
@@ -561,7 +566,7 @@ function playPool(){
   stop();view='pool';
   pool??=new PoolSession({audio,mute:()=>dispatch('sound'),reduce:()=>settings.reduce,leave:()=>screen('game')});
   if(import.meta.env.DEV)game.pool=pool;
-  try{pool.open()}
+  try{pool.open();track('minigame_opened',{game:'pool'})}
   catch(err){
     pool.close(false);
     screen('game');
@@ -583,6 +588,7 @@ async function startActivity(id,source='menu'){
   }else if(panelName!=='activities'||(view!=='title'&&view!=='pause'))return;
   const action=activityList.find(p=>p.id===id);
   if(!action)return;
+  track('activity_started',{activity:id,source});
   // In play the old room and chair must survive a failed interior load.
   if(view!=='title'&&action.inside){
     if(await enter(findSite(action.inside,action.start))){
@@ -1087,13 +1093,20 @@ function rayOptions(){
   }
 }
 function popup(name,error){
+  if(name==='chat'&&friends?.chat){
+    if(panelName)dismiss();
+    if(view==='game'){
+      unlock();
+      friends.chat.mount()
+    }
+    return
+  }
   previous=panelName==='pause'&&name!=='pause'&&name!=='error'?'pause':'';
   if(view==='game'){view='pause';stop()}
   panelName=name;
   showPage(name,{origin,settings,audio,touch,area,error,character:game?.character??settings.character??defaultCharacter(),race,flock},!!previous);
   if(name==='friends')friends?.mount();
   if(name==='gestures')friends.gestures.mount();
-  if(name==='chat')friends.chat.mount();
   if(name==='options')rayOptions()
 }
 function dismiss(silent=false,back=false){
@@ -1156,7 +1169,8 @@ async function save(){
     const url=URL.createObjectURL(blob);
     a.href=url;a.download='Madverse-'+subject.replace(/[^a-z0-9]+/gi,'-')+'-'+new Date().toISOString().slice(11,19).replaceAll(':','')+'.png';
     document.body.append(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),30000);toast('Photo captured',2100,'Camera')
+    setTimeout(()=>URL.revokeObjectURL(url),30000);toast('Photo captured',2100,'Camera');
+    track('photo_saved',{of_catch:!!(game.fishing.photoCatch&&line.phase==='landed'),zoom})
   }catch{toast('This browser could not save the photo.')}
   finally{save.busy=false;photoSession.reset()}
 }
@@ -1186,6 +1200,7 @@ function saveName(){
 function pickCharacter(id){
   if(!isCharacter(id))return;
   settings.character=id;persist('character');
+  track('character_selected',{character:id});
   markCharacter(panel,id);
   const list=panel.querySelector('.profile-outfit');
   if(list){list.open=false;list.querySelector('summary').focus()}
@@ -1354,11 +1369,22 @@ window.addEventListener('keydown',e=>{
     if((key==='KeyH'||e.key==='?')&&panelName==='help'&&!e.repeat)dismiss(false,true);
     return
   }
+  if(friends?.chat?.open){
+    if(e.isComposing||e.keyCode===229)return;
+    if(key==='Escape'){
+      e.preventDefault();friends.chat.close();canvas.focus({preventScroll:true});return
+    }
+    if(friends.chat.view.contains(e.target)){
+      // Leave text editing and IME selection alone. Only steering keys
+      // reach the normal movement handler while driving.
+      if(state.mode!=='hotdog'||!key.startsWith('Arrow')||e.shiftKey)return
+    }
+  }
   if(view==='map'){
     if(key==='Escape'||key==='KeyM'){e.preventDefault();if(!e.repeat)atlas.close()}
     return
   }
-  if(e.target instanceof HTMLInputElement&&key!=='Escape'&&key!=='KeyP'&&key!=='Enter')return;
+  if(e.target instanceof HTMLInputElement&&e.target!==friends?.chat?.input&&key!=='Escape'&&key!=='KeyP'&&key!=='Enter')return;
   if(key==='Slash'&&!e.shiftKey&&!e.repeat&&view==='game'&&friends?.chat){
     e.preventDefault();dispatch('chat');return
   }

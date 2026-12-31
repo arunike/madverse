@@ -11,6 +11,7 @@ export function freeChairs(room){
   if(!list){
     const used=new Set();
     for(const [i,j] of room.tables||[]){used.add(i);used.add(j)}
+    for(const [i] of room.readers||[])used.add(i);
     list=room.seats.filter((p,i)=>{
       const y=ground(room,p);
       return !used.has(i)&&Number.isFinite(p.x+p.z+p.y+p.yaw+p.tableY)

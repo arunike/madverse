@@ -66,6 +66,13 @@ export class IndoorPeople{
       const a=room.seats[i],b=room.seats[j];
       this.cast.push(station(a,s,i+170,room,b,1),station(b,t,j+170,room,a,-1))
     }
+    // One person working alone: no partner, no speech, eyes on the table.
+    for(const [i,style] of room.readers||[]){
+      const p=room.seats[i],a=p.yaw*Math.PI/180;
+      const entry=station(p,style,i+170,room,{x:p.x+1.05*Math.sin(a),z:p.z-1.05*Math.cos(a)},0);
+      entry.agent.look=0;
+      this.cast.push(entry)
+    }
     room.attendants?.forEach((style,i)=>{
       this.cast.push(station(room.staff[i],style,i+380,room))
     });
