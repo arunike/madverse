@@ -72,6 +72,8 @@ test('shared paths select both sides; multiple inputs deduplicate work',()=>{
   // Students keep their footing, step aside and hold still for a photo.
   for(const file of ['src/people.js','src/life-walk.js','tests/human-gait.mjs'])
     includes(select([file]).node,'human-gait');
+  for(const file of ['src/people.js','src/life-promenade.js','src/climate.js','tests/night-crowd.mjs'])
+    includes(select([file]).node,'night-crowd');
   // Friends indoors wear the same clothes as outdoors.
   includes(select(['src/indoor-visitors.js']).node,'friends indoor');
   // The three rooms share one light solver and its compiler flags.
@@ -89,6 +91,16 @@ test('shared paths select both sides; multiple inputs deduplicate work',()=>{
 
 test('the far shore and skyline run their own check',()=>{
   includes(select(['src/horizon.js']).node,'horizon landmarks')
+});
+
+test('bug report source and styles run the bug-report and layout checks',()=>{
+  for(const path of ['src/bug-report.js','src/bug-report.css']){
+    const plan=select([path]);
+    includes(plan.node,'bug-report');
+    includes(plan.browser,'madverse vehicle-layout sailing-layout indoor-layout flamingo-layout');
+    assert.ok(!plan.world&&!plan.film&&!plan.portable)
+  }
+  assert.deepEqual(select(['tests/bug-report.mjs']),{...none,node:'bug-report'})
 });
 
 test('the flock, map and HUD run the relevant hunt checks',()=>{

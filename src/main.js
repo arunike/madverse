@@ -3,6 +3,7 @@ import './style.css';
 import './hud.css';
 import {profiling} from '../devtool/perf/enabled.js';
 import './panels.css';
+import './bug-report.css';
 import './activities.css';
 import {activityList,featureGames} from './activities.js';
 import './fishing.css';
@@ -34,8 +35,8 @@ import {VENUES,VENUE_BY_ID} from './dining.js';
 import {Pocket} from './pocket.js';
 import {Runtime} from './runtime.js';
 import {ClimateSession} from './climate-session.js';
-import {climateNote,clockLabel,sceneryLink} from './climate-panel.js';
-import {TIMES,WEATHERS,choice} from './climate.js';
+import {climateNote,climatePopover,clockLabel,sceneryLink} from './climate-panel.js';
+import {DEFAULT_CLIMATE,TIMES,WEATHERS,choice} from './climate.js';
 import {SEASONS} from './seasons.js';
 import {Outdoors} from './audio.js';
 import {travelSpeed} from './travel-speeds.js';
@@ -54,6 +55,7 @@ import {resolveDestination} from './destinations.js';
 import {enableLook,enablePad,motionKeys} from './player.js';
 
 import {PhotoSession} from './photo-session.js';
+import {captureCanvasSnapshot,collectDiagnostics,mountBugReport} from './bug-report.js';
 const photoSession=new PhotoSession();
 const canvas=$('#game'),title=$('#title'),panel=$('#panel'),hud=$('#hud'),loading=$('#loading');
 const action=name=>document.querySelector(`#tools [data-do="${name}"]`);
@@ -67,8 +69,8 @@ try{stored=JSON.parse(seen=localStorage.getItem(prefs))||{}}catch{}
 const link=new URLSearchParams(location.search);
 let pendingPerf=profiling&&link.get('perf')==='1';
 // Saves from before the time of day had more than two choices.
-const savedTime=choice(TIMES,stored.time??(stored.afternoon===true?'afternoon':undefined),'auto');
-const savedSeason=choice(SEASONS,stored.season,'auto'),savedWeather=choice(WEATHERS,stored.weather,'auto');
+const savedTime=choice(TIMES,stored.time??(stored.afternoon===true?'afternoon':undefined),DEFAULT_CLIMATE.time);
+const savedSeason=choice(SEASONS,stored.season,DEFAULT_CLIMATE.season),savedWeather=choice(WEATHERS,stored.weather,DEFAULT_CLIMATE.weather);
 // Let a visitor sample High from a direct link on one device without
 // overwriting the quality they chose for subsequent ordinary visits.
 let savedQuality=['0','1','2'].includes(stored.quality)?stored.quality:'auto';
@@ -182,6 +184,7 @@ function persist(changed){
   }catch{/* exploration works even with site storage disabled */}
 }
 let view='title',panelName='',previous='',area=origin.name;
+let bugReport=null,disposeBugReport=null;
 let game,player,atlas,guide,friends,helm,pilot,counters,indoors,booting,problem,zoom=1,showed=false,zoomDirty=false;
 let pool,race,flock,runOnFoot=false;
 let rides;
@@ -390,11 +393,12 @@ async function joinWorld(){
   })
 }
 function screen(to,{unavailable=false}={}){
-  if(to!=='game')friends?.chat?.close();
+  if(to!=='game'){friends?.chat?.close();closeClimateMenu()}
   photoSession.reset();
   view=to;title.hidden=to!=='title';hud.hidden=to!=='game';
   $('#photo').hidden=to!=='photo';$('#tools').hidden=to==='photo';
   action('friends').hidden=to!=='game';
+  action('bug').hidden=to!=='game';
   action('options').hidden=to!=='title';action('pause').hidden=to!=='game';
   document.body.classList.toggle('playing',to!=='title');
   if(to==='title')game?.bus?.leave();
@@ -502,6 +506,67 @@ async function prepare(startsInside=!!initialVisit){
 }
 let sunlightUpdate,lightChange=0;
 const CLIMATE_FIELDS={season:'season',weather:'weather',sunlight:'time'};
+const CLIMATE_SELECT={season:'season',weather:'weather',time:'sunlight'};
+const climateMenu=$('#climate-menu'),clockToggle=$('#clock-toggle'),climatePop=$('#climate-popover');
+let climateHovered=false,climatePinned=false,climateLeaveTimer=0;
+const climateMenuOpen=()=>!!climatePop&&!climatePop.hidden;
+function setClimateMenu(open){
+  if(!climateMenu||!climatePop||!clockToggle)return;
+  climateMenu.classList.toggle('open',open);
+  climatePop.hidden=!open;
+  clockToggle.setAttribute('aria-expanded',String(open));
+  if(open)showClock()
+}
+function closeClimateMenu(focusTrigger=false){
+  clearTimeout(climateLeaveTimer);
+  const wasOpen=climateMenuOpen();
+  climateHovered=climatePinned=false;
+  setClimateMenu(false);
+  if(focusTrigger&&wasOpen)clockToggle?.focus({preventScroll:true})
+}
+function syncClimateUI(busy=false){
+  if(!climatePop)return;
+  for(const b of climatePop.querySelectorAll('.climate-pill')){
+    b.setAttribute('aria-pressed',String(settings[b.dataset.climateField]===b.dataset.climateValue));
+    b.disabled=busy
+  }
+}
+if(climatePop){
+  climatePop.innerHTML=climatePopover(settings);
+  climatePop.addEventListener('click',e=>{
+    const b=e.target.closest('.climate-pill');
+    if(!b||b.disabled)return;
+    sunlightUpdate=setClimate(b.dataset.climateField,b.dataset.climateValue)
+  })
+}
+if(clockToggle){
+  clockToggle.addEventListener('click',e=>{
+    e.stopPropagation();
+    clearTimeout(climateLeaveTimer);
+    if(climatePinned){closeClimateMenu();return}
+    climatePinned=true;
+    setClimateMenu(true)
+  })
+}
+if(climateMenu){
+  climateMenu.addEventListener('pointerenter',e=>{
+    if(e.pointerType!=='mouse'||view!=='game')return;
+    clearTimeout(climateLeaveTimer);
+    climateHovered=true;
+    setClimateMenu(true)
+  });
+  climateMenu.addEventListener('pointerleave',e=>{
+    if(e.pointerType!=='mouse')return;
+    clearTimeout(climateLeaveTimer);
+    climateLeaveTimer=setTimeout(()=>{
+      climateHovered=false;
+      if(!climatePinned)setClimateMenu(false)
+    },160)
+  })
+}
+document.addEventListener('pointerdown',e=>{
+  if(climateMenuOpen()&&!climateMenu.contains(e.target))closeClimateMenu()
+});
 async function applyScenery(scene){
   await prepare();
   if(problem)throw problem;
@@ -511,12 +576,20 @@ function noteScenery(scene){
   settings.afternoon=state.afternoon=scene.afternoon;
   state.scenery=sceneryLink(settings)
 }
-async function changeClimate(select){
-  const change=++lightChange,field=CLIMATE_FIELDS[select.id],prior=settings[field];
-  const info=$('#sunlight-status');
-  settings[field]=select.value;
-  if(info)info.textContent='Changing the scene…';
-  select.disabled=true;
+async function setClimate(field,value){
+  if(!field||settings[field]===value)return;
+  const change=++lightChange,prior=settings[field];
+  const select=panel.querySelector('#'+CLIMATE_SELECT[field]);
+  const setStatus=text=>{
+    const info=$('#sunlight-status');
+    if(info)info.textContent=text;
+    const hudInfo=$('#hud-climate-status');
+    if(hudInfo)hudInfo.textContent=text
+  };
+  settings[field]=value;
+  if(select){select.value=value;select.disabled=true}
+  setStatus('Changing the scene…');
+  syncClimateUI(true);
   climate.tick();
   try{
     const scene=climate.read();
@@ -526,13 +599,18 @@ async function changeClimate(select){
     if(change!==lightChange)return;
     noteScenery(scene);
     if(field==='time')persist('afternoon');
-    if(info)info.textContent=''
+    setStatus('')
   }catch(error){
     if(change!==lightChange)return;
-    settings[field]=select.value=prior;
-    if(info)info.textContent='Could not load that sky. Check your connection and try again.';
+    settings[field]=prior;
+    if(select)select.value=prior;
+    setStatus('Could not load that sky. Check your connection and try again.');
     console.warn('Scenery change was cancelled.',error)
-  }finally{select.disabled=false;showClock()}
+  }finally{
+    if(select)select.disabled=false;
+    syncClimateUI(change!==lightChange);
+    showClock()
+  }
 }
 // A sky that fails to load on its own is tried again at the next change.
 async function updateScenery(){
@@ -546,8 +624,11 @@ async function updateScenery(){
 function showClock(){
   const now=new Date();
   $('#clock').textContent=clockLabel(climate,now);
+  const text=climateNote(climate,now);
   const note=panel.querySelector('#climate-note');
-  if(note)note.textContent=climateNote(climate,now)
+  if(note)note.textContent=text;
+  const hudNote=$('#hud-climate-note');
+  if(hudNote)hudNote.textContent=text
 }
 const CLOCK_CHECK=5000;
 // The title page asks no one for the weather. It waits for the campus or Settings.
@@ -1215,6 +1296,7 @@ function rayOptions(){
   }
 }
 function popup(name,error){
+  closeClimateMenu();
   if(name==='chat'&&friends?.chat){
     if(panelName)dismiss();
     if(view==='game'){
@@ -1224,20 +1306,39 @@ function popup(name,error){
     return
   }
   previous=panelName==='pause'&&name!=='pause'&&name!=='error'?'pause':'';
+  if(panelName==='bug'&&name!=='bug'){disposeBugReport?.();disposeBugReport=null;bugReport=null}
   if(view==='game'){view='pause';stop()}
   panelName=name;
   showPage(name,{origin,settings,audio,touch,area,error,character:game?.character??settings.character??defaultCharacter(),race,flock,moto:state.mode==='moto'},!!previous);
   if(name==='options')followMadison();
   if(name==='friends')friends?.mount();
   if(name==='gestures')friends.gestures.mount();
-  if(name==='options')rayOptions()
+  if(name==='options')rayOptions();
+  if(name==='bug'&&bugReport){
+    disposeBugReport?.();
+    disposeBugReport=mountBugReport(panel,bugReport)
+  }
 }
 function dismiss(silent=false,back=false){
   if(!panelName)return;
+  if(panelName==='bug'){disposeBugReport?.();disposeBugReport=null;bugReport=null}
   if(previous&&back){popup(previous);return}
   if(panelName==='friends')friends?.clearInvite();
   panelName=previous='';panel.close();
   if(view==='pause'&&!silent)screen('game')
+}
+async function openBugReport(){
+  if((view!=='game'&&view!=='pause')||!game||openBugReport.busy)return;
+  openBugReport.busy=true;
+  try{
+    const diagnostics=collectDiagnostics({
+      game,state,settings,area,climate,flying:flying(),seenFromBehind:seenFromBehind()
+    });
+    const snapshot=await captureCanvasSnapshot(game,canvas);
+    if(view!=='game'&&view!=='pause')return;
+    bugReport={diagnostics,snapshot};
+    popup('bug')
+  }finally{openBugReport.busy=false}
 }
 function photo(){
   if(!active())return;
@@ -1372,6 +1473,7 @@ function dispatch(what){
     case 'pack':if(view==='game')counters.servings.pack();break;
     case 'sit':if(view==='game')indoors.sit();break;
     case 'friends':if(friends&&(view==='game'||view==='pause'))popup('friends');break;
+    case 'bug':openBugReport();break;
     case 'chat':if(friends?.chat&&(view==='game'||view==='pause'))popup('chat');break;
     case 'gestures':
       if(view==='game'&&!flying())friends.gestures.toggle();
@@ -1476,7 +1578,7 @@ const updateVolumeSlider=(target,commit)=>{
 panel.addEventListener('input',e=>updateVolumeSlider(e.target,false));
 panel.addEventListener('change',e=>{
   updateVolumeSlider(e.target,true);
-  if(Object.hasOwn(CLIMATE_FIELDS,e.target.id))sunlightUpdate=changeClimate(e.target);
+  if(Object.hasOwn(CLIMATE_FIELDS,e.target.id))sunlightUpdate=setClimate(CLIMATE_FIELDS[e.target.id],e.target.value);
   if(e.target.id==='rays'){
     settings.rays=savedRays=e.target.value;persist();game?.apply()
   }
@@ -1570,6 +1672,7 @@ window.addEventListener('keydown',e=>{
   if(key==='KeyF')return dispatch('full');
   if(key==='Escape'){
     e.preventDefault();
+    if(climateMenuOpen()){closeClimateMenu(true);return}
     if(document.pointerLockElement){unlock();return}
     if(view==='photo')photo();else if(view==='game')popup('pause');return
   }

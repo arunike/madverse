@@ -223,7 +223,7 @@
     </footer>
   </main>
   <section id="hud" hidden aria-label="Game controls">
-    <div class="location"><img src="/crest.svg" alt=""><div><span>UW–Madison</span><strong id="area">Memorial Union Terrace</strong><time id="clock"></time></div></div>
+    <div class="location"><img src="/crest.svg" alt=""><div><span>UW–Madison</span><strong id="area">Memorial Union Terrace</strong><div class="clock-menu" id="climate-menu"><button type="button" id="clock-toggle" class="clock-chip" aria-haspopup="true" aria-expanded="false" aria-controls="climate-popover" title="Change time, weather, or season"><time id="clock"></time><i data-icon="ChevronDown"></i></button><div id="climate-popover" class="glass" role="region" aria-label="Time, weather, and season" hidden></div></div></div></div>
     <div id="compass" aria-hidden="true"><div id="ribbon"></div></div>
     <div id="nav" class="glass" hidden>
       <span id="turn"><i data-icon="ArrowUp"></i></span>
@@ -267,6 +267,7 @@
     </a>
     <button class="round glass" data-do="chat" aria-label="Campus chat" title="Campus chat (/)" aria-keyshortcuts="/" aria-controls="world-chat" hidden><i data-icon="MessageCircle"></i></button>
     <button class="round glass" data-do="friends" aria-label="Friends" title="Friends (V)" aria-haspopup="dialog" hidden><i data-icon="UsersRound"></i><span></span></button>
+    <button class="round glass" data-do="bug" aria-label="Report a bug — captures your view and opens GitHub (leaves the game)" title="Report a bug — captures your view &amp; opens GitHub (leaves the game)" data-tip="Report a bug — captures your view &amp; opens GitHub (leaves the game)" aria-haspopup="dialog" hidden><i data-icon="Bug"></i></button>
     <button class="round glass" data-do="sound" aria-pressed="true" aria-label="Sound" title="Mute sound"><i data-icon="Volume2"></i></button>
     <button class="round glass" data-do="full" aria-label="Fullscreen" title="Fullscreen (F)"><i data-icon="Maximize"></i></button>
     <button class="round glass" data-do="options" aria-label="Settings" title="Settings"><i data-icon="Settings"></i></button>
