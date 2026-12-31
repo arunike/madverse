@@ -59,7 +59,7 @@ export class DronePilot{
       const wave=this.gesture?.kind==='wave';
       company.draw({id,name:'You',seat:0,dance:wave?null:this.gesture,snack:following?this.game.snack?.presence:undefined},
         {x,z,y:foot+player.hop,yaw,mode,character,forward:following?player.forward:0,side:following?player.side:0,paused:false,interior:interior?.id||0,
-          perched:player.raised,piloting:drone.flying?drone:null},wave?(performance.now()-this.gesture.started)*.001:Infinity,time,dt,d,q);
+          perched:player.raised,airborne:player.airborne,hop:player.hop,piloting:drone.flying?drone:null},wave?(performance.now()-this.gesture.started)*.001:Infinity,time,dt,d,q);
       const {actor}=company.records.get(id);
       actor.mesh.updateMatrix();
       this.head=this.crown.set(0,.234,0).applyMatrix4(actor.matrices.head).applyMatrix4(actor.mesh.matrix)

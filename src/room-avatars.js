@@ -13,6 +13,7 @@ import {bridgeFloor} from './park-bridge.js';
 import {visitorFor} from './life-visitor.js';
 import {characterStyle,defaultCharacter} from './characters.js';
 import {danceBeat,dancePose} from './room-dance.js';
+import {Stride,footing} from './room-stride.js';
 
 const sideNames=[['l',-1],['r',1]];
 export function crewMember(light,seat){
@@ -91,9 +92,6 @@ function sit(record,time){
   }
 }
 
-function resetGait(walk){
-  if(walk)for(const leg of [walk.left,walk.right])leg.next=leg.here=null
-}
 function bearing(a,b){return Math.atan2(Math.sin(a-b),Math.cos(a-b))}
 export class Company{
   records=new Map();
@@ -120,7 +118,7 @@ export class Company{
       indoorVisitor(actor)
     }else this.game.scene.add(parts.root);
     const path={line:[{x:0,z:0,s:0},{x:0,z:0,s:10000}],length:10000};
-    const record={mode,actor,agent,chair,parts,path,travel:30,stroke:0,effort:0,heading:0,hidden:true,seat:peer.seat,character};
+    const record={mode,stride:mode==='walk'&&!chair?new Stride():null,actor,agent,chair,parts,path,travel:30,stroke:0,effort:0,heading:0,hidden:true,seat:peer.seat,character};
     if(mode==='sail'&&this.game.createFriendBoat)record.boat=this.game.createFriendBoat(actor.source?.id);
     this.records.set(peer.id,record);
     return record
@@ -138,7 +136,7 @@ export class Company{
       this.close++
     }
     if(!r)r=this.create(peer,character,s.mode,quality,chair);
-    const {actor,agent,parts,mode,path,boat}=r;
+    const {actor,agent,parts,mode,path,boat,stride}=r;
     const {x,z,y}=s;
     const speed=Math.hypot(s.forward,s.side),heading=(chair?.yaw??s.yaw)*Math.PI/180;
     const dx=Math.sin(heading),dz=-Math.cos(heading);
@@ -165,17 +163,20 @@ export class Company{
       if(this.game.interior)indoorVisitor(actor)
     }
     const water=mode==='kayak',seated=mode==='recumbent'||water;
-    if(jump)resetGait(actor.walk);
+    if(jump)stride?.reset();
+    const climb=dt&&!jump?(y-r.y)/Math.abs(dt):0;
     const reverse=s.forward<-.2&&Math.abs(s.forward)>Math.abs(s.side);
     if(!jump)r.travel+=step*(reverse?-1:1);
-    if(r.travel<10||r.travel>9990){r.travel=30;resetGait(actor.walk)}
-    r.heading=heading;r.hidden=false;r.x=x;r.z=z;
+    if(r.travel<10||r.travel>9990)r.travel=30;
+    r.heading=heading;r.hidden=false;r.x=x;r.z=z;r.y=y;
     const turn=jump?0:clamp(-delta/Math.max(.3,step),-.47,.47);
     actor.steering=agent.ride?turn:0;
     const tilt=water?.013*Math.sin(time*2.3+x):0;
     const roll=water?.022*Math.cos(time*1.78+z):agent.ride?-turn*.24:0;
     const {world}=this.game;
-    const floor=s.perched?{floor:()=>y}:s.interior?{floor:(u,v)=>level(this.game.interior,u,v,y)}:{floor:(X,Z)=>bridgeFloor(X,Z,world.floor(X,Z),y)};
+    const below=stride&&!s.interior&&footing(world,s,bridgeFloor(x,z,world.floor(x,z),y));
+    const aloft=below?below.aloft:!!s.airborne;
+    const floor=aloft||s.perched||below?.raised?{floor:()=>y}:s.interior?{floor:(u,v)=>level(this.game.interior,u,v,y)}:{floor:(X,Z)=>bridgeFloor(X,Z,world.floor(X,Z),y)};
     const grade=water||d>65?0:clamp(floor.floor(x+.5*dx,z+.5*dz)-floor.floor(x-.5*dx,z-.5*dz),-.265,.265);
     const root=actor.mesh;
     root.visible=true;root.position.set(x,y+(water?.013*Math.cos(time*1.6+z):0),z);
@@ -189,16 +190,20 @@ export class Company{
     b.x=x+dx*(path.length-travel);b.z=z+dz*(path.length-travel);
     const entry={x,z,y,d,dx,dz,travel,grade,fade:1,ride:agent.ride,agent,steer:0,path};
     const walk=actor.walk;
-    if(walk&&(!moving||s.fishing)){
-      actor.walk=null;actor.idle=true;
-      resetGait(walk)
-    }
+    // Stand first. The visitor's own stride is laid over that pose.
+    if(walk){actor.walk=null;actor.idle=true}
     if(chair){
       actor.look=clamp(bearing(heading,s.yaw*Math.PI/180),-.88,.88);
       actor.dx=dx;actor.dz=dz;entry.travel=time
     }
     animateStudent(actor,entry,floor,time);
     const gripAtRest=beat?dancePose(actor,entry,floor,dance.kind,beat,this.game.settings?.reduce):.237;
+    let fist=gripAtRest;
+    if(stride){
+      stride.advance({step:jump?0:step,forward:s.forward,side:s.side,moving:moving&&!s.fishing,aloft,climb,dt,software:this.game.software,dance:beat});
+      actor.striding=stride.active;
+      if(actor.striding)fist=stride.pose(actor,entry,floor,gripAtRest)
+    }
     if(seated){
       r.effort+=(clamp(speed/2.4)-r.effort)*(1-Math.exp(-8*Math.abs(dt)));
       // Backing up sweeps the blade from stern to bow.
@@ -225,13 +230,16 @@ export class Company{
     if(actor.visitor){
       const grip=actor.visitor.shader.uniforms.grasp.value;
       const closed=agent.ride||seated||s.fishing||s.piloting;
-      grip.x=chair&&!s.piloting?.084:closed?.962:actor.walk?.grip===-1?.831:gripAtRest;
-      grip.y=(chair&&!s.piloting?.084:closed?.962:actor.walk?.grip===1?.831:gripAtRest)*(1-actor.wave);
+      grip.x=chair&&!s.piloting?.084:closed?.962:fist;
+      grip.y=(chair&&!s.piloting?.084:closed?.962:fist)*(1-actor.wave);
       actor.visitor.update(actor,grade);
       if(r.snack)finishSnack(r)
     }
     if(mode==='recumbent'){entry.ride=true;entry.lowCycle=parts}
-    if(!water&&d<72)this.shadows.place(floor,entry,actor);
+    if(!water&&d<72){
+      if(aloft)entry.y=below?below.top:y-(s.hop||0);
+      this.shadows.place(aloft?{floor:(X,Z)=>below&&!below.raised?bridgeFloor(X,Z,world.floor(X,Z),y):entry.y}:floor,entry,actor)
+    }
     actor.walk=walk;actor.idle=agent.idle
   }
   hide(id){
