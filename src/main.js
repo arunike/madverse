@@ -35,6 +35,7 @@ import {VENUES,VENUE_BY_ID} from './dining.js';
 import {Pocket} from './pocket.js';
 import {Runtime} from './runtime.js';
 import {ClimateSession} from './climate-session.js';
+import {BascomBanners} from './landmark-banners.js';
 import {climateNote,climatePopover,clockIcon,clockLabel,sceneryLink} from './climate-panel.js';
 import {DEFAULT_CLIMATE,TIMES,WEATHERS,choice} from './climate.js';
 import {SEASONS} from './seasons.js';
@@ -185,7 +186,7 @@ function persist(changed){
 }
 let view='title',panelName='',previous='',area=origin.name;
 let bugReport=null,disposeBugReport=null;
-let game,player,atlas,guide,friends,helm,pilot,counters,indoors,booting,problem,zoom=1,showed=false,zoomDirty=false;
+let game,player,atlas,guide,friends,helm,pilot,counters,indoors,banners,booting,problem,zoom=1,showed=false,zoomDirty=false;
 let pool,race,flock,runOnFoot=false;
 let rides;
 const localGames={};
@@ -430,6 +431,11 @@ async function prepare(startsInside=!!initialVisit){
       const runtime=new Runtime(canvas,state,settings,audio,toast);
       runtime.outlook=climate.read();
       game=await runtime.prepare(startsInside);
+      // The interface also runs without a renderer in tests.
+      if(game.renderer){
+        banners=new BascomBanners(game.scene,game.world,game.light);
+        banners.hang(new Date())
+      }
       player=game.player;
       atlas=new Atlas(game.world,{
         destinations:VENUES,onTravel:travel,onGame:id=>startActivity(id,'map'),
@@ -634,7 +640,7 @@ function showClock(){
 const CLOCK_CHECK=5000;
 // The title page asks no one for the weather. It waits for the campus or Settings.
 let outdoors=false;
-function followMadison(){outdoors=true;climate.tick();showClock()}
+function followMadison(){outdoors=true;climate.tick();banners?.hang(new Date());showClock()}
 setInterval(()=>{if(!document.hidden&&outdoors)followMadison()},CLOCK_CHECK);
 showClock();
 async function enter(site,i=-1,peer,others){
