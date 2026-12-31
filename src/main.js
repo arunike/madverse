@@ -35,7 +35,7 @@ import {VENUES,VENUE_BY_ID} from './dining.js';
 import {Pocket} from './pocket.js';
 import {Runtime} from './runtime.js';
 import {ClimateSession} from './climate-session.js';
-import {climateNote,climatePopover,clockLabel,sceneryLink} from './climate-panel.js';
+import {climateNote,climatePopover,clockIcon,clockLabel,sceneryLink} from './climate-panel.js';
 import {DEFAULT_CLIMATE,TIMES,WEATHERS,choice} from './climate.js';
 import {SEASONS} from './seasons.js';
 import {Outdoors} from './audio.js';
@@ -624,6 +624,7 @@ async function updateScenery(){
 function showClock(){
   const now=new Date();
   $('#clock').textContent=clockLabel(climate,now);
+  if(clockToggle)clockToggle.dataset.sky=clockIcon(climate,now);
   const text=climateNote(climate,now);
   const note=panel.querySelector('#climate-note');
   if(note)note.textContent=text;
@@ -982,9 +983,7 @@ function refreshBus(){
     busButton.dataset.label=label;busButton.querySelector('span').textContent=label;
     busButton.title=label+' (Enter)'
   }
-  busButton.setAttribute('aria-pressed',String(bus.requested));
-  const news=canBoard()&&bus.arrival();
-  if(news)toast(news,4200,'BusFront')
+  busButton.setAttribute('aria-pressed',String(bus.requested))
 }
 function useBus(){
   if(view!=='game'||flying())return false;

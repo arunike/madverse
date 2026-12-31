@@ -4,7 +4,8 @@ import test from 'node:test';
 import {CELL,paintLamps} from '../src/lamp-field.js';
 import {postRoadLamps,HEAD} from '../src/road-lamps.js';
 import {STREET_LAMPS} from '../src/street-lamps.js';
-import {lampHeads,windowSpill} from '../src/night-lights.js';
+import {NightLights,lampHeads,windowSpill} from '../src/night-lights.js';
+import {Buses} from '../src/bus-fleet.js';
 import {litLenses} from '../src/signals.js';
 import {Grid} from '../src/geo.js';
 
@@ -74,4 +75,23 @@ test('large buildings light the ground outside their walls, houses do not',()=>{
   assert.ok(spill.length>6);
   for(const {x,z} of spill)assert.ok(x<0||x>40||z<0||z>20,'Light inside the walls');
   assert.equal(windowSpill({buildings:[building('house')]}).length,0)
+});
+test('buses light the road and show their tail lamps, long ones on the rear body',()=>{
+  const body=(x,z,dx,dz,half)=>({x,z,dx,dz,half,width:1.27,y:3});
+  const bus=(more={})=>({fade:1,skin:{},braking:1,ridden:false,
+    boxes:[body(0,0,1,0,5),body(-9,1,.98,.199,4)],...more});
+  const lamps=near=>Buses.prototype.lamps.call({near});
+  assert.equal(lamps([bus({fade:0}),bus({skin:null})]).length,0,'Light from a bus that is not drawn');
+  const lights=Object.create(NightLights.prototype),four=()=>({set(x,y,z,w){Object.assign(this,{x,y,z,w});return this},normalize(){}});
+  Object.assign(lights,{cars:{list:[]},life:{traffic:{group:{visible:false},buses:{lamps:()=>lamps([bus()])}}},
+    u:{beamAt:{value:Array.from({length:6},four)},beamTo:{value:Array.from({length:6},four)}}});
+  const running=lights.running();assert.equal(running.length,1,'Buses run where there are no cars');
+  lights.aim({x:20,z:0},{mode:'walk'},running);
+  const [beam]=lights.u.beamAt.value;
+  assert.ok(beam.w>.5&&beam.x>5&&beam.x<5.5&&beam.y>3.5&&beam.y<4.5);
+  const front=lights.carGlows({x:30,z:0},running),rear=lights.carGlows({x:-40,z:0},running);
+  assert.ok(front.length===2&&front.every(g=>Math.abs(g[0]-5)<.01));
+  const [end,side]=[-9-.98*4,1-.199*4];
+  assert.ok(rear.length===2&&rear.every(g=>Math.hypot(g[0]-end,g[2]-side)<1.3&&g[4][0]>g[4][1]*5),'Red, at the end of the rear body');
+  assert.equal(lights.carGlows({x:30,z:0},lamps([bus({ridden:true})])).length,0,'No glow around the bus one rides in')
 });

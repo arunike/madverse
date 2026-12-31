@@ -1,6 +1,6 @@
 import {
   createElement,Footprints,PersonRunning,Bike,ChevronDown,ArrowRight,MapPin,Gamepad2,Info,
-  Volume2,VolumeX,Maximize,Minimize,Settings,Sun,Check,ArrowUp,X,Map,Keyboard,
+  Volume2,VolumeX,Maximize,Minimize,Settings,Sun,Moon,Check,ArrowUp,X,Map,Keyboard,
   Camera,BellRing,Pause,ZoomIn,Play,House,ChevronRight,ChevronLeft,Armchair,
   Landmark,Trees,Sailboat,Castle,BookOpen,FlaskConical,Bell,Telescope,Flower2,Mic,MicOff,Headphones,HeadphoneOff,
   Waves,TreePine,Coffee,Trophy,BusFront,MousePointer2,RotateCcw,Compass,Navigation,
@@ -17,7 +17,7 @@ import {climateOptions} from './climate-panel.js';
 import {bugReportPanel} from './bug-report.js';
 
 const icons={Footprints,PersonRunning,Bike,ChevronDown,ArrowRight,MapPin,Gamepad2,Info,
-  Volume2,VolumeX,Maximize,Minimize,Settings,Sun,Check,ArrowUp,X,Map,Keyboard,
+  Volume2,VolumeX,Maximize,Minimize,Settings,Sun,Moon,Check,ArrowUp,X,Map,Keyboard,
   Camera,BellRing,Pause,ZoomIn,Play,House,ChevronRight,ChevronLeft,Armchair,
   Landmark,Trees,Sailboat,Castle,BookOpen,FlaskConical,Bell,Telescope,Flower2,Mic,MicOff,Headphones,HeadphoneOff,
   Waves,TreePine,Coffee,Trophy,BusFront,MousePointer2,RotateCcw,Compass,Navigation,
@@ -143,7 +143,7 @@ function controls(touch){
     ${line('Wave or dance','Tap the hand or Friends → Gestures')}
     ${line('Enter or leave','Tap the door prompt')}
     ${line('Sit or stand','Tap the chair prompt')}
-    ${line('Ride the bus','Tap Get on at a University Avenue stop')}
+    ${line('Ride the bus','Tap Get on when a bus is at its stop')}
     ${line('Pool in Der Stiftskeller','Tap Play pool')}
     ${line('Food & shops','Tap a counter or pause')}
     ${line('Eat or drink','Bag · Hold · Eat or Drink')}
@@ -153,7 +153,7 @@ function controls(touch){
     ${line('Launch or land a drone','Tap the drone')}
     ${line('Save a photo','Tap the camera')}
     ${line('Focus a photo','Tap the subject')}
-    ${line('Pause or adjust settings','Tap pause')}`:`
+    ${line('Pause or adjust settings','Tap the gear')}`:`
     ${line('Move',key('W','A','S','D')+' or '+key('↑','←','↓','→'))}
     ${line('Look around','Drag the view or '+key('Q','E'))}
     ${line('Look up or down',key('PgUp','PgDn'))}
@@ -266,8 +266,9 @@ export function page(key,{origin,settings,audio,touch,area,character,race,flock,
       <p>Madverse takes its name from Madison and metaverse. It’s a shared campus you can visit with friends, wherever you live now. <a target="_blank" rel="noopener noreferrer" href="https://odysa.github.io/madverse/watch/">Watch 30 seconds of gameplay</a>.</p>
       <p>Remember a shortcut to class or a favorite seat by the lake? <a target="_blank" rel="noopener noreferrer" href="https://github.com/odysa/madverse/issues/new?template=campus-detail.yaml">Share a campus detail</a> or <a target="_blank" rel="noopener noreferrer" href="https://github.com/odysa/madverse">contribute on GitHub</a>.</p>
       <p>The outdoor world uses mapped streets, paths, shorelines and building footprints, together with elevation and tree data. Architecture, vegetation, people and weather are artistic reconstructions. The title image is an illustration.</p>
-      <p class="note">An independent game, unaffiliated with the University of Wisconsin–Madison. Routes are for play only.</p>
+      <p class="note">An independent game, unaffiliated with the University of Wisconsin–Madison or Metro Transit. Routes are for play only.</p>
       <div class="sources">Map data © <a target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a target="_blank" rel="noopener noreferrer" href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a><br>
+      Bus times from <a target="_blank" rel="noopener noreferrer" href="https://www.cityofmadison.com/metro/routes-schedules">Metro Transit, City of Madison</a>, scheduled and not live<br>
       Elevation and lidar from USGS 3DEP · Materials from <a target="_blank" rel="noopener noreferrer" href="https://polyhaven.com/">Poly Haven</a> · Live weather by <a target="_blank" rel="noopener noreferrer" href="https://open-meteo.com/">Open-Meteo</a> (<a target="_blank" rel="noopener noreferrer" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · Made with Three.js</div>
       </div>`];
     case 'error':return ['Couldn’t load campus',`<p class="problem"></p><button class="primary" data-do="reload">${icon('RotateCcw')}Try again</button>`];
@@ -288,7 +289,8 @@ export function showPage(name,context,back=false){
     const files=[['Credits & licenses','credits.txt'],['Campus data','world/campus.gz'],
       ['Height grid','world/height.gz'],['Horizon','world/backdrop.gz'],
       ['Shore trees','world/groves.gz'],['N Henry Street','world/henry.gz'],
-      ['Morning light','world/light.gz'],['Afternoon light','world/afternoon.gz']];
+      ['Morning light','world/light.gz'],['Afternoon light','world/afternoon.gz'],
+      ['Bus routes','world/bus-lines.gz'],['Bus times','world/bus-times.gz']];
     for(const [label,path] of files){
       if(path!=='credits.txt')row.append(' · ');
       const a=document.createElement('a');

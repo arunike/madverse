@@ -181,7 +181,9 @@ export class Cars{
   }
   // Everything on wheels that the collision map does not hold.
   moving(){
-    return [...this.flow?.units??[],...this.list.filter(c=>!c.solid&&c!==this.current)]
+    const {life:{traffic},state}=this.game;
+    return [...this.flow?.units??[],...traffic.buses?.solid(state.foot)??[],
+      ...this.list.filter(c=>!c.solid&&c!==this.current)]
   }
   trafficAt({x,z,dx,dz}){
     // Read the heading from the player: a frame moves in several steps.

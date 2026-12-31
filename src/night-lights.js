@@ -16,7 +16,7 @@ const LAMPS={
 };
 const BIKE_LAMP={height:.96,ahead:.62,drop:-.13,power:.8};
 const OWN_LAMPS={bike:BIKE_LAMP,recumbent:BIKE_LAMP,moto:{height:.81,ahead:1.05,drop:-.05,power:1.1}};
-const CAR_LAMP={height:.68,across:.68,drop:-.045,power:1.1},BUS_LAMP={...CAR_LAMP,height:.86,across:.8};
+const CAR_LAMP={height:.68,across:.68,drop:-.045,power:1.1},BUS_LAMP={...CAR_LAMP,height:.86,across:.8,tail:1.36};
 
 // The fixtures over the Terrace stage, in the frame of bandstand.js.
 const STAGE={x:26.54,z:10.483,turn:.129,front:3.1,height:4.05,spots:[-2.9,0,2.9],power:.62,glow:1.1};
@@ -81,7 +81,8 @@ export class NightLights{
   // Traffic, and the cars the player took. A car left at the curb is dark.
   running(){
     const traffic=this.life.traffic.group.visible?this.life.traffic.flow?.units??[]:[];
-    return [...traffic,...this.cars.list.filter(c=>!c.solid)].filter(v=>v.mesh?.visible)
+    return [...[...traffic,...this.cars.list.filter(c=>!c.solid)].filter(v=>v.mesh?.visible),
+      ...this.life.traffic.buses?.lamps()??[]]
   }
   // `inside` is true while the player looks out of the car they drive.
   update(camera,state,inside){
@@ -98,7 +99,7 @@ export class NightLights{
     const beams=cars.map(v=>({v,d:Math.hypot(v.x-eye.x,v.z-eye.z)})).filter(o=>o.d<BEAM_RANGE)
       .sort((a,b)=>a.d-b.d).map(({v,d})=>{
         const lamp=v.bus?BUS_LAMP:CAR_LAMP;
-        return {x:v.x+v.dx*(v.half+.15),y:v.mesh.position.y+lamp.height,z:v.z+v.dz*(v.half+.15),
+        return {x:v.x+v.dx*(v.half+.15),y:(v.mesh?.position.y??v.y)+lamp.height,z:v.z+v.dz*(v.half+.15),
           dx:v.dx,dz:v.dz,drop:lamp.drop,power:lamp.power*clamp((BEAM_RANGE-d)/20)}
       });
     const own=OWN_LAMPS[state.mode];
@@ -116,11 +117,13 @@ export class NightLights{
   carGlows(eye,cars){
     const glows=[];
     for(const v of cars){
-      const {height,across}=v.bus?BUS_LAMP:CAR_LAMP,y=v.mesh.position.y+height;
-      const facing=(eye.x-v.x)*v.dx+(eye.z-v.z)*v.dz,front=facing>0,end=front?v.half:-v.half;
+      // The tail of a long bus is on another body. Its riders see no glow around it.
+      if(v.ridden)continue;
+      const facing=(eye.x-v.x)*v.dx+(eye.z-v.z)*v.dz,front=facing>0,o=front?v:v.back??v,end=front?v.half:-o.half;
+      const {height,across,tail=height+.12}=v.bus?BUS_LAMP:CAR_LAMP,y=(v.mesh?.position.y??o.y)+(front?height:tail);
       const seen=clamp(Math.abs(facing)/Math.max(1,Math.hypot(eye.x-v.x,eye.z-v.z))*1.7-.2)*(v.ride?.z??1);
       for(const side of [-across*v.width,across*v.width])
-        glows.push([v.x+v.dx*end-v.dz*side,y+(front?0:.12),v.z+v.dz*end+v.dx*side,
+        glows.push([o.x+o.dx*end-o.dz*side,y,o.z+o.dz*end+o.dx*side,
           front?1.15:.62,front?WHITE:TAIL,seen*(front?1.1:.55+.5*(v.braking||0))])
     }
     return glows

@@ -365,6 +365,17 @@ state.mode='walk';
   assert(heard.length>30&&!flow.units.some(u=>u.around));
   flow.changes.start=start;
 
+  // A bus is not in the traffic of the lane, but its driver honks as well.
+  for(const u of line())u.s=5;
+  const front=beside(at,0,-10),held={id:3,why:'car',door:0,speed:0,boxes:[{...front,dx:at.dx,dz:at.dz,half:6,width:1.27}]};
+  game.life.traffic.buses={near:[held],solid:()=>held.boxes};
+  for(const u of [...lane.units,...lane.beside.units]){u.s=5;u.lane.at(5,u)}
+  while(green<9)step();
+  assert(heard.some(h=>h.bus)&&heard.filter(h=>h.bus).length<5,'a held-up bus honks, but not all the time');
+  heard.length=0;cars.horns.reset();held.door=1;for(let i=0;i<160;i++)cars.horns.update(time,.05);
+  assert(!heard.some(h=>h.bus),'no honking at a stop');
+  delete game.life.traffic.buses;
+
   // Moving ends the honking and calls the lane change off.
   line();
   while(!heard.length)step();
@@ -399,10 +410,13 @@ state.mode='walk';
   assert(flow.units.every(u=>u.lane===u.home&&u.lane.units.includes(u)))
 }
 
-// A bus nobody can take.
-const bus=flow.units.find(u=>u.bus);bus.speed=0;
+// A bus nobody can take. The real buses do not belong to the flow of cars.
+const avenue=flow.lanes.find(l=>l.name==='University Avenue'),berth=avenue.length*.5;
+const bus={...avenue.at(berth),half:6.095,width:1.295,speed:0};
+game.life.traffic.buses={solid:()=>[bus]};
 stand(beside(bus,1.8,0));
 assert.notEqual(cars.find()?.item,bus);
+assert(cars.moving().includes(bus)&&solid.vehicles.includes(bus));
 
 // Ground left behind is limited.
 for(let i=0;i<24;i++){
@@ -413,10 +427,9 @@ stand({x:300,z:300});cars.tidy();
 assert(cars.list.length<=16);
 // Driving at a standing bus: it stops or turns the car, corners included.
 {
-  const v=flow.units.find(u=>u.bus),berth=v.lane.berths[0].s;
-  v.s=berth;v.speed=0;v.lane.at(v.s,v);
+  const v=bus;
   for(const [back,side,turn] of [[14,0,0],[14,0,8],[-14,0,180],[0,6,90]]){
-    const q=v.lane.at(berth-back),a=turn*Math.PI/180;
+    const q=avenue.at(berth-back),a=turn*Math.PI/180;
     const car={...CAR,x:q.x+q.dz*side,z:q.z-q.dx*side,dx:q.dx*Math.cos(a)-q.dz*Math.sin(a),
       dz:q.dz*Math.cos(a)+q.dx*Math.sin(a),seed:4,bus:false,distance:0,braking:0,speed:0};
     cars.list.push(car);cars.current=car;state.mode='car';player.driving.begin(car);

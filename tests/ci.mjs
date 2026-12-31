@@ -66,6 +66,13 @@ test('shared paths select both sides; multiple inputs deduplicate work',()=>{
   // The list, placement and shader of the stop signs share one check.
   for(const file of ['src/stops.js','scripts/stops.mjs','src/street.js','src/life-enamel.js'])
     includes(select([file]).node,'stops');
+  // The buses: stored days, driving, bodies, signs and the card at a stop.
+  for(const file of ['src/bus-driver.js','src/bus-board.css','scripts/bus-plan.mjs','scripts/bus/times.json',
+    'public/world/bus-class.gz','tests/bus-near.mjs','src/road-controls.js'])
+    includes(select([file]).node,'bus-clock bus-plan bus-late bus-street bus-coach bus-body bus-stops bus-board');
+  for(const file of ['src/bus-body.js','src/bus-paint.js'])includes(select([file]).node,'ray-vehicles');
+  for(const file of ['src/bus-board.js','src/bus-board.css','src/chat-hud.js'])
+    includes(select([file]).browser,'bus-card-layout');
   // The State and Henry block has its own street widths, curbs and routes.
   for(const file of ['src/henry.json','src/henry.js','public/world/henry.gz','src/roadside.js','tests/henry.mjs'])
     includes(select([file]).node,'henry');

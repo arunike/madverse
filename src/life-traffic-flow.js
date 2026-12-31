@@ -11,8 +11,9 @@ const LAST_GAP=.6;
 // Initial positions are world coordinates (east for EW, south for NS).
 // Keep long open intervals between small groups of cars. No turns or
 // lane changes near the bike strips, and no traffic on pedestrian ways.
+// The buses come from bus-fleet.js.
 function positions(l){
-  if(l.track==='bus')return [6.39,-408];
+  if(l.track==='bus')return [];
   if(l.ns)return l.sign>0?[229,395.15,505,643]:[718,582,432.73,299];
   if(l.sign<0)return l.track==='inner'?[282,138,-24,-246,-463,-676]:
     [365,172,47,-62,-279,-534,-737];
@@ -57,9 +58,11 @@ function crossroads(lanes){
 }
 function clearance({a,b,pa,pb,ca,cb}){
   for(const u of a.units){
+    if(u.past)continue;
     const A=pa-u.s-u.half;
     if(A< -2*u.half-3.4||A>46)continue;
     for(const v of b.units){
+      if(v.past)continue;
       const B=pb-v.s-v.half;
       if(B< -2*v.half-3.4||B>46)continue;
       const first=u.s+u.half>ca,second=v.s+v.half>cb;
@@ -123,7 +126,7 @@ function drive(v,dt,time,people){
       if(d<.006){v.dwell=4.86;v.berth++}
     }
   }
-  for(const car of lane.units)if(car!==v&&car.s>s){
+  for(const car of lane.units)if(car!==v&&car.s>s&&!car.past?.includes(v)){
     const buffer=1.58+Math.min(4,.48*car.speed);
     const d=car.s-car.half-s-half-buffer;
     if(d<gap){gap=d;reason='queue'}

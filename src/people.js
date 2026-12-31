@@ -13,6 +13,7 @@ import {portrait as faceModel,longHair,faceAnchors} from './life-portrait.js';
 import {skinVertex,skinFragment} from './life-surface.js';
 import {Visitor,visitorFor,routeWardrobe} from './life-visitor.js';
 import {headwear} from './life-hair.js';
+import {isStateRoad,streetCenter} from './state-street.js';
 
 // The shared visitor mesh and its optional bag, bicycle or cup follow
 // the same world-space contact targets. Retain the procedural fallback
@@ -591,8 +592,15 @@ export function crowdPresence(agent,night=0){
 
 // OSM paths come as polylines. Cumulative distances preserve pace across
 // differently spaced map points. Parallel lanes join in a rounded turn.
-function route([code,width,,name,p],seed){
+// The buses need the middle of State Street and turn at its corners. People
+// walk beside it from corner to corner, clear of the trees, on the north
+// (side -1) and on the south (side 1).
+function route([code,width,,name,p],seed,side=0){
   if(![0,4,8].includes(code))return;
+  if(side){
+    const a=Math.min(p[0],p.at(-2))+12,b=Math.max(p[0],p.at(-2))-12;p=[];
+    for(let x=a;x<=b;x+=8)p.push(x,streetCenter(x)+(side<0?-7.1:7.7))
+  }
   const shore=name==='Howard Temin Lakeshore Path'&&p[0]>140&&p[0]<150&&p.at(-2)<-24;
   const plaza=dist(p[0],p[1],50.6,33.3)<1&&dist(p.at(-2),p.at(-1),25.6,61.7)<1;
   if(shore)p=terraceRoute(p);
@@ -618,10 +626,10 @@ function route([code,width,,name,p],seed){
   const breese=x>-1145&&x<-1140&&z>600&&z<850&&length>110;
   const main=hill||langdon||breese||name==='State Street'||name==='East Campus Mall'||name==='Howard Temin Lakeshore Path';
   const rate=shore?29:hill?30:langdon?38:main?51:code===4?68:code===8?185:153;
-  const r=random(seed),count=plaza?1:Math.floor(length/rate+r());
+  const r=random(seed),count=plaza?1:Math.floor(length/rate/(side?2:1)+r());
   if(!count)return;
   const agents=[];
-  const bike=code===4&&length>75;
+  const bike=code===4&&length>75&&!side;
   for(let i=0;i<count;i++){
     const ride=bike&&(i%3===1||(count===1&&seed%2===0));
     const style=Math.floor(r()*24),scale=.94+r()*.113;
@@ -863,11 +871,11 @@ export class People{
       for(const road of roads){
         if(w.overhead?.has(road[4]))continue;
         if(!this.paths.has(road)){
-          const p=road[4];
-          this.paths.set(road,route(road,Math.floor(p[0]*2301+p[1]*14509+p.length*809)))
+          const p=road[4],seed=Math.floor(p[0]*2301+p[1]*14509+p.length*809);
+          this.paths.set(road,(isStateRoad(road[3],p)?[-1,1]:[0])
+            .map(side=>route(road,seed+side,side)).filter(Boolean))
         }
-        const path=this.paths.get(road);
-        if(path)this.routes.push(path)
+        this.routes.push(...this.paths.get(road))
       }
     }
     const visible=[];

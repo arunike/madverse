@@ -427,11 +427,11 @@ function curb(w,x,z,p){
 
 // Room for a stop sign: off roads, bike paths and walks, 1.9 m from anything else, with no
 // trunk or building in front of it for a driver at a, b, who may still be inside a garage.
-function roomForSign(w,tiles,x,z,a,b){
+export function roomForSign(w,tiles,x,z,a,b,space=1.9){
   if(w.collide(x,z,.436)||!clearOfTraffic(w,x,z,.29,true))return false;
   if(w.street.get(x,z).some(([code,width,,,p])=>code===4&&closest(p,x,z).dist<.5*width+.29))return false;
   for(let t=.06;t<.5;t+=.06)if(['tree','building'].includes(w.collide(x+(a-x)*t,z+(b-z)*t,.2)))return false;
-  return [...tiles.near(x,z,1.9)].every(o=>dist(o.x,o.z,x,z)>1.9)
+  return [...tiles.near(x,z,space)].every(o=>dist(o.x,o.z,x,z)>space)
 }
 
 // Each stop sign faces its traffic from the right-hand curb, beside the stop or
@@ -562,6 +562,7 @@ export class Street{
   constructor(scene,world,light){
     this.group=new T.Group();this.group.name='Street life';scene.add(this.group);
     this.surface=finish(light);this.world=world;
+    this.surface.street=this; // so that bus-fleet.js finds it
     this.contact=new StreetShadows(this.group,world);
     this.tiles=gather(world);this.compact=!!light.compact;
     this.visible=new Map();
@@ -633,5 +634,15 @@ export class Street{
     }
     if(rebatch)this.contact.update(this.visible);
     return shadows
+  }
+  // Takes all things of one kind off the streets, such as the mapped bus
+  // stops once the real ones have loaded. Their cells are drawn again.
+  drop(kind){
+    const {cells}=this.tiles;
+    for(const [key,list] of cells)if(list.some(o=>o.kind===kind)){
+      cells.set(key,list.filter(o=>o.kind!==kind));
+      const old=this.visible.get(key);if(old)old.lod=-1
+    }
+    this.x+=9
   }
 }
