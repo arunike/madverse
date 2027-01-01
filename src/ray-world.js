@@ -6,7 +6,8 @@ import fieldUrl from './ray-worker.js?worker&url';
 
 import {openModule} from './module-worker.js';
 
-const wasm=new URLSearchParams(globalThis.location?.search).get('wasm')!=='off';
+const options=new URLSearchParams(globalThis.location?.search);
+const wasm=options.get('wasm')!=='off',selection=options.get('selection')!=='off';
 // Each 1024-texel row of the RGBA32F atlas occupies 16 KiB.
 const bandRows=144,cutoff2=275;
 const batches=/^([btg])-?[0-9]+_-?[0-9]+$/;
@@ -107,6 +108,12 @@ export function nearbyGeometry(game,eye,distance,known,{keepDistance=distance,as
       const needUV=kind==='leaves'||kind==='facade'||kind==='chairs'||kind==='garden';
       const item={id,kind,cover:null,index:copy(geo.index.array),position:copy(a.position.array),
         tint:copy(a.tint?.array),tile:copy(a.tile?.array),uv:needUV?copy(a.uv?.array):null};
+      // Both the SIMD and JS builders round tile IDs. Solid pine needles
+      // must remain opaque instead of acquiring the alpha of card 35.
+      if(kind==='leaves'&&item.tile){
+        const tags=item.tile;
+        for(let i=0;i<tags.length;i++)if(tags[i]>35.15&&tags[i]<35.4)tags[i]=0
+      }
       if(kind==='ground'){
         const texture=m.material.uniforms?.groundMap?.value,source=texture?.image;
         if(asyncCover&&source&&!coverCache.has(texture)&&source.width>4&&source.height>4){
@@ -285,7 +292,7 @@ export class RayWorld{
         }
       }
       job.keepKeys=keepKeys;
-      worker.postMessage({eye:point.toArray(),distance,limit,keys,keepKeys,added,extraRows,prevRows,wasm},transfer);
+      worker.postMessage({eye:point.toArray(),distance,limit,keys,keepKeys,added,extraRows,prevRows,wasm,selection},transfer);
       job.submitMs+=performance.now()-start;
       // Account for the RGBA size even when a bitmap handle transfers zero-copy.
       job.bytes+=bytes+bitmapBytes

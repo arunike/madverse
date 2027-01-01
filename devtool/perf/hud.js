@@ -1,4 +1,4 @@
-import {HISTORY,PASS_DEFS,CPU_DEFS,fmtMs,fmtCount,fmtBytes} from './probe.js';
+import {HISTORY,PASS_DEFS,CPU_DEFS,fmtMs,fmtCount,fmtBytes,buildBackendSwitchUrl} from './probe.js';
 
 // Human-facing Apple Metal Performance HUD–styled overlay backed by PerfProbe.
 // Clean default view (FPS, graph, 4 plain-English budget meters, recent stutters),
@@ -41,14 +41,17 @@ export class PerfHUD{
     el.setAttribute('aria-label','Performance HUD');
     el.innerHTML=`
       <div class="ph-head">
-        <div style="min-width:0">
-          <div class="ph-gpu" data-k="gpu"></div>
-          <div class="ph-meta" data-k="meta"></div>
+        <div class="ph-head-top">
+          <div class="ph-head-id">
+            <button type="button" class="ph-btn ph-backend" data-act="backend"></button>
+            <div class="ph-gpu" data-k="gpu"></div>
+          </div>
+          <div class="ph-head-btns">
+            <button type="button" class="ph-btn" data-act="mode" title="Switch Compact/Full">Mini</button>
+            <button type="button" class="ph-btn" data-act="close" title="Hide (Shift+P)">×</button>
+          </div>
         </div>
-        <div class="ph-head-btns">
-          <button type="button" class="ph-btn" data-act="mode" title="Switch Compact/Full">Mini</button>
-          <button type="button" class="ph-btn" data-act="close" title="Hide (Shift+P)">×</button>
-        </div>
+        <div class="ph-meta" data-k="meta"></div>
       </div>
 
       <div class="ph-hero">
@@ -85,6 +88,13 @@ export class PerfHUD{
               <span class="ph-meter-val ph-mono" data-k="mCpu">--</span>
             </div>
             <div class="ph-track"><i data-k="bCpu" style="width:0%;background:#34d399"></i></div>
+          </div>
+          <div class="ph-meter">
+            <div class="ph-meter-top">
+              <span class="ph-meter-name">Tick &amp; Latency</span>
+              <span class="ph-meter-val ph-mono" data-k="mTick">--</span>
+            </div>
+            <div class="ph-track"><i data-k="bTick" style="width:0%;background:#60a5fa"></i></div>
           </div>
           <div class="ph-meter">
             <div class="ph-meter-top">
@@ -137,18 +147,20 @@ export class PerfHUD{
             <div class="ph-kv"><span class="ph-k">Loaded map tiles</span><span class="ph-v ph-mono" data-k="stream">--</span></div>
             <div class="ph-kv"><span class="ph-k">Ray-tracing BVH</span><span class="ph-v ph-mono" data-k="bvh">--</span></div>
             <div class="ph-kv"><span class="ph-k">Shaders compiled</span><span class="ph-v ph-mono" data-k="shaders">--</span></div>
-            <div class="ph-kv"><span class="ph-k">WebGL memory</span><span class="ph-v ph-mono" data-k="mem">--</span></div>
+            <div class="ph-kv"><span class="ph-k">GPU memory</span><span class="ph-v ph-mono" data-k="mem">--</span></div>
           </div>
         </div>
+      </div>
 
-        <div class="ph-foot">
-          <div class="ph-foot-left">
-            <button type="button" class="ph-btn" data-act="inspect" aria-pressed="false">Inspect view</button>
-            <button type="button" class="ph-btn" data-act="details" aria-pressed="false">Details</button>
-            <button type="button" class="ph-btn" data-act="copy">Copy JSON</button>
-          </div>
-          <span class="ph-status" data-k="status"></span>
+      <div class="ph-foot">
+        <div class="ph-foot-left">
+          <button type="button" class="ph-btn" data-act="inspect" aria-pressed="false" title="Inspect heaviest visible objects">Inspect</button>
+          <button type="button" class="ph-btn" data-act="details" aria-pressed="false">Details</button>
+          <button type="button" class="ph-btn" data-act="record" aria-pressed="false" title="Record Chrome Trace / Perfetto profile">Record</button>
+          <button type="button" class="ph-btn" data-act="copy" title="Copy performance snapshot JSON">JSON</button>
+          <button type="button" class="ph-btn" data-act="otel" title="Copy OpenTelemetry OTLP JSON">OTel</button>
         </div>
+        <span class="ph-status" data-k="status"></span>
       </div>
     `;
     for(const ev of ['pointerdown','mousedown','wheel','click','dblclick','touchstart']){
@@ -172,33 +184,77 @@ export class PerfHUD{
       const btn=e.target.closest('button[data-act]');
       if(!btn)return;
       const act=btn.dataset.act;
-      if(act==='mode')this.setMode(this.mode==='compact'?'full':'compact');
+      if(act==='backend')this.switchBackend();
+      else if(act==='mode')this.setMode(this.mode==='compact'?'full':'compact');
       else if(act==='close')this.setMode('off');
       else if(act==='clear')this.probe.clearSpikes();
       else if(act==='inspect')this.toggleInspect();
       else if(act==='details')this.toggleDetails();
+      else if(act==='record')this.toggleRecord();
       else if(act==='copy')this.copyJson();
+      else if(act==='otel')this.copyOtel();
     });
     document.body.append(el);
     const q=k=>el.querySelector(`[data-k="${k}"]`);
     this.root=el;
     this.els={
+      body:el.querySelector('.ph-body'),
       gpu:q('gpu'),meta:q('meta'),fps:q('fps'),ms:q('ms'),p95:q('p95'),
       badge:q('badge'),
       mGpu:q('mGpu'),bGpu:q('bGpu'),mCpu:q('mCpu'),bCpu:q('bCpu'),
+      mTick:q('mTick'),bTick:q('bTick'),
       mUp:q('mUp'),bUp:q('bUp'),mScene:q('mScene'),bScene:q('bScene'),
       spikeTitle:q('spikeTitle'),spikes:q('spikes'),inspect:q('inspect'),details:q('details'),
       gpuTitle:q('gpuTitle'),gpuTotal:q('gpuTotal'),cpuTotal:q('cpuTotal'),
       stream:q('stream'),bvh:q('bvh'),shaders:q('shaders'),mem:q('mem'),
       status:q('status'),
       graph:el.querySelector('.ph-graph'),
+      backendBtn:el.querySelector('[data-act="backend"]'),
       modeBtn:el.querySelector('[data-act="mode"]'),
       inspectBtn:el.querySelector('[data-act="inspect"]'),
       detailsBtn:el.querySelector('[data-act="details"]'),
+      recordBtn:el.querySelector('[data-act="record"]'),
+      otelBtn:el.querySelector('[data-act="otel"]'),
       passVal:Object.fromEntries(PASS_DEFS.map(p=>[p.id,el.querySelector(`[data-p="${p.id}"]`)])),
       cpuVal:Object.fromEntries(CPU_DEFS.map(p=>[p.id,el.querySelector(`[data-c="${p.id}"]`)])),
     };
-    this.els.gpu.textContent=this.probe.gpuLabel;
+    this.syncBackendUi();
+  }
+
+  syncBackendUi(){
+    if(!this.els)return;
+    const p=this.probe;
+    const isWebGpu=p.backend==='webgpu';
+    const rawLabel=p.gpuLabel||'';
+    const gpuName=rawLabel
+      .replace(/^WebGPU\s*·\s*/i,'')
+      .replace(/^WebGL\s*2?\s*(?:GPU)?\s*·?\s*/i,'')
+      .trim();
+    this.els.gpu.textContent=gpuName&&gpuName.toLowerCase()!=='webgpu'?gpuName:'';
+    const btn=this.els.backendBtn;
+    if(!btn)return;
+    const canSwitch=isWebGpu||(typeof navigator!=='undefined'&&!!navigator.gpu);
+    btn.dataset.backend=p.backend;
+    btn.disabled=!canSwitch;
+    if(isWebGpu){
+      btn.textContent='WebGPU ⇄';
+      btn.title='Switch to WebGL 2 (reloads with ?renderer=webgl2)';
+      btn.setAttribute('aria-label','Backend: WebGPU. Switch to WebGL 2');
+    }else if(canSwitch){
+      btn.textContent='WebGL 2 ⇄';
+      btn.title='Switch to WebGPU (reloads with ?renderer=webgpu)';
+      btn.setAttribute('aria-label','Backend: WebGL 2. Switch to WebGPU');
+    }else{
+      btn.textContent='WebGL 2';
+      btn.title='WebGPU unavailable in this browser';
+      btn.setAttribute('aria-label','Backend: WebGL 2. WebGPU unavailable');
+    }
+  }
+
+  switchBackend(){
+    const current=this.probe.backend;
+    if(current==='webgl2'&&(typeof navigator==='undefined'||!navigator.gpu))return;
+    location.assign(buildBackendSwitchUrl(location.href,current));
   }
 
   onFrame(now){
@@ -280,7 +336,7 @@ export class PerfHUD{
     for(let i=0;i<p.count;i++){
       const rec=p.history[(start+i)%HISTORY];
       const v=p.hasGpuSample?rec.gpuTotal:rec.cpuTotal;
-      if(v==null){started=false;continue}
+      if(v==null)continue;
       const x=(HISTORY-p.count+i)*step;
       const y=yFor(v);
       if(!started){g.moveTo(x,y);started=true}else g.lineTo(x,y);
@@ -293,6 +349,7 @@ export class PerfHUD{
   updateText(now){
     const p=this.probe,rt=p.runtime,els=this.els;
     if(!els)return;
+    this.syncBackendUi();
     const pacing=p.pacingStats();
     const fps=Math.round(pacing.fps);
     els.fps.textContent=pacing.count?(pacing.fps<1?'<1':String(fps)):'--';
@@ -306,6 +363,7 @@ export class PerfHUD{
       `${rt.canvas.width}×${rt.canvas.height}`,
       qName,
       rt.rays?.active?'Ray Tracing On':'Ray Tracing Off',
+      p.otel?.enabled?`OTel (${p.otel.spans.length}s/${p.otel.logs.length}l)`:null,
       rt.software?'Software GPU':null,
     ].filter(Boolean);
     els.meta.textContent=meta.join(' · ');
@@ -336,6 +394,14 @@ export class PerfHUD{
     els.bCpu.style.width=cPct+'%';
     els.bCpu.style.background=cMs>14?'#fb7185':cMs>9?'#fbbf24':'#34d399';
 
+    // 2b. Tick & Latency meter
+    const tMs=p.emaTickMs,tHz=Math.round(p.tickHz()),latMs=p.emaLatencyMs,jit=p.emaFpsJitter;
+    const netPart=p.netLatencyMs!=null?` · Net ${Math.round(p.netLatencyMs)}ms`:'';
+    els.mTick.textContent=`Tick ${fmtMs(tMs)}ms (${tHz}Hz) · Lat ${fmtMs(latMs)}ms (±${jit.toFixed(0)})${netPart}`;
+    const latPct=Math.min(100,Math.round(latMs/33.33*100));
+    els.bTick.style.width=latPct+'%';
+    els.bTick.style.background=latMs>33.3||jit>=12?'#fb7185':latMs>20||jit>=6?'#fbbf24':'#60a5fa';
+
     // 3. Shaders & Uploads meter
     const recentUp=p.recentUploadInfo&&now-p.recentUploadInfo.time<4000?p.recentUploadInfo:null;
     const progs=rt.renderer.info.programs?.length||0;
@@ -344,7 +410,7 @@ export class PerfHUD{
       els.bUp.style.width=Math.min(100,Math.max(15,Math.round(recentUp.ms/budget*100)))+'%';
       els.bUp.style.background='#c084fc';
     }else{
-      els.mUp.textContent=`Idle · ${progs} shaders ready`;
+      els.mUp.textContent=p.gl?`Idle · ${progs} shaders ready`:'Unavailable';
       els.bUp.style.width=Math.min(100,Math.round(p.emaUploadMs/budget*100))+'%';
       els.bUp.style.background='#e879f9';
     }
@@ -391,9 +457,9 @@ export class PerfHUD{
       }
 
       const cStats=p.compile;
-      els.shaders.textContent=`${progs} active · ${cStats?.totalLinks||0} linked (${fmtMs(cStats?.totalMs||0)} ms)`;
+      els.shaders.textContent=!p.gl?'Unavailable':`${progs} active · ${cStats?.totalLinks||0} linked (${fmtMs(cStats?.totalMs||0)} ms)`;
       const heap=performance.memory?` · ${Math.round(performance.memory.usedJSHeapSize/1048576)} MB JS`:'';
-      els.mem.textContent=`${info.memory.geometries} meshes · ${info.memory.textures} tex${heap}`;
+      els.mem.textContent=!info.memory?`Unavailable${heap}`:`${info.memory.geometries} meshes · ${info.memory.textures} tex${heap}`;
     }
   }
 
@@ -444,7 +510,7 @@ export class PerfHUD{
           </div>
           <div class="ph-track ph-track-sm"><i style="width:${g.sharePct}%;background:#38bdf8"></i></div>
         </div>`).join('');
-    this.root.scrollTop=this.root.scrollHeight;
+    if(this.els.body)this.els.body.scrollTop=this.els.body.scrollHeight;
   }
 
   toggleDetails(){
@@ -453,7 +519,45 @@ export class PerfHUD{
     this.els.details.hidden=!this.detailsOpen;
     if(this.detailsOpen){
       this.updateText(performance.now());
-      this.root.scrollTop=this.root.scrollHeight;
+      if(this.els.body)this.els.body.scrollTop=this.els.body.scrollHeight;
+    }
+  }
+
+  toggleRecord(){
+    const p=this.probe,btn=this.els?.recordBtn;
+    if(!p.capture){
+      p.startCapture('HUD Profile');
+      if(btn){btn.textContent='Stop';btn.setAttribute('aria-pressed','true')}
+      this.flashStatus('Recording…');
+      return;
+    }
+    const cap=p.stopCapture({includeFrames:true,inspect:true});
+    if(btn){btn.textContent='Record';btn.setAttribute('aria-pressed','false')}
+    const trace=p.exportChromeTrace(cap);
+    const json=JSON.stringify(trace);
+    try{
+      const blob=new Blob([json],{type:'application/json'});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a');
+      a.href=url;a.download=`madverse-trace-${Date.now()}.json`;
+      document.body.append(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),15000);
+      this.flashStatus(`Saved ${cap?.frames?.length||0}f`);
+    }catch{
+      console.log('[Madverse PerfTrace]',trace);
+      this.flashStatus('Logged');
+    }
+  }
+
+  async copyOtel(){
+    const payload=this.probe.otel.export();
+    const text=JSON.stringify(payload,null,2);
+    try{
+      await navigator.clipboard.writeText(text);
+      this.flashStatus(`OTel ${payload.stats.spans}s/${payload.stats.logs}l`);
+    }catch{
+      console.log('[Madverse OTel]',payload);
+      this.flashStatus('Logged OTel');
     }
   }
 
