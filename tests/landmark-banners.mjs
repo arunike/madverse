@@ -9,6 +9,7 @@ import {madisonDate} from '../src/madison-time.js';
 import {PORTICO} from '../src/landmark-bascom.js';
 import {designs} from '../src/landmark-banner-art.js';
 import {CENTERS,PANEL,BascomBanners,bannerFor,bannerGeometry,hallBlock} from '../src/landmark-banners.js';
+import {classify} from '../src/native-surface.js';
 import {blocksFor} from '../src/arrival-blocks.js';
 
 const load=name=>gunzipSync(readFileSync(new URL('../public/world/'+name+'.gz',import.meta.url)));
@@ -19,7 +20,8 @@ const world=new Campus(JSON.parse(load('campus')),new Int16Array(height.buffer,h
 const SHAFT=.438;
 const RAILING_TOP=8.05,CEILING=14.2;
 
-test('all four designs hang within any four days',()=>{
+test('all three designs hang within any three days',()=>{
+  assert.equal(designs.length,3);
   for(let day=1;day<=31;day++){
     const run=Array.from(designs,(_,i)=>bannerFor(madisonDate(2026,12,day+i,12)));
     assert.deepEqual(run.sort(),[...designs].sort(),'December '+day)
@@ -31,7 +33,7 @@ test('the change comes at midnight in Madison',()=>{
   assert.notEqual(evening,bannerFor(madisonDate(2027,1,1,.1)))
 });
 test('a clock set before 1970 still has a banner',()=>{
-  for(let day=1;day<=4;day++)assert(designs.includes(bannerFor(madisonDate(1965,3,day,12))))
+  for(let day=1;day<=designs.length;day++)assert(designs.includes(bannerFor(madisonDate(1965,3,day,12))))
 });
 test('the banners come and go with the block that holds Bascom Hall',()=>{
   const {blocks}=blocksFor(world),block=hallBlock(world,blocks.step);
@@ -58,4 +60,8 @@ test('the cloth faces down the hill and shows each panel once',()=>{
     const u=cloth.filter(i=>m.tile[i]===panel).map(i=>m.uv[i*2]);
     assert(Math.abs(Math.min(...u)-panel/3)<1e-9&&Math.abs(Math.max(...u)-(panel+1)/3)<1e-9)
   }
+});
+test('native WebGPU renderer classifies banners as dedicated surface kind',()=>{
+  const geo=bannerGeometry(0).mesh({}).geometry;
+  assert.equal(classify({uniforms:{banners:{value:{}}},transparent:false},geo,{name:'Bascom Hall banners'}).kind,31)
 });
